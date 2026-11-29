@@ -731,7 +731,7 @@
     function isBackendConfigured() {
       return BACKEND_WEB_APP_URL &&
         !BACKEND_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec') &&
-        BACKEND_WEB_APP_URL.startsWith('http');
+        BACKEND_WEB_APP_URL.startsWith('https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec');
     }
 
     function showSyncBanner(type, message, timestampText = '') {
@@ -776,7 +776,7 @@
       if (!isBackendConfigured()) {
         showSyncBanner(
           'warning',
-          '웹 앱 URL이 아직 설정되지 않아 샘플 데이터로 표시 중입니다. (코드 내 BACKEND_WEB_APP_URL에 URL을 입력해주세요)',
+          'https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec',
           state.lastUpdatedAt || '미연동'
         );
         return false;
