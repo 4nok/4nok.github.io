@@ -845,6 +845,14 @@
         return;
       }
 
+      // 관리자 비밀번호 (처음 한 번만 입력, 이 브라우저에만 저장)
+      let adminKey = '';
+      try { adminKey = localStorage.getItem('4nok_admin_key') || ''; } catch (e) {}
+      if (!adminKey) {
+        adminKey = (window.prompt('관리자 비밀번호를 입력하세요') || '').trim();
+        if (!adminKey) return;
+      }
+
       btn.disabled = true;
       label.textContent = 'PUBG 전적 조회 및 시트 기록 중...';
       spinIcon.classList.add('animate-spin');
@@ -857,6 +865,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'updateAll',
+            adminKey: adminKey,
             requestedAt: new Date().toISOString()
           })
         });
@@ -868,6 +877,9 @@
         try {
           const postJson = await postRes.json();
           if (postJson && postJson.status === 'error') {
+            if (postJson.code === 'unauthorized') {
+              try { localStorage.removeItem('4nok_admin_key'); } catch (e) {}
+            }
             throw new Error(postJson.message || '서버 업데이트 실패');
           }
         } catch (parseErr) {
@@ -875,6 +887,8 @@
             throw parseErr;
           }
         }
+
+        try { localStorage.setItem('4nok_admin_key', adminKey); } catch (e) {}
 
         const loaded = await fetchClanMembersFromBackend(false);
         if (loaded) {
