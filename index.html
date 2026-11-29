@@ -729,9 +729,10 @@
     }
 
     function isBackendConfigured() {
-      return BACKEND_WEB_APP_URL &&
-        !BACKEND_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec') &&
-        BACKEND_WEB_APP_URL.startsWith('https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec');
+      // 웹 앱 URL이 'https://script.google.com/macros/s/.../exec' 형태로 들어가 있으면 연동된 것으로 판단
+      return typeof BACKEND_WEB_APP_URL === 'string' &&
+        BACKEND_WEB_APP_URL.startsWith('https://script.google.com/macros/s/') &&
+        BACKEND_WEB_APP_URL.endsWith('/exec');
     }
 
     function showSyncBanner(type, message, timestampText = '') {
