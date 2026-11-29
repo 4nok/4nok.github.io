@@ -283,10 +283,10 @@
                 <th class="py-3.5 px-4">소속</th>
                 <th class="py-3.5 px-4">배그 아이디 (전적 검색)</th>
                 <th class="py-3.5 px-4">닉네임 / 비고</th>
-                <th class="py-3.5 px-4 text-right">판수</th>
-                <th class="py-3.5 px-4 text-right">시즌 평균 딜량</th>
-                <th class="py-3.5 px-4">최초 가입일</th>
-                <th class="py-3.5 px-4">최근 접속일 / 상태</th>
+                <th class="py-3.5 px-4 text-right cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('games')" title="누르면 높은순 / 낮은순 정렬">판수 <span id="sort-games" class="text-[10px] opacity-70">↕</span></th>
+                <th class="py-3.5 px-4 text-right cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('avgDamage')" title="누르면 높은순 / 낮은순 정렬">시즌 평균 딜량 <span id="sort-avgDamage" class="text-[10px] opacity-70">↕</span></th>
+                <th class="py-3.5 px-4 cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('joinDate')" title="누르면 높은순 / 낮은순 정렬">최초 가입일 <span id="sort-joinDate" class="text-[10px] opacity-70">↕</span></th>
+                <th class="py-3.5 px-4 cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('lastLogin')" title="누르면 높은순 / 낮은순 정렬">최근 접속일 / 상태 <span id="sort-lastLogin" class="text-[10px] opacity-70">↕</span></th>
               </tr>
             </thead>
             <tbody id="memberTableBody" class="divide-y divide-tactical-border/60 text-sm"></tbody>
@@ -1012,6 +1012,27 @@
       showToast(`✅ <strong>${name}</strong> 클랜이 추가되었습니다.`);
     }
 
+    // 표 정렬: 머리글 클릭 시 높은순(▼) ↔ 낮은순(▲)
+    let memberSort = { key: null, dir: 'desc' };
+
+    function setSort(key) {
+      if (memberSort.key === key) {
+        memberSort.dir = memberSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        memberSort = { key, dir: 'desc' };
+      }
+      renderDashboard();
+    }
+
+    function getSortValue(m, key) {
+      if (key === 'joinDate' || key === 'lastLogin') {
+        const t = m[key] ? new Date(m[key]).getTime() : NaN;
+        return isNaN(t) ? null : t;
+      }
+      const n = Number(m[key]);
+      return isNaN(n) ? null : n;
+    }
+
     function renderDashboard() {
       const search = document.getElementById('searchInput').value.trim().toLowerCase();
       const tierFilter = document.getElementById('tierFilter').value;
@@ -1068,6 +1089,21 @@
           if (inactiveOnly && (m._inactiveDays === null || m._inactiveDays < INACTIVE_DAYS)) return false;
           return true;
         });
+
+      if (memberSort.key) {
+        const k = memberSort.key, d = memberSort.dir === 'asc' ? 1 : -1;
+        filtered.sort((a, b) => {
+          const va = getSortValue(a, k), vb = getSortValue(b, k);
+          if (va === null && vb === null) return 0;
+          if (va === null) return 1; // 값 없는 사람은 항상 맨 아래
+          if (vb === null) return -1;
+          return (va - vb) * d;
+        });
+      }
+      ['games', 'avgDamage', 'joinDate', 'lastLogin'].forEach(k => {
+        const el = document.getElementById('sort-' + k);
+        if (el) el.textContent = memberSort.key === k ? (memberSort.dir === 'desc' ? '▼' : '▲') : '↕';
+      });
 
       const tbody = document.getElementById('memberTableBody');
       if (filtered.length === 0) {
