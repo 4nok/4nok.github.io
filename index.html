@@ -126,11 +126,6 @@
             <select id="clanSelector" onchange="handleClanChange(this.value)"
               class="bg-tactical-card border border-tactical-border text-sm text-amber-400 font-semibold rounded px-3 py-1.5 focus:outline-none focus:border-amber-500 cursor-pointer">
             </select>
-            <button onclick="openAddClanModal()" title="새 클랜 추가"
-              class="px-2.5 py-1.5 bg-tactical-card hover:bg-amber-500/20 border border-tactical-border hover:border-amber-500/50 text-slate-300 hover:text-amber-400 rounded text-sm transition flex items-center gap-1">
-              <span>+</span>
-              <span class="hidden sm:inline text-xs">클랜 추가</span>
-            </button>
           </div>
         </div>
 
@@ -222,7 +217,7 @@
 
         <div class="hud-box p-5 rounded-lg border-red-500/30">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold tracking-wider text-red-400">30일 이상 미접속 경고</span>
+            <span class="text-xs font-semibold tracking-wider text-red-400">4주 이상 미접속 경고</span>
             <span class="p-1.5 rounded bg-red-500/10 text-red-400">🚨</span>
           </div>
           <div class="flex items-baseline gap-2">
@@ -258,7 +253,7 @@
 
           <label class="inline-flex items-center gap-2 px-3 py-2 rounded bg-[#0b0e14] border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
             <input type="checkbox" id="inactiveOnlyCheckbox" onchange="renderDashboard()" class="accent-red-500 w-4 h-4 rounded" />
-            <span class="text-sm text-red-400 font-medium">🚨 30일 이상 미접속자만 보기</span>
+            <span class="text-sm text-red-400 font-medium">🚨 4주 이상 미접속자만 보기</span>
           </label>
         </div>
 
@@ -266,10 +261,6 @@
           <button onclick="fetchClanMembersFromBackend(true)"
             class="px-3.5 py-2 rounded bg-tactical-card hover:bg-slate-800 border border-tactical-border text-slate-200 text-sm font-semibold transition flex items-center gap-1.5">
             <span>🔄 시트 새로고침</span>
-          </button>
-          <button onclick="openAddMemberModal()"
-            class="px-3.5 py-2 rounded bg-tactical-card hover:bg-slate-800 border border-tactical-border text-slate-200 text-sm font-semibold transition flex items-center gap-1.5">
-            <span>+ 클랜원 등록</span>
           </button>
         </div>
       </div>
@@ -295,8 +286,8 @@
                 <th class="py-3.5 px-4">닉네임 / 비고</th>
                 <th class="py-3.5 px-4 text-right">판수</th>
                 <th class="py-3.5 px-4 text-right">시즌 평균 딜량</th>
+                <th class="py-3.5 px-4">최초 가입일</th>
                 <th class="py-3.5 px-4">최근 접속일 / 상태</th>
-                <th class="py-3.5 px-4 text-center">관리</th>
               </tr>
             </thead>
             <tbody id="memberTableBody" class="divide-y divide-tactical-border/60 text-sm"></tbody>
@@ -383,7 +374,7 @@
           <span class="px-2.5 py-1 rounded bg-red-500/20 text-red-400 border border-red-500/40 font-bold text-xs shrink-0">대기</span>
           <div>
             <h4 class="text-sm font-bold text-white">미활동 강퇴 대기자</h4>
-            <p class="text-xs text-slate-400 mt-1">장기 미접속(30일+) 및 미활동으로 인해 정리 대기 상태인 인원입니다.</p>
+            <p class="text-xs text-slate-400 mt-1">장기 미접속(4주+) 및 미활동으로 인해 정리 대기 상태인 인원입니다.</p>
           </div>
         </div>
       </div>
@@ -762,7 +753,12 @@
       const games = Number(raw.games ?? raw['판수'] ?? raw['게임수'] ?? 0) || 0;
       const avgDamage = Number(raw.avgDamage ?? raw['시즌평균딜량'] ?? raw['평균딜량'] ?? raw['평딜'] ?? 0) || 0;
       const rawTier = String(raw.tier ?? raw['군'] ?? '').trim();
-      const tier = rawTier || calculateAutoTier(games, avgDamage, '');
+      // 군 시스템 안내 기준으로 배정: 손님/대기는 수동 유지, 판수 데이터가 있으면 100판·평딜 기준 자동 판정
+      const tier = (rawTier === '손님' || rawTier === '대기')
+        ? rawTier
+        : games > 0
+          ? calculateAutoTier(games, avgDamage, '')
+          : (/^([1-4]군|배치)$/.test(rawTier) ? rawTier : '배치');
       const nickname = String(raw.nickname ?? raw['닉네임'] ?? raw['비고'] ?? '').trim();
 
       let lastLogin = String(raw.lastLogin ?? raw['최근접속일'] ?? raw['접속일'] ?? '').trim();
@@ -770,7 +766,12 @@
         lastLogin = lastLogin.split('T')[0];
       }
 
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin };
+      let joinDate = String(raw.joinDate || raw['가입일자'] || raw['최초가입일'] || '').trim();
+      if (joinDate && joinDate.includes('T')) {
+        joinDate = joinDate.split('T')[0];
+      }
+
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -934,6 +935,8 @@
       return '4군';
     }
 
+    const INACTIVE_DAYS = 28; // 4주 이상 미접속 시 빨간색 경고
+
     function getInactiveDays(dateStr) {
       if (!dateStr) return 0;
       const last = new Date(dateStr);
@@ -1025,7 +1028,7 @@
       clanScoped.forEach(m => {
         if (counts[m.tier] !== undefined) counts[m.tier]++;
         dmgSum += Number(m.avgDamage || 0);
-        if (getInactiveDays(m.lastLogin) >= 30) inactive30Count++;
+        if (m.lastLogin && getInactiveDays(m.lastLogin) >= INACTIVE_DAYS) inactive30Count++;
       });
 
       const avgDmg = clanScoped.length ? Math.round(dmgSum / clanScoped.length) : 0;
@@ -1053,11 +1056,11 @@
       `).join('');
 
       const filtered = clanScoped
-        .map(m => ({ ...m, _origIdx: state.members.indexOf(m), _inactiveDays: getInactiveDays(m.lastLogin) }))
+        .map(m => ({ ...m, _origIdx: state.members.indexOf(m), _inactiveDays: m.lastLogin ? getInactiveDays(m.lastLogin) : null }))
         .filter(m => {
           if (search && !m.id.toLowerCase().includes(search) && !(m.nickname || '').toLowerCase().includes(search)) return false;
           if (tierFilter !== 'ALL' && m.tier !== tierFilter) return false;
-          if (inactiveOnly && m._inactiveDays < 30) return false;
+          if (inactiveOnly && (m._inactiveDays === null || m._inactiveDays < INACTIVE_DAYS)) return false;
           return true;
         });
 
@@ -1073,16 +1076,18 @@
       }
 
       tbody.innerHTML = filtered.map(m => {
-        const isWarn = m._inactiveDays >= 30;
+        const isWarn = m._inactiveDays !== null && m._inactiveDays >= INACTIVE_DAYS;
         const opggUrl = `https://op.gg/ko/pubg/user/${encodeURIComponent(m.id)}`;
-        const statusBadge = isWarn
+        const statusBadge = m._inactiveDays === null
+          ? '<span class="text-xs text-slate-500">기록 없음</span>'
+          : isWarn
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-bold animate-pulse">🚨 D+${m._inactiveDays} 미접속</span>`
           : `<span class="text-xs text-emerald-400/90">● 정상 (${m._inactiveDays === 0 ? '오늘' : m._inactiveDays + '일 전'})</span>`;
 
         const dmgColor = m.avgDamage >= 300 ? 'text-amber-400' : m.avgDamage >= 220 ? 'text-sky-400' : m.avgDamage >= 160 ? 'text-emerald-400' : 'text-slate-300';
 
         return `
-          <tr class="hover:bg-tactical-card/60 transition ${isWarn ? 'bg-red-950/10' : ''}">
+          <tr class="${isWarn ? 'bg-red-500/10 ' : ''}hover:bg-tactical-card/60 transition ${isWarn ? 'bg-red-950/10' : ''}">
             <td class="py-3.5 px-4 whitespace-nowrap">${getTierBadgeHtml(m.tier)}</td>
             <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-400">${m.clan}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
@@ -1095,15 +1100,12 @@
             <td class="py-3.5 px-4 text-slate-300 text-xs sm:text-sm">${m.nickname || '-'}</td>
             <td class="py-3.5 px-4 text-right font-hud text-slate-300">${m.games}판 ${m.games < 100 ? '<span class="text-[10px] text-purple-400">(미달)</span>' : ''}</td>
             <td class="py-3.5 px-4 text-right font-hud font-bold text-base ${dmgColor}">${m.avgDamage}</td>
+            <td class="py-3.5 px-4 text-sm text-slate-300 whitespace-nowrap">${m.joinDate || '-'}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <div class="flex flex-col gap-0.5">
-                <span class="text-xs text-slate-400 font-hud">${m.lastLogin || '-'}</span>
+                <span class="text-xs text-slate-400 font-hud ${isWarn ? '!text-red-400 font-bold' : ''}">${m.lastLogin || '-'}</span>
                 <div>${statusBadge}</div>
               </div>
-            </td>
-            <td class="py-3.5 px-4 text-center whitespace-nowrap">
-              <button onclick="openEditMemberModal(${m._origIdx})" class="text-xs text-slate-400 hover:text-amber-400 px-1.5 py-1">수정</button>
-              <button onclick="deleteMember(${m._origIdx})" class="text-xs text-slate-500 hover:text-red-400 px-1.5 py-1">삭제</button>
             </td>
           </tr>
         `;
