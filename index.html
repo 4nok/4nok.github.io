@@ -109,23 +109,22 @@
         <!-- 클랜 로고 및 클랜 전환 드롭다운 -->
         <div class="flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded bg-amber-500/10 border border-amber-500/50 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.2)]">
-              <span class="font-hud font-bold text-amber-400 text-lg tracking-wider">4N</span>
+            <div class="h-10 px-2.5 rounded bg-amber-500/10 border border-amber-500/50 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.2)]">
+              <span class="font-hud font-bold text-amber-400 text-base tracking-wider">4NOK</span>
             </div>
             <div>
               <div class="flex items-center gap-2">
                 <h1 class="font-hud font-bold text-xl tracking-wider text-white">4NOK <span class="text-amber-500">클랜</span></h1>
-                <span class="px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded">전술 지휘</span>
               </div>
               <p class="text-xs text-slate-400">배틀그라운드 통합 전적 & 인원 관리 대시보드</p>
             </div>
           </div>
 
-          <!-- 클랜 선택 드롭다운 -->
-          <div class="flex items-center gap-2">
-            <select id="clanSelector" onchange="handleClanChange(this.value)"
-              class="bg-tactical-card border border-tactical-border text-sm text-amber-400 font-semibold rounded px-3 py-1.5 focus:outline-none focus:border-amber-500 cursor-pointer">
-            </select>
+          <!-- 클랜 표시 (1·2클랜 항상 함께 보기) -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-bold font-hud tracking-wide whitespace-nowrap">4NOK <span class="text-slate-400 font-normal">(4nok_Xeol)</span></span>
+            <span class="px-2.5 py-1 rounded border border-sky-500/40 bg-sky-500/10 text-sky-300 text-xs font-bold font-hud tracking-wide whitespace-nowrap">4NOK2 <span class="text-slate-400 font-normal">(4NOK4NOK4NOK4NOK)</span></span>
+            <select id="clanSelector" class="hidden"></select>
           </div>
         </div>
 
@@ -191,7 +190,7 @@
             <span id="statTotalMembers" class="text-3xl font-hud font-bold text-white">0</span>
             <span class="text-xs text-slate-400">명</span>
           </div>
-          <p id="statClanLabel" class="text-xs text-amber-400/80 mt-2">전체 통합 로스터 기준</p>
+          <p id="statClanLabel" class="text-xs text-amber-400/80 mt-2">4NOK · 4NOK2 통합 기준</p>
         </div>
 
         <div class="hud-box p-5 rounded-lg">
@@ -650,22 +649,28 @@
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
-    const DEFAULT_CLANS = ['4NOK 1클랜', '4NOK 2클랜'];
+    const DEFAULT_CLANS = ['4NOK', '4NOK2'];
+
+    // 시트의 클랜 표기('4NOK', '2클랜' 등)를 4NOK / 4NOK2로 통일
+    function normalizeClanName(c) {
+      const v = String(c || '').replace(/\s+/g, '').toUpperCase();
+      return (v === '4NOK2' || v.includes('2클랜')) ? '4NOK2' : '4NOK';
+    }
 
     const DEFAULT_MEMBERS = [
-      { id: '4nok_GOM', nickname: '메인 오더 / 설계', clan: '4NOK 1클랜', tier: '1군', avgDamage: 342, games: 215, lastLogin: daysAgoStr(1) },
-      { id: '4nok_Xeol', nickname: '어태커 / 1선 돌파', clan: '4NOK 1클랜', tier: '1군', avgDamage: 410, games: 310, lastLogin: daysAgoStr(0) },
-      { id: '4nok_-9o9i', nickname: 'DMR 화력지원', clan: '4NOK 1클랜', tier: '1군', avgDamage: 385, games: 194, lastLogin: daysAgoStr(2) },
-      { id: '4nok_EomJi', nickname: '올라운더', clan: '4NOK 1클랜', tier: '1군', avgDamage: 360, games: 178, lastLogin: daysAgoStr(3) },
-      { id: '4nok_Hee_un', nickname: '에이스 / 메인캐리', clan: '4NOK 1클랜', tier: '1군', avgDamage: 455, games: 280, lastLogin: daysAgoStr(0) },
-      { id: 'BBangdizzz', nickname: '백업 & 브리핑', clan: '4NOK 1클랜', tier: '2군', avgDamage: 265, games: 142, lastLogin: daysAgoStr(4) },
-      { id: 'METAM0NGG', nickname: '신규 배치 진행중', clan: '4NOK 1클랜', tier: '배치', avgDamage: 231, games: 33, lastLogin: daysAgoStr(2) },
-      { id: 'Dosirak2-', nickname: '교전 적응중', clan: '4NOK 1클랜', tier: '3군', avgDamage: 210, games: 128, lastLogin: daysAgoStr(5) },
-      { id: '4nok_Shadow', nickname: '2클랜 운영진', clan: '4NOK 2클랜', tier: '2군', avgDamage: 248, games: 160, lastLogin: daysAgoStr(1) },
-      { id: '4nok_Rookie', nickname: '기초 감각 훈련', clan: '4NOK 2클랜', tier: '4군', avgDamage: 142, games: 112, lastLogin: daysAgoStr(6) },
-      { id: 'SleepyPUBG', nickname: '장기 미접속', clan: '4NOK 2클랜', tier: '3군', avgDamage: 185, games: 105, lastLogin: daysAgoStr(36) },
-      { id: 'Guest_Chingu', nickname: '지인 게스트', clan: '4NOK 1클랜', tier: '손님', avgDamage: 270, games: 85, lastLogin: daysAgoStr(3) },
-      { id: 'AFK_Oldbie', nickname: '미활동 정리 예정', clan: '4NOK 2클랜', tier: '대기', avgDamage: 150, games: 102, lastLogin: daysAgoStr(47) }
+      { id: '4nok_GOM', nickname: '메인 오더 / 설계', clan: '4NOK', tier: '1군', avgDamage: 342, games: 215, lastLogin: daysAgoStr(1) },
+      { id: '4nok_Xeol', nickname: '어태커 / 1선 돌파', clan: '4NOK', tier: '1군', avgDamage: 410, games: 310, lastLogin: daysAgoStr(0) },
+      { id: '4nok_-9o9i', nickname: 'DMR 화력지원', clan: '4NOK', tier: '1군', avgDamage: 385, games: 194, lastLogin: daysAgoStr(2) },
+      { id: '4nok_EomJi', nickname: '올라운더', clan: '4NOK', tier: '1군', avgDamage: 360, games: 178, lastLogin: daysAgoStr(3) },
+      { id: '4nok_Hee_un', nickname: '에이스 / 메인캐리', clan: '4NOK', tier: '1군', avgDamage: 455, games: 280, lastLogin: daysAgoStr(0) },
+      { id: 'BBangdizzz', nickname: '백업 & 브리핑', clan: '4NOK', tier: '2군', avgDamage: 265, games: 142, lastLogin: daysAgoStr(4) },
+      { id: 'METAM0NGG', nickname: '신규 배치 진행중', clan: '4NOK', tier: '배치', avgDamage: 231, games: 33, lastLogin: daysAgoStr(2) },
+      { id: 'Dosirak2-', nickname: '교전 적응중', clan: '4NOK', tier: '3군', avgDamage: 210, games: 128, lastLogin: daysAgoStr(5) },
+      { id: '4nok_Shadow', nickname: '2클랜 운영진', clan: '4NOK2', tier: '2군', avgDamage: 248, games: 160, lastLogin: daysAgoStr(1) },
+      { id: '4nok_Rookie', nickname: '기초 감각 훈련', clan: '4NOK2', tier: '4군', avgDamage: 142, games: 112, lastLogin: daysAgoStr(6) },
+      { id: 'SleepyPUBG', nickname: '장기 미접속', clan: '4NOK2', tier: '3군', avgDamage: 185, games: 105, lastLogin: daysAgoStr(36) },
+      { id: 'Guest_Chingu', nickname: '지인 게스트', clan: '4NOK', tier: '손님', avgDamage: 270, games: 85, lastLogin: daysAgoStr(3) },
+      { id: 'AFK_Oldbie', nickname: '미활동 정리 예정', clan: '4NOK2', tier: '대기', avgDamage: 150, games: 102, lastLogin: daysAgoStr(47) }
     ];
 
     const DEFAULT_VIDEOS = [
@@ -704,7 +709,7 @@
     let state = {
       activeTab: 'dashboard',
       selectedClan: 'ALL',
-      clans: JSON.parse(localStorage.getItem('4nok_clans')) || DEFAULT_CLANS,
+      clans: DEFAULT_CLANS.slice(),
       members: JSON.parse(localStorage.getItem('4nok_members')) || DEFAULT_MEMBERS,
       videos: JSON.parse(localStorage.getItem('4nok_videos')) || DEFAULT_VIDEOS,
       lastUpdatedAt: localStorage.getItem('4nok_last_updated') || null
@@ -749,7 +754,7 @@
 
     function normalizeBackendMember(raw) {
       const id = String(raw.id ?? raw['아이디'] ?? raw['PUBG아이디'] ?? raw['인게임아이디'] ?? '').trim();
-      const clan = String(raw.clan ?? raw['클랜'] ?? raw['소속'] ?? state.clans[0]).trim() || state.clans[0];
+      const clan = normalizeClanName(String(raw.clan ?? raw['클랜'] ?? raw['소속'] ?? state.clans[0]).trim() || state.clans[0]);
       const games = Number(raw.games ?? raw['판수'] ?? raw['게임수'] ?? 0) || 0;
       const avgDamage = Number(raw.avgDamage ?? raw['시즌평균딜량'] ?? raw['평균딜량'] ?? raw['평딜'] ?? 0) || 0;
       const rawTier = String(raw.tier ?? raw['군'] ?? '').trim();
@@ -1018,7 +1023,7 @@
 
       document.getElementById('statTotalMembers').textContent = clanScoped.length;
       document.getElementById('statClanLabel').textContent = state.selectedClan === 'ALL'
-        ? '전체 통합 로스터 기준'
+        ? '4NOK · 4NOK2 통합 기준'
         : `${state.selectedClan} 소속 기준`;
 
       const counts = { '1군': 0, '2군': 0, '3군': 0, '4군': 0 };
