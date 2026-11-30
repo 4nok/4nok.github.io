@@ -252,7 +252,7 @@
 
           <label class="inline-flex items-center gap-2 px-3 py-2 rounded bg-[#0b0e14] border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
             <input type="checkbox" id="inactiveOnlyCheckbox" onchange="renderDashboard()" class="accent-red-500 w-4 h-4 rounded" />
-            <span class="text-sm text-red-400 font-medium">🚨 4주 이상 미접속자만 보기</span>
+            <span class="text-sm text-red-400 font-medium">🚨 4주 이상 미접속자만 보기 (기록 없음 포함)</span>
           </label>
         </div>
 
@@ -1054,7 +1054,7 @@
       clanScoped.forEach(m => {
         if (counts[m.tier] !== undefined) counts[m.tier]++;
         dmgSum += Number(m.avgDamage || 0);
-        if (m.lastLogin && getInactiveDays(m.lastLogin) >= INACTIVE_DAYS) inactive30Count++;
+        if (!m.lastLogin || getInactiveDays(m.lastLogin) >= INACTIVE_DAYS) inactive30Count++; // 기록 없음 포함
       });
 
       const avgDmg = clanScoped.length ? Math.round(dmgSum / clanScoped.length) : 0;
@@ -1086,7 +1086,7 @@
         .filter(m => {
           if (search && !m.id.toLowerCase().includes(search) && !(m.nickname || '').toLowerCase().includes(search)) return false;
           if (tierFilter !== 'ALL' && m.tier !== tierFilter) return false;
-          if (inactiveOnly && (m._inactiveDays === null || m._inactiveDays < INACTIVE_DAYS)) return false;
+          if (inactiveOnly && m._inactiveDays !== null && m._inactiveDays < INACTIVE_DAYS) return false; // 접속일 기록 없는 사람도 포함
           return true;
         });
 
