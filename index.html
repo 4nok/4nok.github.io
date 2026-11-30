@@ -26,7 +26,7 @@
               gold: '#0891b2',
             },
             slate: { 200: '#1e293b', 300: '#334155', 400: '#64748b', 500: '#8a97a8', 800: '#e9eef3' },
-            amber: { 200: '#78350f', 300: '#92400e', 400: '#b45309' },
+            amber: { 100: '#92400e', 200: '#78350f', 300: '#92400e', 400: '#b45309' },
             red: { 200: '#7f1d1d', 300: '#b91c1c', 400: '#dc2626' },
             emerald: { 300: '#047857', 400: '#059669' },
             sky: { 300: '#0369a1', 400: '#0284c7' },
@@ -51,14 +51,35 @@
     }
     .hero {
       position: relative;
-      height: clamp(240px, 34vw, 560px);
-      background: #2c8aa3 url('4NOK_.png') center 54% / cover no-repeat;
+      height: clamp(220px, 30vw, 440px);
+      overflow: hidden;
+      background: #5aa3b5;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: -40px;
+      background: url('4NOK_.png') center 60% / cover no-repeat;
+      filter: blur(24px) saturate(1.1);
+      opacity: 0.9;
+    }
+    .hero-img {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(100%, 820px);
+      z-index: 1;
+      background: url('4NOK_.png') center 56% / 100% auto no-repeat;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
     }
     .hero::after {
       content: '';
       position: absolute;
       left: 0; right: 0; bottom: 0;
-      height: 38%;
+      height: 34%;
+      z-index: 2;
       background: linear-gradient(to bottom, rgba(244, 247, 250, 0), #f4f7fa);
       pointer-events: none;
     }
@@ -103,7 +124,7 @@
 <body class="antialiased selection:bg-cyan-200 selection:text-cyan-900">
 
   <!-- 메인 비주얼 -->
-  <section class="hero" role="img" aria-label="WELCOME TO 4NOK"></section>
+  <section class="hero" role="img" aria-label="WELCOME TO 4NOK"><div class="hero-img"></div></section>
 
   <!-- 상단 내비게이션 바 -->
   <header class="sticky top-0 z-40 border-b border-tactical-border bg-white/85 backdrop-blur-md">
@@ -120,7 +141,7 @@
               <div class="flex items-center gap-2">
                 <h1 class="font-hud font-bold text-xl tracking-wider text-slate-900">4NOK <span class="text-cyan-700">클랜</span></h1>
               </div>
-              <p class="text-xs text-slate-400">배틀그라운드 통합 전적 & 인원 관리 대시보드</p>
+              <p class="hidden 2xl:block text-xs text-slate-400">배틀그라운드 통합 전적 & 인원 관리 대시보드</p>
             </div>
           </div>
 
@@ -133,7 +154,7 @@
         </div>
 
         <!-- 메뉴 탭 및 상단 원클릭 업데이트 버튼 -->
-        <div class="flex items-center justify-between lg:justify-end gap-2.5 overflow-x-auto pb-1 lg:pb-0">
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
           <nav class="flex items-center bg-tactical-panel p-1 rounded border border-tactical-border" id="mainTabs">
             <button onclick="switchTab('dashboard')" data-tab="dashboard"
               class="tab-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
