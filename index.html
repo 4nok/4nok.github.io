@@ -154,15 +154,15 @@
         <!-- 메뉴 탭 및 상단 원클릭 업데이트 버튼 -->
         <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
           <nav class="flex items-center w-full sm:w-auto bg-tactical-panel p-1 rounded-lg border border-tactical-border" id="mainTabs">
-            <button onclick="switchTab('dashboard')" data-tab="dashboard"
-              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              📊 <span class="hidden sm:inline">클랜원 </span>대시보드
-            </button>
             <button onclick="switchTab('ranking')" data-tab="ranking"
                 class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
                 🏝️ <span class="hidden sm:inline">사녹 </span>랭킹
               </button>
-              <button onclick="switchTab('tier')" data-tab="tier"
+              <button onclick="switchTab('dashboard')" data-tab="dashboard"
+              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              📊 <span class="hidden sm:inline">클랜원 </span>대시보드
+            </button>
+            <button onclick="switchTab('tier')" data-tab="tier"
               class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
               🎖️ 군<span class="hidden sm:inline"> 시스템</span>
             </button>
@@ -208,7 +208,7 @@
     <!-- ========================================== -->
     <!-- 탭 1: 클랜원 리스트 & 대시보드              -->
     <!-- ========================================== -->
-    <section id="tab-dashboard" class="space-y-6">
+    <section id="tab-dashboard" class="hidden space-y-6">
 
       <!-- 상단 요약 카드 4종 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -362,7 +362,7 @@
     <!-- ========================================== -->
       <!-- 탭: 사녹 랭킹 대시보드 -->
       <!-- ========================================== -->
-      <section id="tab-ranking" class="hidden space-y-4 sm:space-y-5">
+      <section id="tab-ranking" class="space-y-4 sm:space-y-5">
         <div id="rankSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
         <div id="rankBoard" class="hud-box rounded-lg p-4 sm:p-5"></div>
         <div class="hud-box rounded-lg overflow-hidden">
@@ -812,7 +812,7 @@
     };
 
     let state = {
-      activeTab: 'dashboard',
+      activeTab: 'ranking',
       selectedClan: 'ALL',
       clans: DEFAULT_CLANS.slice(),
       members: JSON.parse(localStorage.getItem('4nok_members')) || DEFAULT_MEMBERS,
@@ -1884,7 +1884,7 @@
 
     // 페이지 시작 시 UI 초기화 및 고정 백엔드 URL에서 자동 데이터 조회
     window.addEventListener('DOMContentLoaded', () => {
-      switchTab('dashboard');
+      switchTab('ranking');
       renderClanSelects();
       renderDashboard();
       runSimulator();
