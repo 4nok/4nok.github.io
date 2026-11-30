@@ -98,6 +98,16 @@
     ::-webkit-scrollbar-thumb { background: #232e42; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
   </style>
+  <style>
+    /* 클랜원 표 머리글 고정 (구글 시트 틀 고정처럼) */
+    #memberTableWrap thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0e131d;
+      box-shadow: inset 0 -1px 0 #232d42;
+    }
+  </style>
 </head>
 <body class="antialiased selection:bg-amber-500/30 selection:text-amber-300">
 
@@ -279,7 +289,7 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div id="memberTableWrap" class="overflow-auto max-h-[75vh]">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-tactical-border bg-[#0e131d] text-xs font-semibold text-slate-400">
