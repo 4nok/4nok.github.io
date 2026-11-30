@@ -156,7 +156,7 @@
           <nav class="flex items-center w-full sm:w-auto bg-tactical-panel p-1 rounded-lg border border-tactical-border" id="mainTabs">
             <button onclick="switchTab('ranking')" data-tab="ranking"
                 class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-                🏝️ <span class="hidden sm:inline">사녹 </span>랭킹
+                🏝️ 사녹티어
               </button>
               <button onclick="switchTab('dashboard')" data-tab="dashboard"
               class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
@@ -339,7 +339,7 @@
             <thead>
               <tr class="border-b border-tactical-border bg-slate-50 text-xs font-semibold text-slate-400">
                 <th class="py-3.5 px-4">군 등급</th>
-                  <th class="py-3.5 px-4 cursor-pointer select-none hover:text-cyan-700 transition" onclick="setSort('rp')" title="누르면 높은순 / 낮은순 정렬">사녹 티어 <span id="sort-rp" class="text-[10px] opacity-70">↕</span></th>
+                  <th class="py-3.5 px-4 cursor-pointer select-none hover:text-cyan-700 transition" onclick="setSort('rp')" title="누르면 높은순 / 낮은순 정렬">사녹티어 <span id="sort-rp" class="text-[10px] opacity-70">↕</span></th>
                 <th class="py-3.5 px-4">소속</th>
                 <th class="py-3.5 px-4">배그 아이디 (전적 검색)</th>
                 <th class="py-3.5 px-4">닉네임 / 비고</th>
@@ -360,16 +360,16 @@
     <!-- 탭 2: 군 시스템 안내 & 판정 시뮬레이터      -->
     <!-- ========================================== -->
     <!-- ========================================== -->
-      <!-- 탭: 사녹 랭킹 대시보드 -->
+      <!-- 탭: 사녹티어 대시보드 -->
       <!-- ========================================== -->
       <section id="tab-ranking" class="space-y-4 sm:space-y-5">
-        <div id="rankSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
-        <div id="rankBoard" class="hud-box rounded-lg p-4 sm:p-5"></div>
+        <div id="rankSummary" class="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+        <div id="rankBoard" class="hidden md:block hud-box rounded-lg p-4 sm:p-5"></div>
         <div class="hud-box rounded-lg overflow-hidden">
           <div class="flex flex-wrap items-end justify-between gap-2 px-4 sm:px-5 pt-4 pb-3 border-b border-tactical-border">
             <div>
               <span class="text-xs font-bold tracking-wider text-cyan-700">FULL RANKING</span>
-              <h3 class="text-lg font-bold text-slate-900">📋 전체 사녹 순위</h3>
+              <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위</h3>
             </div>
             <input type="text" id="rankSearch" oninput="renderRankList(state.members)" placeholder="아이디 / 닉네임 검색..."
               class="bg-slate-50 border border-tactical-border rounded px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600 w-full sm:w-56" />
@@ -509,8 +509,8 @@
             <!-- 4NOK 사녹 티어 (RP) 안내 -->
         <div class="hud-box p-4 sm:p-6 rounded-lg">
           <span class="text-xs font-bold tracking-wider text-cyan-700">SANHOK RANK</span>
-          <h3 class="text-xl font-bold text-slate-900 mt-1">🏝️ 4NOK 사녹 티어 (RP) 안내</h3>
-          <p class="text-sm text-slate-300 mt-2 leading-relaxed">군(1~4군)은 역할 가이드이고, 사녹 티어는 배그 경쟁전처럼 오르내리는 실력 지표입니다. 사녹(4×4km 소형 맵 · 핫드랍 · 블루칩 부활 · 일반전 봇) 특성을 반영해 여포형과 운영형 모두 공정하게 평가하며, 현재 시즌 카카오 스쿼드 전적으로 매일 자동 계산됩니다. RP가 기준선 아래로 내려가면 유예 없이 바로 강등됩니다.</p>
+          <h3 class="text-xl font-bold text-slate-900 mt-1">🏝️ 4NOK 사녹티어 (RP) 안내</h3>
+          <p class="text-sm text-slate-300 mt-2 leading-relaxed">군(1~4군)은 역할 가이드이고, 사녹티어는 배그 경쟁전처럼 오르내리는 실력 지표입니다. 사녹(4×4km 소형 맵 · 핫드랍 · 블루칩 부활 · 일반전 봇) 특성을 반영해 여포형과 운영형 모두 공정하게 평가하며, 현재 시즌 카카오 스쿼드 전적으로 매일 자동 계산됩니다. RP가 기준선 아래로 내려가면 유예 없이 바로 강등됩니다.</p>
           <div class="grid md:grid-cols-2 gap-3 sm:gap-4 mt-4">
             <div class="rounded-lg border border-tactical-border bg-slate-50 p-4 text-sm text-slate-300 space-y-1.5">
               <div class="font-bold text-emerald-400">🔺 점수 상승</div>
@@ -1555,7 +1555,7 @@
         <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
           <div>
             <span class="text-xs font-bold tracking-wider text-cyan-700">SANHOK RANKING</span>
-            <h3 class="text-lg font-bold text-slate-900">🏝️ 사녹 클랜 랭킹</h3>
+            <h3 class="text-lg font-bold text-slate-900">🏝️ 사녹티어 TOP 5</h3>
           </div>
           <span class="text-[11px] text-slate-400">현재 시즌 카카오 스쿼드 · ${RANK_MIN_GAMES}판 이상 · 4NOK 사녹 RP 기준</span>
         </div>
