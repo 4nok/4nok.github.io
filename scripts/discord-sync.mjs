@@ -60,13 +60,13 @@ console.log('시트 반영 완료: 디코에서 찾은 클랜원 ' + out.matched
 if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 시트에 없는 닉네임: ' + out.discordOnly.join(', '));
 
 // ==========================================
-// 사녹티어 번호를 디코 닉네임 앞에 붙이기  예) [ 8 ] 마요/96
-//  서바이버 1 · 마스터 2 · 다이아몬드 3 · 크리스탈 4 · 플래티넘 5 · 골드 6 · 실버 7 · 브론즈 8
+// 사녹티어를 디코 닉네임 앞에 붙이기  예) [ 1서 ] 희운/97 · [ 8브 ] 마요/96
+//  1서 서바이버 · 2마 마스터 · 3다 다이아몬드 · 4크 크리스탈 · 5플 플래티넘 · 6골 골드 · 7실 실버 · 8브 브론즈
 //  배치(100판 미만)·손님·대기는 닉네임을 건드리지 않음
 //  시트 닉네임(E열)과 디코 닉네임이 정확히 같은 사람만 변경 (봇보다 높은 역할 / 서버 주인은 디코 규칙상 변경 불가)
 // ==========================================
 if ((process.env.RENAME_NICKS || 'on') !== 'off') {
-  const TIER_NO = { '서바이버': 1, '마스터': 2, '다이아몬드': 3, '크리스탈': 4, '플래티넘': 5, '골드': 6, '실버': 7, '브론즈': 8 };
+  const TIER_NO = { '서바이버': '1서', '마스터': '2마', '다이아몬드': '3다', '크리스탈': '4크', '플래티넘': '5플', '골드': '6골', '실버': '7실', '브론즈': '8브' };
   const norm = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
   const PREFIX = /^\s*(?:\[[^\]]*\]\s*)+/; // 맨 앞의 [ 2군 ], [ 1군_A ], [ 3 ] 같은 대괄호 표시를 떼고 새 번호로 교체
 
@@ -81,8 +81,8 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const key = norm(r.nickname);
       if (!key) continue;
       const name = String(r.sanhokTier || '').split(' ')[0];
-      const no = TIER_NO[name] || 0;
-      byNick.set(key, byNick.has(key) ? -1 : no); // 같은 닉네임이 2명 이상이면 건너뜀
+      const no = TIER_NO[name] || '';
+      byNick.set(key, byNick.has(key) ? 'DUP' : no); // 같은 닉네임이 2명 이상이면 건너뜀
     }
 
     async function dpatch(path, body) {
@@ -105,7 +105,7 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const key = norm(display);
       if (!byNick.has(key)) continue;
       const no = byNick.get(key);
-      if (no <= 0) continue; // 배치·손님·대기·중복 닉네임은 건드리지 않음
+      if (!no || no === 'DUP') continue; // 배치·손님·대기·중복 닉네임은 건드리지 않음
       let base = display.replace(PREFIX, '').trim();
       let next = '[ ' + no + ' ] ' + base;
       if (next.length > 32) next = next.slice(0, 32);
