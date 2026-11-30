@@ -1422,6 +1422,7 @@
       { key: 'survivor', name: '서바이버',   min: 3800, color: '#d1400f', color2: '#ffd35c' }
     ];
     const RANK_MIN_GAMES = 100;
+    const SURVIVOR_MIN_DAMAGE = 500; // 서바이버: 3,800 RP 이상 + 시즌 평딜 500 이상
     const RANK_DIVS = ['IV', 'III', 'II', 'I'];
 
     function calcSanhokRP(m, inactiveDays) {
@@ -1457,6 +1458,10 @@
         m.rp = ['손님', '대기'].includes(String(m.tier || '').trim()) ? null : calcSanhokRP(m, days);
         m.rankUnranked = (Number(m.games) || 0) < RANK_MIN_GAMES;
         m.rank = (m.rp === null || m.rankUnranked) ? null : rankFromRP(m.rp);
+        if (m.rank && m.rank.key === 'survivor' && (Number(m.avgDamage) || 0) < SURVIVOR_MIN_DAMAGE) {
+          const mt = RANK_TIERS.find(x => x.key === 'master');
+          m.rank = { key: 'master', name: mt.name, div: '', color: mt.color, color2: mt.color2 };
+        }
       });
     }
 
@@ -1611,11 +1616,12 @@
       if (!box || box.dataset.done) return;
       const rows = RANK_TIERS.slice().reverse().map((t, i, arr) => {
         const next = i === 0 ? null : arr[i - 1].min - 1;
-        const range = t.key === 'survivor' ? '3,800 RP 이상'
+        const range = t.key === 'survivor' ? '3,800 RP 이상 + 평딜 500 이상'
+          : t.key === 'master' ? '3,400 RP 이상 (서바이버 조건 미달)'
           : t.key === 'bronze' ? '1,399 RP 이하'
           : `${t.min.toLocaleString()} ~ ${next.toLocaleString()} RP`;
         const divs = (t.key === 'master' || t.key === 'survivor') ? '단일 등급' : 'IV · III · II · I';
-        const ex = { survivor: '클랜 최상위 에이스', master: '최상위 1군', diamond: '1군 중·상위권', crystal: '2군 상위 ~ 1군 문턱', platinum: '2군 평균 ~ 3군 상위', gold: '3군 평균', silver: '4군 상위', bronze: '4군 기초' }[t.key];
+        const ex = { survivor: '클랜 최상위 에이스 (평딜 500+)', master: '최상위 1군', diamond: '1군 중·상위권', crystal: '2군 상위 ~ 1군 문턱', platinum: '2군 평균 ~ 3군 상위', gold: '3군 평균', silver: '4군 상위', bronze: '4군 기초' }[t.key];
         return `<tr>
           <td class="py-2.5 px-3"><span class="inline-flex items-center gap-2">${rankMarkSvg(t.key, 30)}<span class="font-bold" style="color:${t.color}">${t.name}</span></span></td>
           <td class="py-2.5 px-3 font-hud text-slate-300 whitespace-nowrap">${range}</td>
