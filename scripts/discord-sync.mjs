@@ -81,7 +81,10 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const key = norm(r.nickname);
       if (!key) continue;
       const name = String(r.sanhokTier || '').split(' ')[0];
-      const no = TIER_NO[name] || '';
+      const tierCell = String(r.tier ?? '').trim(); // 시트 B열 (1~8 / 배치 / 대기 / 손님)
+      let no = TIER_NO[name] || '';
+      if (!no && (tierCell === '배치' || name === '배치')) no = '배치'; // 100판 미만도 예전 [ 3군 ] 표시를 [ 배치 ]로 정리
+      if (!no && (tierCell === '대기' || name === '대기')) no = '대기';
       byNick.set(key, byNick.has(key) ? 'DUP' : no); // 같은 닉네임이 2명 이상이면 건너뜀
     }
 
@@ -105,7 +108,7 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const key = norm(display);
       if (!byNick.has(key)) continue;
       const no = byNick.get(key);
-      if (!no || no === 'DUP') continue; // 배치·손님·대기·중복 닉네임은 건드리지 않음
+      if (!no || no === 'DUP') continue; // 손님·중복 닉네임은 건드리지 않음 (배치·대기는 [ 배치 ] / [ 대기 ]로 표시)
       let base = display.replace(PREFIX, '').trim();
       let next = '[ ' + no + ' ] ' + base;
       if (next.length > 32) next = next.slice(0, 32);
