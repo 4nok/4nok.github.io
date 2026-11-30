@@ -250,6 +250,12 @@
         <div class="text-xs text-red-300/80 mt-1">인게임 아이디가 바뀌었거나 오타가 있을 수 있어요. 운영진에게 정확한 아이디를 알려주세요.</div>
       </div>
 
+      <!-- 운영자 전용 확인 필요 경고 (관리자 모드에서만 표시) -->
+      <div id="adminWarnBanner" class="hidden rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <div class="font-bold text-amber-400 mb-1">🛡️ 운영자 확인 필요 (운영자 전용)</div>
+        <div id="adminWarnList" class="space-y-1"></div>
+      </div>
+
       <!-- 검색 및 필터 툴바 -->
       <div class="hud-box p-4 rounded-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -983,6 +989,7 @@
     function getKickReasons(m) {
       if (String(m.tier || '') === '손님') return [];
       const reasons = [];
+      if (m.discord === 'X') reasons.push('디코 미가입 (닉네임 확인)');
       if (m.idStatus === '아이디 없음') {
         reasons.push('PUBG 아이디 확인 필요');
         return reasons;
@@ -1167,6 +1174,15 @@
 
       // PUBG에서 찾을 수 없는 아이디 경고 (모두에게 표시)
       const missingIds = state.members.filter(m => m.idStatus === '아이디 없음').map(m => m.id + (m.nickname ? ' (' + m.nickname + ')' : ''));
+      // 운영자 전용 경고: 디코에서 확인 안 되는 클랜원 (닉네임 확인 후 체크)
+      const adminWarn = document.getElementById('adminWarnBanner');
+      if (adminWarn) {
+        const noDiscord = admin ? state.members.filter(m => m.discord === 'X' && String(m.tier || '') !== '손님').map(m => (m.nickname || '-') + ' (' + m.id + ')') : [];
+        adminWarn.classList.toggle('hidden', noDiscord.length === 0);
+        document.getElementById('adminWarnList').innerHTML = noDiscord.length
+          ? '<div><span class="font-semibold text-amber-300">🎧 디코 서버에서 확인 안 됨 ' + noDiscord.length + '명</span> — 디코 닉네임이 시트 닉네임(E열)과 같은지 확인 후, 다르면 둘 중 하나를 맞춰주세요:</div><div class="text-amber-100">' + noDiscord.join(', ') + '</div>'
+          : '';
+      }
       const idWarn = document.getElementById('idWarnBanner');
       if (idWarn) {
         idWarn.classList.toggle('hidden', missingIds.length === 0);
@@ -1268,9 +1284,7 @@
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-bold animate-pulse">🚨 D+${m._inactiveDays} 미접속</span>`
           : `<span class="text-xs text-emerald-400/90">● 정상 (${m._inactiveDays === 0 ? '오늘' : m._inactiveDays + '일 전'})</span>`;
 
-        const discordBadge = (admin && m.discord === 'X')
-          ? '<div class="mt-1"><span class="px-1.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/40 text-indigo-300 text-[11px] font-semibold">🎧 디코 미가입 (닉네임 확인)</span></div>'
-          : '';
+        const discordBadge = ''; // 디코 미가입은 강퇴 후보 사유 배지로 표시
         const kickBadge = discordBadge + (admin && m.companions !== null && m.companions !== undefined && m.idStatus !== '아이디 없음'
           ? '<div class="text-[11px] text-slate-500 mt-0.5">클랜원 동반 ' + m.companions + '판 (2주)' + (m.lastCompanion ? ' · 마지막 ' + m.lastCompanion : '') + '</div>'
           : '') + (isWarn
