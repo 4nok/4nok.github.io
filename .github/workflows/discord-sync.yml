@@ -1,0 +1,23 @@
+# 매일 새벽 4시 30분(한국 시간) 디코 서버 명단을 구글 시트로 보냄
+# (구글 Apps Script는 디스코드 접속이 막혀 있어서 GitHub에서 대신 읽음)
+name: discord-sync
+
+on:
+  schedule:
+    - cron: "30 19 * * *"   # UTC 19:30 = 한국 04:30
+  workflow_dispatch: {}      # Actions 탭에서 수동 실행 가능
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 디코 명단 → 구글 시트
+        run: node scripts/discord-sync.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          BACKEND_URL: https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec
