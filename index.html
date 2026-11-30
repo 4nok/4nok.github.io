@@ -363,13 +363,32 @@
       <!-- 탭: 사녹티어 대시보드 -->
       <!-- ========================================== -->
       <section id="tab-ranking" class="space-y-4 sm:space-y-5">
-        <div id="rankSummary" class="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
-        <div id="rankBoard" class="hidden md:block hud-box rounded-lg p-4 sm:p-5"></div>
+                <div id="rankBoard" class="hidden md:block hud-box rounded-lg p-4 sm:p-5"></div>
         <div class="hud-box rounded-lg overflow-hidden">
           <div class="flex flex-wrap items-end justify-between gap-2 px-4 sm:px-5 pt-4 pb-3 border-b border-tactical-border">
             <div>
               <span class="text-xs font-bold tracking-wider text-cyan-700">FULL RANKING</span>
-              <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위</h3>
+              <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위 <span class="relative inline-block group align-middle ml-1" tabindex="0">
+                <span class="text-[11px] font-normal text-slate-400 underline decoration-dotted cursor-help">ⓘ 점수기준</span>
+                <div class="hidden group-hover:block group-focus:block group-focus-within:block absolute left-0 top-full mt-2 z-30 w-[300px] sm:w-[360px] rounded-lg border border-tactical-border bg-white shadow-xl p-4 text-xs font-normal text-slate-300 leading-relaxed text-left">
+                  <div class="font-bold text-emerald-400 mb-1">🔺 점수 상승</div>
+                  <div>기본 1,000 RP</div>
+                  <div>교전력: 시즌 평딜 × 5</div>
+                  <div>결정력: 판당 킬 × 180 + 판당 어시 × 90</div>
+                  <div>생존·우승력: 치킨 승률(%) × 22 + TOP10 진입률(%) × 6</div>
+                  <div class="font-bold text-red-400 mt-2 mb-1">🔻 감점</div>
+                  <div>조기 광탈: (100 − TOP10 진입률%) × 2.5</div>
+                  <div>비매너/자멸: 판당 (팀킬 × 300 + 자살 × 100)</div>
+                  <div>휴면: 14일 초과 미접속 시 하루 −25 RP (최저 1,000)</div>
+                  <div class="font-bold text-slate-900 mt-2 mb-1">🏅 티어 기준</div>
+                  <div>서바이버: 상위 2% + 평딜 500 이상</div>
+                  <div>마스터: 상위 5% 이내 (3,400 RP 이상)</div>
+                  <div>다이아 3,000 · 크리스탈 2,600 · 플래티넘 2,200</div>
+                  <div>골드 1,800 · 실버 1,400 · 브론즈 1,399 이하</div>
+                  <div class="text-slate-400 mt-1">각 티어 100점마다 IV → I · 승급/강등 기준 동일</div>
+                  <div class="text-slate-400">현재 시즌 100판 미만은 배치 · 손님/대기 제외</div>
+                </div>
+              </span></h3>
             </div>
             <input type="text" id="rankSearch" oninput="renderRankList(state.members)" placeholder="아이디 / 닉네임 검색..."
               class="bg-slate-50 border border-tactical-border rounded px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600 w-full sm:w-56" />
@@ -838,6 +857,7 @@
 
     function showSyncBanner(type, message, timestampText = '') {
       const banner = document.getElementById('syncBanner');
+      if (!isAdmin()) { if (banner) banner.classList.add('hidden'); return; } // 운영자만 표시
       const iconEl = document.getElementById('syncBannerIcon');
       const textEl = document.getElementById('syncBannerText');
       const timeEl = document.getElementById('syncBannerTime');
@@ -1458,11 +1478,8 @@
         m.rp = ['손님', '대기'].includes(String(m.tier || '').trim()) ? null : calcSanhokRP(m, days);
         m.rankUnranked = (Number(m.games) || 0) < RANK_MIN_GAMES;
         m.rank = (m.rp === null || m.rankUnranked) ? null : rankFromRP(m.rp);
-        if (m.rank && m.rank.key === 'survivor' && (Number(m.avgDamage) || 0) < SURVIVOR_MIN_DAMAGE) {
-          const mt = RANK_TIERS.find(x => x.key === 'master');
-          m.rank = { key: 'master', name: mt.name, div: '', color: mt.color, color2: mt.color2 };
-        }
       });
+      applyTopTierLimits(members);
     }
 
     // 티어 마크: 업로드한 티어 이미지(1796038530528_image.png)에서 티어별로 잘라서 표시 (배치중은 기본 방패)
@@ -1478,6 +1495,21 @@
       return '<svg width="' + size + '" height="' + size + '" viewBox="' + c.box.join(' ') + '" class="shrink-0" aria-hidden="true">'
         + '<defs><clipPath id="' + id + '"><polygon points="' + c.pts + '"/></clipPath>' + red + '</defs>'
         + '<image href="' + RANK_ICON_SRC + '" x="0" y="0" width="1301" height="872" clip-path="url(#' + id + ')"' + (red ? ' filter="url(#' + id + 'f)"' : '') + '/></svg>';
+    }
+
+    // 상위 티어 인원 제한: 서바이버 = 정식 랭크 상위 2% + 평딜 500 이상 / 마스터 = 상위 5% 이내 (둘 다 3,400 RP 이상)
+    const SURVIVOR_TOP_PCT = 0.02, MASTER_TOP_PCT = 0.05;
+    function applyTopTierLimits(members) {
+      const ranked = members.filter(m => m.rank).sort((a, b) => b.rp - a.rp);
+      const nS = Math.max(1, Math.round(ranked.length * SURVIVOR_TOP_PCT));
+      const nM = Math.max(1, Math.round(ranked.length * MASTER_TOP_PCT));
+      const mk = (key, div) => { const t = RANK_TIERS.find(x => x.key === key); return { key, name: t.name, div: div || '', color: t.color, color2: t.color2 }; };
+      ranked.forEach((m, i) => {
+        if (m.rank.key !== 'survivor' && m.rank.key !== 'master') return;
+        if (i < nS && (Number(m.avgDamage) || 0) >= SURVIVOR_MIN_DAMAGE) m.rank = mk('survivor');
+        else if (i < nM) m.rank = mk('master');
+        else m.rank = mk('diamond', 'I');
+      });
     }
 
     // 4NOK 오리지널 티어 마크 (방패 + 티어별 문양, 상위 티어는 날개)
@@ -1631,12 +1663,13 @@
       if (!box || box.dataset.done) return;
       const rows = RANK_TIERS.slice().reverse().map((t, i, arr) => {
         const next = i === 0 ? null : arr[i - 1].min - 1;
-        const range = t.key === 'survivor' ? '3,800 RP 이상 + 평딜 500 이상'
-          : t.key === 'master' ? '3,400 RP 이상 (서바이버 조건 미달)'
+        const range = t.key === 'survivor' ? '정식 랭크 상위 2% + 평딜 500 이상'
+          : t.key === 'master' ? '상위 5% 이내 (3,400 RP 이상)'
+          : t.key === 'diamond' ? '3,000 RP 이상 (마스터 밖이면 다이아 I)'
           : t.key === 'bronze' ? '1,399 RP 이하'
           : `${t.min.toLocaleString()} ~ ${next.toLocaleString()} RP`;
         const divs = (t.key === 'master' || t.key === 'survivor') ? '단일 등급' : 'IV · III · II · I';
-        const ex = { survivor: '클랜 최상위 에이스 (평딜 500+)', master: '최상위 1군', diamond: '1군 중·상위권', crystal: '2군 상위 ~ 1군 문턱', platinum: '2군 평균 ~ 3군 상위', gold: '3군 평균', silver: '4군 상위', bronze: '4군 기초' }[t.key];
+        const ex = { survivor: '클랜 최상위 에이스', master: '최상위 1군', diamond: '1군 중·상위권', crystal: '2군 상위 ~ 1군 문턱', platinum: '2군 평균 ~ 3군 상위', gold: '3군 평균', silver: '4군 상위', bronze: '4군 기초' }[t.key];
         return `<tr>
           <td class="py-2.5 px-3"><span class="inline-flex items-center gap-2">${rankMarkSvg(t.key, 40)}<span class="font-bold" style="color:${t.color}">${t.name}</span></span></td>
           <td class="py-2.5 px-3 font-hud text-slate-300 whitespace-nowrap">${range}</td>
