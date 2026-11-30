@@ -31,11 +31,13 @@ const guild = guilds[0];
 
 // 서버 멤버의 표시 이름 (서버 닉네임 우선, 봇 제외)
 const names = [];
+const allMembers = [];
 let after = '0';
 for (let page = 0; page < 20; page++) {
   const list = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after);
   for (const m of list) {
     if (m.user && m.user.bot) continue;
+    allMembers.push(m);
     names.push(m.nick || (m.user && (m.user.global_name || m.user.username)) || '');
   }
   if (list.length < 1000) break;
@@ -56,3 +58,64 @@ try { out = JSON.parse(text); } catch (e) { throw new Error('시트 응답 오�
 if (out.status !== 'success') throw new Error('시트 기록 실패: ' + (out.message || text));
 console.log('시트 반영 완료: 디코에서 찾은 클랜원 ' + out.matched + '명');
 if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 시트에 없는 닉네임: ' + out.discordOnly.join(', '));
+
+// ==========================================
+// 사녹티어 번호를 디코 닉네임 앞에 붙이기  예) [ 8 ] 마요/96
+//  서바이버 1 · 마스터 2 · 다이아몬드 3 · 크리스탈 4 · 플래티넘 5 · 골드 6 · 실버 7 · 브론즈 8
+//  배치(100판 미만)·손님·대기는 번호 없이 원래 닉네임
+//  시트 닉네임(E열)과 디코 닉네임이 정확히 같은 사람만 변경 (봇보다 높은 역할 / 서버 주인은 디코 규칙상 변경 불가)
+// ==========================================
+if ((process.env.RENAME_NICKS || 'on') !== 'off') {
+  const TIER_NO = { '서바이버': 1, '마스터': 2, '다이아몬드': 3, '크리스탈': 4, '플래티넘': 5, '골드': 6, '실버': 7, '브론즈': 8 };
+  const norm = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  const PREFIX = /^\s*\[\s*\d\s*\]\s*/;
+
+  const sheetRes = await fetch(BACKEND + '?t=' + Date.now(), { redirect: 'follow' });
+  const sheet = JSON.parse(await sheetRes.text());
+  const rows = (sheet && sheet.data) || [];
+  if (!rows.some(r => r.sanhokTier)) {
+    console.log('시트에 사녹티어가 아직 없어 닉네임 변경을 건너뜁니다.');
+  } else {
+    const byNick = new Map();
+    for (const r of rows) {
+      const key = norm(r.nickname);
+      if (!key) continue;
+      const name = String(r.sanhokTier || '').split(' ')[0];
+      const no = TIER_NO[name] || 0;
+      byNick.set(key, byNick.has(key) ? -1 : no); // 같은 닉네임이 2명 이상이면 건너뜀
+    }
+
+    async function dpatch(path, body) {
+      for (let i = 0; i < 5; i++) {
+        const res = await fetch(API + path, { method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (res.status === 429) {
+          const j = await res.json().catch(() => ({}));
+          await new Promise(r => setTimeout(r, (j.retry_after || 1) * 1000 + 200));
+          continue;
+        }
+        return res;
+      }
+      throw new Error('Discord API 요청 한도 초과');
+    }
+
+    let changed = 0, same = 0, denied = 0;
+    const deniedNames = [];
+    for (const m of allMembers) {
+      const display = m.nick || m.user.global_name || m.user.username || '';
+      const key = norm(display);
+      if (!byNick.has(key)) continue;
+      const no = byNick.get(key);
+      if (no < 0) continue;
+      let base = display.replace(PREFIX, '').trim();
+      let next = no ? '[ ' + no + ' ] ' + base : base;
+      if (next.length > 32) next = next.slice(0, 32);
+      if (next === display) { same++; continue; }
+      const res = await dpatch('/guilds/' + guild.id + '/members/' + m.user.id, { nick: next });
+      if (res.ok) { changed++; console.log('닉네임 변경: ' + display + ' → ' + next); }
+      else { denied++; deniedNames.push(display + ' (' + res.status + ')'); }
+      await new Promise(r => setTimeout(r, 300));
+    }
+    console.log('닉네임 변경 ' + changed + '명 / 이미 최신 ' + same + '명 / 변경 불가 ' + denied + '명');
+    if (deniedNames.length) console.log('변경 불가(봇 권한·역할 순서·서버 주인): ' + deniedNames.join(', '));
+  }
+}
