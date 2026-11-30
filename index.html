@@ -243,6 +243,13 @@
         </div>
       </div>
 
+      <!-- PUBG에서 찾을 수 없는 아이디 경고 -->
+      <div id="idWarnBanner" class="hidden rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <div class="font-bold text-red-400 mb-1">⚠️ PUBG에서 찾을 수 없는 아이디가 있습니다</div>
+        <div><span id="idWarnText" class="font-semibold text-red-200"></span></div>
+        <div class="text-xs text-red-300/80 mt-1">인게임 아이디가 바뀌었거나 오타가 있을 수 있어요. 운영진에게 정확한 아이디를 알려주세요.</div>
+      </div>
+
       <!-- 검색 및 필터 툴바 -->
       <div class="hud-box p-4 rounded-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -902,6 +909,9 @@
 
         try {
           const postJson = await postRes.json();
+          if (postJson && Array.isArray(postJson.renamed) && postJson.renamed.length) {
+            setTimeout(() => showToast('✅ 아이디 자동 교정: ' + postJson.renamed.join(', ')), 1500);
+          }
           if (postJson && Array.isArray(postJson.notFound) && postJson.notFound.length) {
             setTimeout(() => showToast('⚠️ PUBG에서 못 찾은 아이디(대소문자·오타·닉변 확인): ' + postJson.notFound.join(', ')), 2500);
           }
@@ -1152,6 +1162,14 @@
       if (thManage) thManage.classList.toggle('hidden', !admin);
       // 탈퇴 인원은 홈페이지에 표시하지 않음
       state.members = state.members.filter(m => !String(m.tier || '').startsWith('탈퇴'));
+
+      // PUBG에서 찾을 수 없는 아이디 경고 (모두에게 표시)
+      const missingIds = state.members.filter(m => m.idStatus === '아이디 없음').map(m => m.id + (m.nickname ? ' (' + m.nickname + ')' : ''));
+      const idWarn = document.getElementById('idWarnBanner');
+      if (idWarn) {
+        idWarn.classList.toggle('hidden', missingIds.length === 0);
+        document.getElementById('idWarnText').textContent = missingIds.join(', ');
+      }
 
       const search = document.getElementById('searchInput').value.trim().toLowerCase();
       const tierFilter = document.getElementById('tierFilter').value;
