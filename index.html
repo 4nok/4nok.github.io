@@ -253,7 +253,9 @@
       </div>
 
       <!-- PUBG에서 찾을 수 없는 아이디 경고 -->
-      <div id="idWarnBanner" class="hidden rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+      <div id="clanCountBox" class="hidden"></div>
+
+        <div id="idWarnBanner" class="hidden rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">
         <div class="font-bold text-red-400 mb-1">⚠️ PUBG에서 찾을 수 없는 아이디가 있습니다</div>
         <div><span id="idWarnText" class="font-semibold text-red-200"></span></div>
         <div class="text-xs text-red-300/80 mt-1">인게임 아이디가 바뀌었거나 오타가 있을 수 있어요. 운영진에게 정확한 아이디를 알려주세요.</div>
@@ -933,7 +935,9 @@
       const num = (v) => Number(v) || 0;
       const kills = num(raw.kills), assists = num(raw.assists), wins = num(raw.wins), top10s = num(raw.top10s), teamKills = num(raw.teamKills), suicides = num(raw.suicides);
 
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides };
+      const ingame = String(raw.ingame ?? '').trim(); // 인게임 클랜 가입 상태 (클랜 이름 / 없음 / 다른클랜)
+
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -978,6 +982,7 @@
         const nowText = formatDateTime(new Date());
         state.lastUpdatedAt = payload.lastUpdated || nowText;
         state.dataUpdatedAt = payload.dataUpdatedAt || '';
+        state.ingameClans = Array.isArray(payload.clans) ? payload.clans : [];
         saveState();
         renderClanSelects();
         renderDashboard();
@@ -1112,6 +1117,12 @@
     function getKickReasons(m) {
       if (String(m.tier || '') === '손님') return [];
       const reasons = [];
+      // 인게임 클랜 자동 체크 (매일 업데이트 때 PUBG에서 확인)
+      const ourClan = (state.ingameClans || []).some(c => c.name === m.ingame);
+      if ((state.ingameClans || []).length && m.ingame) {
+        if (m.tier === '대기' && ourClan) reasons.push('⚠️ 인게임 미추방');
+        if (m.tier !== '대기' && !ourClan) reasons.push('🚪 인게임 탈퇴됨');
+      }
       if (m.discord === 'X') reasons.push('디코 미가입 (닉네임 확인)');
       if (m.idStatus === '아이디 없음') {
         reasons.push('PUBG 아이디 확인 필요');
@@ -1301,6 +1312,25 @@
       renderRankBoard(state.members);
       renderRankList(state.members);
       renderTeamPicker();
+      // 운영자 전용: 인게임 실제 인원 vs 시트 등록 인원
+      const ccBox = document.getElementById('clanCountBox');
+      if (ccBox) {
+        const ig = state.ingameClans || [];
+        if (isAdmin() && ig.length) {
+          const inGameTotal = ig.reduce((a, c) => a + (Number(c.memberCount) || 0), 0);
+          const sheetActive = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기').length;
+          const notJoined = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기' && m.ingame && !ig.some(c => c.name === m.ingame)).map(m => m.id);
+          const notKicked = state.members.filter(m => m.tier === '대기' && ig.some(c => c.name === m.ingame)).map(m => m.id);
+          const inClanOnSheet = state.members.filter(m => ig.some(c => c.name === m.ingame)).length;
+          const missing = inGameTotal - inClanOnSheet;
+          ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-cyan-600';
+          ccBox.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-sm font-bold text-slate-900">🎮 인게임 클랜 체크 <span class="text-xs font-normal text-slate-400">(운영자 전용 · ' + (ig[0].checkedAt || '') + ' 확인)</span></div></div>'
+            + '<div class="mt-1.5 text-sm text-slate-300">인게임 실제 인원: <b class="text-slate-900">' + ig.map(c => c.name + ' ' + c.memberCount + '명').join(' · ') + '</b> / 시트 등록: <b class="text-slate-900">' + sheetActive + '명</b>'
+            + (missing > 0 ? ' → <b class="text-red-400">인게임에는 있는데 시트에 없는 사람 ' + missing + '명</b> (신규 가입자 누락 확인)' : ' → <span class="text-emerald-400">누락 없음</span>') + '</div>'
+            + (notJoined.length ? '<div class="mt-1 text-xs text-red-400">🚪 인게임 탈퇴됨 (시트 정리 필요): ' + notJoined.join(', ') + '</div>' : '')
+            + (notKicked.length ? '<div class="mt-1 text-xs text-amber-400">⚠️ 인게임 미추방 (대기인데 아직 클랜에 있음): ' + notKicked.join(', ') + '</div>' : '');
+        } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
+      }
       renderRankGuide();
 
       // PUBG에서 찾을 수 없는 아이디 경고 (모두에게 표시)
