@@ -525,7 +525,7 @@
         <details class="hud-box rounded-lg group" open>
           <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🏝️ 4NOK 사녹티어 시스템 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2.5">
-            <p>사녹티어는 <b class="text-slate-900">현재 시즌 카카오 스쿼드 전적(최소 100판)</b>으로 매일 자동 산정합니다. 평딜을 중심으로 킬·어시·치킨·TOP10까지 합친 <b class="text-slate-900">사녹 RP</b>로 계산하고, 점수 계산법은 사녹티어 탭의 <b class="text-slate-900">ⓘ 점수기준</b>에 정리돼 있어요.</p>
+            <p>사녹티어는 <b class="text-slate-900">현재 시즌 카카오 일반전 스쿼드 전적(최소 100판, 캐주얼·이벤트전 제외)</b>으로 매일 자동 산정합니다. 평딜을 중심으로 킬·어시·치킨·TOP10까지 합친 <b class="text-slate-900">사녹 RP</b>로 계산하고, 점수 계산법은 사녹티어 탭의 <b class="text-slate-900">ⓘ 점수기준</b>에 정리돼 있어요.</p>
             <p>티어는 절대 계급이나 서열이 아니며, 각자의 플레이 성향과 템포에 맞는 분들끼리 편하게 즐기기 위한 <b class="text-slate-900">'역할 및 가이드'</b>입니다. 배그는 피지컬만큼 브리핑·오더·소통이 중요한 게임이라, 수준이 비슷한 분들끼리 함께해야 소통도 잘 되고 모두가 즐겁게 할 수 있습니다. "보이지 않는 계급이 생긴다"는 이야기가 있을 수 있다는 점도 운영진은 알고 있지만, "내가 더 잘해, 네가 더 못해"를 가르려는 제도가 아니라는 점은 꼭 말씀드립니다.</p>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#d1400f">1서</b> 서바이버</div>
@@ -564,15 +564,13 @@
         </details>
 
         <details class="hud-box rounded-lg group">
-          <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🤖 봇전 딜량 및 비정상 전적 필터링 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
+          <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🤖 봇전(캐주얼)·이벤트전 자동 제외 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2">
-            <p><b class="text-slate-900">[적발 경위]</b> "이 분은 이 티어 실력이 아닌 것 같다"는 제보가 여러 건 들어왔고, 제보된 분들을 중심으로 검사한 결과 실제로 봇전으로 딜량이 높게 측정된 경우를 확인했습니다. 봇전을 반복해서 돌리는 분들은 운영진이 스크린샷으로 따로 기록하고 있습니다.</p>
-            <p><b class="text-slate-900">[봇전 자체는 문제가 아닙니다]</b> 미션 깨기, 창문·타이어 깨기 등으로 봇전을 돌리는 건 괜찮습니다. 다만 봇 킬을 주기적으로 쌓으며 딜량을 관리하는 경우는 확인해서 관리합니다.</p>
+            <p>2026년 12월 1일부터 평딜·RP를 계산할 때 <b class="text-slate-900">캐주얼(봇전) 판을 자동으로 빼고</b> 계산합니다. 따로 제보하거나 소명하지 않아도 매일 업데이트 때 알아서 걸러져요.</p>
             <ul class="list-disc pl-5 space-y-1">
-              <li><b class="text-slate-900">반영 기준</b>: 순수 일반/경쟁전 실전 전적만 평가 (봇전, 캐주얼, 이벤트 모드 등 제외)</li>
-              <li><b class="text-slate-900">검사 방식</b>: 클랜원 제보 + 운영진 AI 자동화 확인 (매번 전원 검사는 어려우니 이상하다 싶으면 편하게 제보해 주세요)</li>
-              <li><b class="text-slate-900">적발 처리</b>: 봇전·딜작으로 딜량을 높인 것이 확인되면 해당 시즌 평균 딜량 ÷2(50% 삭감) 기준으로 티어 적용</li>
-              <li><b class="text-slate-900">소명 시 제출</b>: 봇전을 몇 판 했는지 + 봇전을 제외한 실제 평균 딜량 (Tip: OP.GG, 닥지 등에서 전적을 복사해 AI 챗봇에 붙여넣고 "봇전·이벤트 판 제외하고 평딜 계산해줘"라고 하면 간편합니다.)</li>
+              <li><b class="text-slate-900">반영 기준</b>: 현재 시즌 카카오 <b class="text-slate-900">일반전 스쿼드(3인칭)</b> 전적만 평가</li>
+              <li><b class="text-slate-900">자동 제외</b>: 캐주얼(봇전), 이벤트 모드, 팀데스매치, 경쟁전, 사용자 지정 매치(내전)</li>
+              <li><b class="text-slate-900">참고</b>: 펍지에서는 최근 14일 경기만 확인할 수 있어서, 11월 17일 이전에 한 캐주얼 판은 빠지지 않았을 수 있어요. 그 이후 판은 전부 자동으로 빠집니다.</li>
             </ul>
           </div>
         </details>
