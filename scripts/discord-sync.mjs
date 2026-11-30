@@ -62,13 +62,13 @@ if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 
 // ==========================================
 // 사녹티어 번호를 디코 닉네임 앞에 붙이기  예) [ 8 ] 마요/96
 //  서바이버 1 · 마스터 2 · 다이아몬드 3 · 크리스탈 4 · 플래티넘 5 · 골드 6 · 실버 7 · 브론즈 8
-//  배치(100판 미만)·손님·대기는 번호 없이 원래 닉네임
+//  배치(100판 미만)·손님·대기는 닉네임을 건드리지 않음
 //  시트 닉네임(E열)과 디코 닉네임이 정확히 같은 사람만 변경 (봇보다 높은 역할 / 서버 주인은 디코 규칙상 변경 불가)
 // ==========================================
 if ((process.env.RENAME_NICKS || 'on') !== 'off') {
   const TIER_NO = { '서바이버': 1, '마스터': 2, '다이아몬드': 3, '크리스탈': 4, '플래티넘': 5, '골드': 6, '실버': 7, '브론즈': 8 };
   const norm = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
-  const PREFIX = /^\s*\[\s*\d\s*\]\s*/;
+  const PREFIX = /^\s*(?:\[[^\]]*\]\s*)+/; // 맨 앞의 [ 2군 ], [ 1군_A ], [ 3 ] 같은 대괄호 표시를 떼고 새 번호로 교체
 
   const sheetRes = await fetch(BACKEND + '?t=' + Date.now(), { redirect: 'follow' });
   const sheet = JSON.parse(await sheetRes.text());
@@ -105,9 +105,9 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const key = norm(display);
       if (!byNick.has(key)) continue;
       const no = byNick.get(key);
-      if (no < 0) continue;
+      if (no <= 0) continue; // 배치·손님·대기·중복 닉네임은 건드리지 않음
       let base = display.replace(PREFIX, '').trim();
-      let next = no ? '[ ' + no + ' ] ' + base : base;
+      let next = '[ ' + no + ' ] ' + base;
       if (next.length > 32) next = next.slice(0, 32);
       if (next === display) { same++; continue; }
       const res = await dpatch('/guilds/' + guild.id + '/members/' + m.user.id, { nick: next });
