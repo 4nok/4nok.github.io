@@ -781,7 +781,9 @@
         joinDate = joinDate.split('T')[0];
       }
 
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate };
+      const idStatus = String(raw.idStatus || raw['조회상태'] || '').trim();
+
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -887,6 +889,9 @@
 
         try {
           const postJson = await postRes.json();
+          if (postJson && Array.isArray(postJson.notFound) && postJson.notFound.length) {
+            setTimeout(() => showToast('⚠️ PUBG에서 못 찾은 아이디(대소문자·오타·닉변 확인): ' + postJson.notFound.join(', ')), 2500);
+          }
           if (postJson && postJson.status === 'error') {
             if (postJson.code === 'unauthorized') {
               try { localStorage.removeItem('4nok_admin_key'); } catch (e) {}
@@ -1199,7 +1204,10 @@
       tbody.innerHTML = filtered.map(m => {
         const isWarn = m._inactiveDays !== null && m._inactiveDays >= INACTIVE_DAYS;
         const opggUrl = `https://op.gg/ko/pubg/user/${encodeURIComponent(m.id)}`;
-        const statusBadge = m._inactiveDays === null
+        const idMissing = m.idStatus === '아이디 없음';
+        const statusBadge = idMissing
+          ? '<span class="text-xs text-red-400 font-bold">❗ PUBG 아이디 확인 필요</span>'
+          : m._inactiveDays === null
           ? '<span class="text-xs text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
           : isWarn
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-bold animate-pulse">🚨 D+${m._inactiveDays} 미접속</span>`
