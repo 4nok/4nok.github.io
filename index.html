@@ -1427,7 +1427,7 @@
       return { key: t.key, name: t.name, div, color: t.color, color2: t.color2 };
     }
 
-    // 클랜원 전체의 RP·티어 계산 (마스터 중 RP 상위 3명은 서바이버)
+    // 클랜원 전체의 RP·티어 계산 (서바이버가 3명 미만이면 마스터 상위자로 채움)
     function computeSanhokRanks(members) {
       members.forEach(m => {
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
@@ -1435,7 +1435,8 @@
         m.rankUnranked = (Number(m.games) || 0) < RANK_MIN_GAMES;
         m.rank = (m.rp === null || m.rankUnranked) ? null : rankFromRP(m.rp);
       });
-      const masters = members.filter(m => m.rank && m.rank.key === 'master').sort((a, b) => b.rp - a.rp).slice(0, 3);
+      const survivorCount = members.filter(m => m.rank && m.rank.key === 'survivor').length;
+      const masters = members.filter(m => m.rank && m.rank.key === 'master').sort((a, b) => b.rp - a.rp).slice(0, Math.max(0, 3 - survivorCount));
       const t = RANK_TIERS.find(x => x.key === 'survivor');
       masters.forEach(m => { m.rank = { key: 'survivor', name: t.name, div: '', color: t.color, color2: t.color2 }; });
     }
@@ -1533,7 +1534,7 @@
       if (!box || box.dataset.done) return;
       const rows = RANK_TIERS.slice().reverse().map((t, i, arr) => {
         const next = i === 0 ? null : arr[i - 1].min - 1;
-        const range = t.key === 'survivor' ? '3,800 RP 이상 (또는 마스터 상위 3명)'
+        const range = t.key === 'survivor' ? '3,800 RP 이상 (3명 미만이면 마스터 상위자)'
           : t.key === 'bronze' ? '1,399 RP 이하'
           : `${t.min.toLocaleString()} ~ ${next.toLocaleString()} RP`;
         const divs = (t.key === 'master' || t.key === 'survivor') ? '-' : 'IV → I (100점 단위)';
