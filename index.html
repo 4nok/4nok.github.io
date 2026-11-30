@@ -153,25 +153,7 @@
 
         <!-- 메뉴 탭 및 상단 원클릭 업데이트 버튼 -->
         <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
-          <nav class="flex items-center w-full sm:w-auto bg-tactical-panel p-1 rounded-lg border border-tactical-border" id="mainTabs">
-            <button onclick="switchTab('ranking')" data-tab="ranking"
-                class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-                🏝️ 사녹티어
-              </button>
-              <button onclick="switchTab('dashboard')" data-tab="dashboard"
-              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              📊 <span class="hidden sm:inline">클랜원 </span>대시보드
-            </button>
-            <button onclick="switchTab('tier')" data-tab="tier"
-              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              📖 티어<span class="hidden sm:inline"> 안내</span>
-            </button>
-            <button onclick="switchTab('records')" data-tab="records"
-              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              🏆 내전·영상
-            </button>
-          </nav>
-
+          
           <!-- 관리자 로그인 버튼 (비밀번호 확인 후 클랜원 탈퇴 버튼 표시) -->
           <button id="adminBtn" onclick="toggleAdmin()"
             class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-cyan-700 hover:border-cyan-600/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
@@ -187,6 +169,16 @@
         </div>
 
       </div>
+        <div class="pb-2.5 overflow-x-auto">
+          <nav class="inline-flex items-center gap-0.5 bg-tactical-panel p-1 rounded-lg border border-tactical-border" id="mainTabs">
+            <button onclick="switchTab('ranking')" data-tab="ranking" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏝️ 사녹티어</button>
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📊 <span class="hidden sm:inline">클랜원 </span>대시보드</button>
+            <button onclick="switchTab('team')" data-tab="team" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">⚔️ <span class="hidden sm:inline">밸런스 </span>팀짜기</button>
+            <button onclick="switchTab('records')" data-tab="records" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏆 내전·영상</button>
+            <button onclick="switchTab('notice')" data-tab="notice" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📢 공지</button>
+            <button onclick="switchTab('join')" data-tab="join" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📝 가입신청</button>
+          </nav>
+        </div>
     </div>
   </header>
 
@@ -371,79 +363,220 @@
           <div class="flex flex-wrap items-end justify-between gap-2 px-4 sm:px-5 pt-4 pb-3 border-b border-tactical-border">
             <div>
               <span class="text-xs font-bold tracking-wider text-cyan-700">FULL RANKING</span>
+              <div id="rankUpdatedAt" class="hidden"></div>
               <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위 <span class="relative inline-block group align-middle ml-1" tabindex="0">
-                <span class="text-[11px] font-normal text-slate-400 underline decoration-dotted cursor-help">ⓘ 점수기준</span>
-                <div class="hidden group-hover:block group-focus:block group-focus-within:block absolute left-0 top-full mt-2 z-30 w-[300px] sm:w-[360px] rounded-lg border border-tactical-border bg-white shadow-xl p-4 text-xs font-normal text-slate-300 leading-relaxed text-left">
-                  <div class="font-bold text-emerald-400 mb-1">🔺 점수 상승</div>
-                  <div>기본 1,000 RP</div>
-                  <div>교전력: 시즌 평딜 × 5</div>
-                  <div>결정력: 판당 킬 × 180 + 판당 어시 × 90</div>
-                  <div>생존·우승력: 치킨 승률(%) × 22 + TOP10 진입률(%) × 6</div>
-                  <div class="font-bold text-red-400 mt-2 mb-1">🔻 감점</div>
-                  <div>조기 광탈: (100 − TOP10 진입률%) × 2.5</div>
-                  <div>비매너/자멸: 판당 (팀킬 × 300 + 자살 × 100)</div>
-                  <div>휴면: 14일 초과 미접속 시 하루 −25 RP (최저 1,000)</div>
-                  <div class="font-bold text-slate-900 mt-2 mb-1">🏅 티어 기준</div>
-                  <div>서바이버: 상위 2% + 평딜 500 이상</div>
-                  <div>마스터: 상위 5% 이내 (3,400 RP 이상)</div>
-                  <div>다이아 3,000 · 크리스탈 2,600 · 플래티넘 2,200</div>
-                  <div>골드 1,800 · 실버 1,400 · 브론즈 1,399 이하</div>
-                  <div class="text-slate-400 mt-1">각 티어 100점마다 IV → I · 승급/강등 기준 동일</div>
-                  <div class="text-slate-400">현재 시즌 100판 미만은 배치 · 손님/대기 제외</div>
+                <span class="text-[11px] font-normal text-cyan-700 underline decoration-dotted cursor-help">ⓘ 점수기준</span>
+                <div class="hidden group-hover:block group-focus:block group-focus-within:block absolute left-0 top-full mt-2 z-30 w-[310px] sm:w-[430px] rounded-xl border border-tactical-border bg-white shadow-2xl p-4 text-xs font-normal text-slate-300 leading-relaxed text-left">
+                  <div class="flex items-baseline justify-between mb-2">
+                    <div class="text-sm font-bold text-slate-900">🏝️ 4NOK 사녹 RP 계산법</div>
+                    <div class="text-[10px] text-slate-400">현재 시즌 카카오 스쿼드 기준</div>
+                  </div>
+                  <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 p-2.5">
+                    <div class="font-bold text-emerald-400 mb-1">🔺 오르는 점수</div>
+                    <table class="w-full"><tbody>
+                      <tr><td class="py-0.5 w-20 text-slate-400">기본</td><td class="font-hud text-slate-900">340 RP</td></tr>
+                      <tr><td class="py-0.5 text-slate-400">교전력</td><td><b class="text-slate-900">평딜 × 6</b> <span class="text-slate-400">(평딜 250 → +1,500)</span></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 150</b> + <b class="text-slate-900">판당 어시 × 75</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">우승</td><td><b class="text-slate-900">치킨 승률(%) × 18</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">생존</td><td><b class="text-slate-900">TOP10 진입률(%) × 5</b></td></tr>
+                    </tbody></table>
+                  </div>
+                  <div class="rounded-lg bg-red-50 border border-red-200/70 p-2.5 mt-2">
+                    <div class="font-bold text-red-400 mb-1">🔻 깎이는 점수</div>
+                    <table class="w-full"><tbody>
+                      <tr><td class="py-0.5 w-20 text-slate-400">조기 광탈</td><td><b class="text-slate-900">(100 − TOP10 진입률%) × 5</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">자멸</td><td><b class="text-slate-900">판당 자살 × 100</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">휴면</td><td>14일 넘게 미접속 시 <b class="text-slate-900">하루 −25 RP</b></td></tr>
+                    </tbody></table>
+                    <div class="text-[11px] text-slate-400 mt-1">최저 1,000 RP 보호</div>
+                  </div>
+                  <div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mt-2">
+                    <div class="font-bold text-slate-900 mb-1">🏅 티어 기준 <span class="font-normal text-slate-400">(승급·강등 같은 기준, 100점마다 IV → I)</span></div>
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                      <div><b style="color:#d1400f">1 서바이버</b> 상위 2% + 평딜 500↑</div>
+                      <div><b style="color:#a3245e">2 마스터</b> 상위 5% · 3,400↑</div>
+                      <div><b style="color:#1f6fd1">3 다이아</b> 3,000 RP↑</div>
+                      <div><b style="color:#6d4fd1">4 크리스탈</b> 2,600 RP↑</div>
+                      <div><b style="color:#138a82">5 플래티넘</b> 2,200 RP↑</div>
+                      <div><b style="color:#b8860b">6 골드</b> 1,800 RP↑</div>
+                      <div><b style="color:#6b7787">7 실버</b> 1,400 RP↑</div>
+                      <div><b style="color:#9a5b2e">8 브론즈</b> 1,399 RP 이하</div>
+                    </div>
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 100판 미만은 배치(예상 RP만 표시) · 손님·대기 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
                 </div>
               </span></h3>
             </div>
-            <input type="text" id="rankSearch" oninput="renderRankList(state.members)" placeholder="아이디 / 닉네임 검색..."
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <select id="rankSortMobile" onchange="setRankSortMobile(this.value)" class="md:hidden bg-slate-50 border border-tactical-border rounded px-2 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-600">
+                <option value="no:asc">순위순</option><option value="rp:desc">RP 높은순</option><option value="rp:asc">RP 낮은순</option>
+                <option value="dmg:desc">평딜 높은순</option><option value="dmg:asc">평딜 낮은순</option>
+                <option value="kill:desc">평균킬 높은순</option><option value="assist:desc">어시 높은순</option>
+                <option value="win:desc">치킨률 높은순</option><option value="top10:desc">TOP10 높은순</option>
+                <option value="games:desc">판수 많은순</option><option value="games:asc">판수 적은순</option>
+              </select>
+              <input type="text" id="rankSearch" oninput="renderRankList(state.members)" placeholder="아이디 / 닉네임 검색..."
               class="bg-slate-50 border border-tactical-border rounded px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600 w-full sm:w-56" />
+              </div>
           </div>
           <div id="rankList"></div>
         </div>
         <div id="rankUnrankedBox" class="hud-box rounded-lg p-4 sm:p-5"></div>
       </section>
 
-      <section id="tab-tier" class="hidden space-y-6">
-        <div class="hud-box p-4 sm:p-6 rounded-lg border-l-4 border-l-cyan-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span class="text-xs font-bold tracking-wider text-cyan-700">4NOK 클랜</span>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">사녹티어로 함께 성장해요</h2>
-            <p class="text-sm text-slate-300 mt-1">현재 시즌 카카오 스쿼드 전적으로 매일 자동 계산됩니다.</p>
-          </div>
-          <a href="https://forms.gle/iZPjdF6hTmv3TprD6" target="_blank" rel="noopener noreferrer"
-            class="shrink-0 px-5 py-3 rounded bg-cyan-700 hover:bg-cyan-800 shadow-sm text-white font-bold text-sm transition text-center">
-            📝 신규 가입 신청하기 ↗
-          </a>
-        </div>
+      
 
-        <!-- 4NOK 사녹 티어 (RP) 안내 -->
-        <div class="hud-box p-4 sm:p-6 rounded-lg">
-          <span class="text-xs font-bold tracking-wider text-cyan-700">SANHOK RANK</span>
-          <h3 class="text-xl font-bold text-slate-900 mt-1">🏝️ 4NOK 사녹티어 (RP) 안내</h3>
-          <p class="text-sm text-slate-300 mt-2 leading-relaxed">사녹티어는 배그 경쟁전처럼 오르내리는 4NOK 실력 지표입니다. 사녹(4×4km 소형 맵 · 핫드랍 · 블루칩 부활 · 일반전 봇) 특성을 반영해 여포형과 운영형 모두 공정하게 평가하며, 현재 시즌 카카오 스쿼드 전적으로 매일 자동 계산됩니다. RP가 기준선 아래로 내려가면 유예 없이 바로 강등됩니다.</p>
-          <div class="grid md:grid-cols-2 gap-3 sm:gap-4 mt-4">
-            <div class="rounded-lg border border-tactical-border bg-slate-50 p-4 text-sm text-slate-300 space-y-1.5">
-              <div class="font-bold text-emerald-400">🔺 점수 상승</div>
-              <div>기본 점수 <b class="text-slate-900">1,000 RP</b></div>
-              <div>교전력: 시즌 평딜 × 5</div>
-              <div>결정력: 판당 킬 × 180 + 판당 어시 × 90 <span class="text-xs text-slate-400">(봇 킬 뻥튀기 완화 · 블루칩/난전 어시 우대)</span></div>
-              <div>생존·우승력: 치킨 승률(%) × 22 + TOP10 진입률(%) × 6</div>
-            </div>
-            <div class="rounded-lg border border-tactical-border bg-slate-50 p-4 text-sm text-slate-300 space-y-1.5">
-              <div class="font-bold text-red-400">🔻 감점</div>
-              <div>조기 광탈: (100 − TOP10 진입률%) × 2.5 <span class="text-xs text-slate-400">(사녹 핫드랍 감안, 절반 완화)</span></div>
-              <div>비매너/자멸: 판당 (팀킬 × 300 + 자살 × 100)</div>
-              <div>휴면: 14일 초과 미접속 시 하루당 −25 RP · 30일 이상은 🚨 경고 뱃지</div>
-              <div class="text-xs text-slate-400 pt-1">최저 1,000 RP 보호 · 100판 미만은 배치(예상 RP만 표시) · 손님·대기는 산정 제외 · 승급·강등 기준 동일(유예 없음)</div>
-            </div>
-          </div>
-          <div id="rankGuideTable" class="mt-4 overflow-x-auto"></div>
-        </div>
-
-      </section>
-
-    <!-- ========================================== -->
+          <!-- ========================================== -->
     <!-- 탭 3: 내전기록 & 영상기록물                 -->
     <!-- ========================================== -->
-    <section id="tab-records" class="hidden space-y-6">
+    <!-- ========================================== -->
+      <!-- 탭: 밸런스 팀 짜기 -->
+      <!-- ========================================== -->
+      <section id="tab-team" class="hidden space-y-4 sm:space-y-5">
+        <div class="hud-box rounded-lg p-4 sm:p-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold tracking-wider text-cyan-700">SQUAD BALANCER</span>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900">⚔️ 스쿼드 자동 밸런스 팀 짜기</h2>
+              <p class="text-xs text-slate-400 mt-0.5">사녹 RP 기준 (RP가 없으면 평딜로 환산) · 팀 평균 RP·평딜 차이가 가장 작게</p>
+            </div>
+            <div class="text-sm font-bold text-slate-900">현재 선택된 인원: <span id="teamSelCount" class="text-cyan-700 font-hud text-lg">0</span>명</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <div class="inline-flex rounded-lg border border-tactical-border p-0.5 bg-slate-50" id="teamSizeBtns">
+              <button type="button" data-size="4" onclick="setTeamSize(4)" class="team-size px-3 py-1.5 rounded text-xs sm:text-sm font-semibold bg-cyan-700 text-white">4인 스쿼드</button>
+              <button type="button" data-size="2" onclick="setTeamSize(2)" class="team-size px-3 py-1.5 rounded text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-900">2인 듀오</button>
+            </div>
+            <button type="button" onclick="makeTeams('balance')" class="px-3.5 py-2 rounded bg-cyan-700 hover:bg-cyan-800 text-white text-xs sm:text-sm font-bold shadow-sm">⚖️ 밸런스 팀 짜기</button>
+            <button type="button" onclick="makeTeams('reroll')" class="px-3.5 py-2 rounded border border-cyan-600/40 text-cyan-700 hover:bg-cyan-50 text-xs sm:text-sm font-bold">🔄 밸런스 다시 짜기</button>
+            <button type="button" onclick="makeTeams('random')" class="px-3.5 py-2 rounded border border-tactical-border text-slate-300 hover:text-slate-900 text-xs sm:text-sm font-bold">🎲 완전 랜덤</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5">
+          <div class="lg:col-span-2 hud-box rounded-lg overflow-hidden">
+            <div class="px-4 pt-4 pb-3 border-b border-tactical-border space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900">👥 참여 인원 선택</h3>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="teamSelectAllVisible()" class="text-[11px] px-2 py-1 rounded border border-tactical-border text-slate-400 hover:text-cyan-700">보이는 인원 전체 선택</button>
+                  <button type="button" onclick="teamClearSelection()" class="text-[11px] px-2 py-1 rounded border border-tactical-border text-slate-400 hover:text-red-400">선택 초기화</button>
+                </div>
+              </div>
+              <input type="text" id="teamSearch" oninput="renderTeamPicker()" placeholder="아이디 / 닉네임 검색..." class="w-full bg-slate-50 border border-tactical-border rounded px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600" />
+            </div>
+            <div id="teamPicker" class="max-h-[420px] overflow-y-auto divide-y divide-tactical-border"></div>
+            <div class="px-4 py-3 border-t border-tactical-border bg-slate-50">
+              <div class="text-xs font-bold text-slate-900 mb-2">➕ 임시 용병 추가 <span class="font-normal text-slate-400">(시트에 없는 게스트·지인)</span></div>
+              <div class="flex flex-wrap gap-1.5">
+                <input id="mercName" type="text" placeholder="이름" class="flex-1 min-w-[90px] bg-white border border-tactical-border rounded px-2 py-1.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-600" />
+                <select id="mercType" class="bg-white border border-tactical-border rounded px-2 py-1.5 text-sm text-slate-200"><option value="dmg">예상 평딜</option><option value="rp">RP</option></select>
+                <input id="mercValue" type="number" min="0" placeholder="250" class="w-20 bg-white border border-tactical-border rounded px-2 py-1.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-600" />
+                <button type="button" onclick="addMerc()" class="px-3 py-1.5 rounded bg-slate-900 text-white text-sm font-bold">추가</button>
+              </div>
+              <div id="mercList" class="flex flex-wrap gap-1.5 mt-2"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="teamSummary" class="text-xs text-slate-400">인원을 선택하고 <b class="text-slate-900">⚖️ 밸런스 팀 짜기</b>를 눌러주세요.</div>
+              <button type="button" onclick="copyTeamResult()" class="px-3 py-2 rounded bg-slate-900 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold">📋 디코/카톡용 결과 복사</button>
+            </div>
+            <div id="teamResult" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div id="teamBench"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- 탭: 공지사항 -->
+      <!-- ========================================== -->
+      <section id="tab-notice" class="hidden space-y-4 sm:space-y-5">
+        <div class="hud-box rounded-lg p-4 sm:p-6 border-l-4 border-l-cyan-600">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-cyan-700 text-white text-[11px] font-bold">최신</span>
+            <span class="text-xs font-bold tracking-wider text-cyan-700">4NOK 사녹 클랜 공지 · v4.0</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">군 시스템이 사녹티어로 바뀌었어요</h2>
+          <p class="text-sm text-slate-300 mt-2 leading-relaxed">1~4군 대신 배그 경쟁전처럼 오르내리는 <b class="text-slate-900">8단계 사녹티어</b>로 실력을 나눠요. 매일 새벽 5시에 현재 시즌 카카오 스쿼드 전적으로 자동 계산되고, 홈페이지·구글 시트·디코 닉네임에 함께 반영됩니다.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div class="hud-box rounded-lg p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-2">🏝️ 사녹티어 8단계</h3>
+            <div class="grid grid-cols-2 gap-1.5 text-sm">
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#d1400f">1서</b> 서바이버</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#a3245e">2마</b> 마스터</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#1f6fd1">3다</b> 다이아몬드</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#6d4fd1">4크</b> 크리스탈</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#138a82">5플</b> 플래티넘</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#b8860b">6골</b> 골드</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#6b7787">7실</b> 실버</div>
+              <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#9a5b2e">8브</b> 브론즈</div>
+            </div>
+            <p class="text-xs text-slate-400 mt-2">현재 시즌 100판 미만은 <b>배치</b>, 손님·대기는 티어 산정에서 빠져요. 점수 계산법은 사녹티어 탭의 <b>ⓘ 점수기준</b>에 정리돼 있어요.</p>
+          </div>
+
+          <div class="hud-box rounded-lg p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-2">🪪 닉네임 읽는 법 (변경)</h3>
+            <div class="rounded-lg bg-slate-50 border border-tactical-border p-3 font-hud text-base text-slate-900">[ 3다 ] 광_90 [AIM]</div>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed"><b>3다</b> = 사녹티어 3단계(다이아몬드) · <b>광</b> = 닉네임 · <b>90</b> = 년생 · <b>[AIM]</b> = 메달. 예전 <span class="line-through text-slate-400">[2군_A]</span> 표시는 사녹티어로 바뀌어요.</p>
+            <p class="text-xs text-slate-400 mt-1">닉네임의 티어 표시는 매일 새벽 자동으로 바뀌어요. 배치·손님·대기는 그대로 둬요.</p>
+          </div>
+
+          <div class="hud-box rounded-lg p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-2">⏱️ MMR 안내</h3>
+            <ul class="text-sm text-slate-300 space-y-1.5 leading-relaxed list-disc pl-4">
+              <li>낮 시간과 저녁 시간은 만나는 상대 수준(MMR)이 달라요. 같은 평딜이라도 시간대에 따라 다르게 봐 주세요.</li>
+              <li>혼자 하던 분은 내 킬·딜량·치킨 기록으로 MMR이 잡혀 있어요. 상위 티어와 같이 하면 판이 더 힘들게 느껴질 수 있는데, 같이 한 사람 탓도 내 실력 탓도 아니에요.</li>
+            </ul>
+          </div>
+
+          <div class="hud-box rounded-lg p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-2">🆕 v4.0 업데이트</h3>
+            <ul class="text-sm text-slate-300 space-y-1.5 leading-relaxed list-disc pl-4">
+              <li><b class="text-slate-900">사녹티어 랭킹</b>: 전체 순위, TOP 5, 여포왕·치킨왕·열정왕</li>
+              <li><b class="text-slate-900">점수(RP) 배점 조정</b>: 실제 경쟁전 티어 분포에 맞춰 상승폭을 줄이고, 조기 광탈 감점 복원·팀킬 감점 삭제</li>
+              <li><b class="text-slate-900">밸런스 팀 짜기</b>: 내전·스크림용 자동 스쿼드 배정 + 결과 복사</li>
+              <li><b class="text-slate-900">자동 업데이트</b>: 매일 새벽 5시 전적·티어 갱신, 디코 닉네임 티어 자동 반영</li>
+              <li><b class="text-slate-900">클랜 가입신청</b> 탭 추가</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hud-box rounded-lg p-4 sm:p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-3">🔗 바로가기</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <a href="https://sun-snarl-f31.notion.site/4nok3" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-tactical-border bg-slate-50 hover:border-cyan-600/50 p-3 transition"><div class="text-sm font-bold text-slate-900">📘 통합 패치노트</div><div class="text-[11px] text-slate-400 mt-0.5">노션 · v3.0 그림 안내</div></a>
+            <a href="https://discord.gg/JR7PVHSRr" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-tactical-border bg-slate-50 hover:border-cyan-600/50 p-3 transition"><div class="text-sm font-bold text-slate-900">🎧 4NOK 클랜 사용 설명서</div><div class="text-[11px] text-slate-400 mt-0.5">디스코드</div></a>
+            <a href="https://open.kakao.com/o/gYe6JnCh" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-tactical-border bg-slate-50 hover:border-cyan-600/50 p-3 transition"><div class="text-sm font-bold text-slate-900">💬 톡방 안내</div><div class="text-[11px] text-slate-400 mt-0.5">카카오 오픈채팅</div></a>
+            <a href="https://open.kakao.com/o/gKTshH8h" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-tactical-border bg-slate-50 hover:border-cyan-600/50 p-3 transition"><div class="text-sm font-bold text-slate-900">🛡️ 운영진방</div><div class="text-[11px] text-slate-400 mt-0.5">카카오 오픈채팅</div></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- 탭: 클랜 가입신청 -->
+      <!-- ========================================== -->
+      <section id="tab-join" class="hidden space-y-4 sm:space-y-5">
+        <div class="hud-box rounded-lg p-5 sm:p-8 text-center">
+          <span class="text-xs font-bold tracking-wider text-cyan-700">JOIN 4NOK</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">4NOK 사녹 클랜 가입신청</h2>
+          <p class="text-sm text-slate-300 mt-2">카카오 배틀그라운드 사녹을 함께 즐길 클랜원을 찾아요.</p>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 mt-5">
+            <a href="https://forms.gle/CXPodLSyTzLqEaow8" target="_blank" rel="noopener noreferrer" class="px-6 py-3.5 rounded-lg bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-700 hover:to-cyan-800 shadow-md text-white font-bold text-base transition">📝 가입신청서 작성하기 ↗</a>
+            <a href="https://cafe.naver.com/playbattlegrounds/6314742" target="_blank" rel="noopener noreferrer" class="px-6 py-3.5 rounded-lg border border-tactical-border bg-white hover:border-cyan-600/50 text-slate-900 font-bold text-base transition">📣 클랜 모집 광고글 보기 ↗</a>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="hud-box rounded-lg p-4"><div class="text-xs font-bold text-cyan-700">STEP 1</div><div class="font-bold text-slate-900 mt-0.5">모집 광고글 확인</div><p class="text-xs text-slate-400 mt-1">클랜 분위기와 안내를 먼저 읽어 주세요.</p></div>
+          <div class="hud-box rounded-lg p-4"><div class="text-xs font-bold text-cyan-700">STEP 2</div><div class="font-bold text-slate-900 mt-0.5">가입신청서 작성</div><p class="text-xs text-slate-400 mt-1">인게임 아이디는 대소문자까지 정확하게 적어 주세요.</p></div>
+          <div class="hud-box rounded-lg p-4"><div class="text-xs font-bold text-cyan-700">STEP 3</div><div class="font-bold text-slate-900 mt-0.5">운영진 확인</div><p class="text-xs text-slate-400 mt-1">신청서를 확인한 뒤 운영진이 안내해 드려요.</p></div>
+        </div>
+      </section>
+
+      <section id="tab-records" class="hidden space-y-6">
       <div class="hud-box p-4 sm:p-6 rounded-lg">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
           <div>
@@ -844,6 +977,7 @@
 
         const nowText = formatDateTime(new Date());
         state.lastUpdatedAt = payload.lastUpdated || nowText;
+        state.dataUpdatedAt = payload.dataUpdatedAt || '';
         saveState();
         renderClanSelects();
         renderDashboard();
@@ -1009,12 +1143,12 @@
 
     function switchTab(tabId) {
       state.activeTab = tabId;
-      ['dashboard', 'ranking', 'tier', 'records'].forEach(t => {
+      ['dashboard', 'ranking', 'team', 'records', 'notice', 'join'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tabId;
-        btn.className = `tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+        btn.className = `tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
           isActive
             ? 'bg-cyan-700 text-white shadow-sm'
             : 'text-slate-400 hover:text-slate-900'
@@ -1166,6 +1300,7 @@
       computeSanhokRanks(state.members);
       renderRankBoard(state.members);
       renderRankList(state.members);
+      renderTeamPicker();
       renderRankGuide();
 
       // PUBG에서 찾을 수 없는 아이디 경고 (모두에게 표시)
@@ -1317,6 +1452,8 @@
       { key: 'survivor', name: '서바이버',   min: 3800, color: '#d1400f', color2: '#ffd35c' }
     ];
     const RANK_MIN_GAMES = 100;
+    // 사녹 RP 배점 (v2 · 실제 경쟁전 티어 분포에 맞춤: 상승폭 축소, 조기 광탈 ×5, 팀킬 감점 삭제)
+    const RP_W = { base: 340, dmg: 6, kill: 150, assist: 75, win: 18, top10: 5, early: 5, suicide: 100 };
     const SURVIVOR_MIN_DAMAGE = 500; // 서바이버: 3,800 RP 이상 + 시즌 평딜 500 이상
     const RANK_DIVS = ['IV', 'III', 'II', 'I'];
 
@@ -1326,12 +1463,12 @@
       if (!m.kills && !m.assists && !m.top10s && !m.wins) return null; // 아직 상세 전적 미수집
       const avgKill = m.kills / g, avgAssist = m.assists / g;
       const winPct = m.wins / g * 100, top10Pct = m.top10s / g * 100;
-      let rp = 1000
-        + (Number(m.avgDamage) || 0) * 5
-        + avgKill * 180 + avgAssist * 90
-        + winPct * 22 + top10Pct * 6
-        - (100 - top10Pct) * 2.5
-        - ((m.teamKills || 0) / g * 300 + (m.suicides || 0) / g * 100);
+      let rp = RP_W.base
+        + (Number(m.avgDamage) || 0) * RP_W.dmg
+        + avgKill * RP_W.kill + avgAssist * RP_W.assist
+        + winPct * RP_W.win + top10Pct * RP_W.top10
+        - (100 - top10Pct) * RP_W.early
+        - (m.suicides || 0) / g * RP_W.suicide;
       if (inactiveDays !== null && inactiveDays > 14) rp -= (inactiveDays - 14) * 25; // 휴면 감점
       return Math.max(1000, Math.round(rp));
     }
@@ -1465,7 +1602,7 @@
             <span class="text-xs font-bold tracking-wider text-cyan-700">SANHOK RANKING</span>
             <h3 class="text-lg font-bold text-slate-900">🏝️ 사녹티어 TOP 5</h3>
           </div>
-          <span class="text-[11px] text-slate-400">현재 시즌 카카오 스쿼드 · ${RANK_MIN_GAMES}판 이상 · 4NOK 사녹 RP 기준</span>
+          <span class="text-[11px] text-slate-400">현재 시즌 카카오 스쿼드 · ${RANK_MIN_GAMES}판 이상 · 4NOK 사녹 RP 기준 · 업데이트 ${state.dataUpdatedAt || "-"}</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">${cards}</div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
@@ -1498,8 +1635,19 @@
 
       const q = ((document.getElementById('rankSearch') || {}).value || '').trim().toLowerCase();
       const rows = ranked.map((m, i) => ({ m, no: i + 1 })).filter(x => !q || x.m.id.toLowerCase().includes(q) || (x.m.nickname || '').toLowerCase().includes(q));
+      const sv = (x) => { const m = x.m, g = m.games || 1; return { no: x.no, rp: m.rp, dmg: m.avgDamage, kill: m.kills / g, assist: m.assists / g, win: m.wins / g, top10: m.top10s / g, games: m.games }[rankSort.key]; };
+      rows.sort((a, b) => (sv(a) - sv(b)) * (rankSort.dir === 'asc' ? 1 : -1) || a.no - b.no);
+      const updEl = document.getElementById('rankUpdatedAt');
+      if (updEl) { updEl.className = 'text-[11px] text-slate-400 mb-0.5'; updEl.textContent = '현재 시즌 카카오 스쿼드 · 100판 이상 · 업데이트 ' + (state.dataUpdatedAt || '-'); }
+      const arrow = (k) => rankSort.key === k ? (rankSort.dir === 'desc' ? ' ▼' : ' ▲') : ' ↕';
+      const hcell = (k, label, cls) => '<button type="button" onclick="setRankSort(\'' + k + '\')" class="' + cls + ' hover:text-cyan-700 ' + (rankSort.key === k ? 'text-cyan-700 font-bold' : '') + '">' + label + '<span class="text-[9px] opacity-70">' + arrow(k) + '</span></button>';
+      const header = '<div class="hidden md:flex items-center gap-3 px-4 sm:px-5 py-2 border-b border-tactical-border bg-slate-50 text-[11px] text-slate-400 select-none">'
+        + hcell('no', '순위', 'w-7 text-center') + '<div style="width:42px"></div><div class="flex-1">아이디</div>'
+        + hcell('rp', 'RP', 'w-28 text-left pl-2')
+        + '<div class="grid grid-cols-6 gap-4 text-right w-[420px] shrink-0">' + hcell('dmg', '평딜', 'text-right') + hcell('kill', '평균킬', 'text-right') + hcell('assist', '어시', 'text-right') + hcell('win', '치킨', 'text-right') + hcell('top10', 'TOP10', 'text-right') + hcell('games', '판수', 'text-right') + '</div>'
+        + '</div>';
       const stat = (label, val) => '<div><div class="text-[10px] text-slate-400">' + label + '</div><div class="font-hud font-semibold text-slate-200">' + val + '</div></div>';
-      listEl.innerHTML = rows.length ? rows.map(({ m, no }) => {
+      listEl.innerHTML = header + (rows.length ? rows.map(({ m, no }) => {
         const g = m.games;
         const noCls = no === 1 ? 'text-amber-400' : no === 2 ? 'text-slate-400' : no === 3 ? 'text-amber-700' : 'text-slate-500';
         return '<div class="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-tactical-border last:border-b-0 ' + (no <= 3 ? 'bg-amber-500/5' : '') + '">'
@@ -1518,7 +1666,7 @@
           +   stat('치킨', pct(m.wins, g) + '%') + stat('TOP10', pct(m.top10s, g) + '%') + stat('판수', g)
           + '</div>'
           + '</div>';
-      }).join('') : '<div class="py-10 text-center text-sm text-slate-500">표시할 랭크가 없습니다.</div>';
+      }).join('') : '<div class="py-10 text-center text-sm text-slate-500">표시할 랭크가 없습니다.</div>');
 
       const unEl = document.getElementById('rankUnrankedBox');
       if (unEl) {
@@ -1531,6 +1679,174 @@
                 + '</div>';
             }).join('') + '</div>' : '<div class="text-sm text-slate-400">배치중인 클랜원이 없습니다.</div>');
       }
+    }
+
+    let rankSort = { key: 'no', dir: 'asc' };
+    function setRankSort(k) {
+      if (rankSort.key === k) rankSort.dir = rankSort.dir === 'asc' ? 'desc' : 'asc';
+      else rankSort = { key: k, dir: k === 'no' ? 'asc' : 'desc' };
+      renderRankList(state.members);
+    }
+    function setRankSortMobile(v) {
+      const p = v.split(':'); rankSort = { key: p[0], dir: p[1] };
+      renderRankList(state.members);
+    }
+
+    // ==========================================
+    // ⚔️ 밸런스 팀 짜기
+    // ==========================================
+    const TIER_ABBR = { survivor: '1서', master: '2마', diamond: '3다', crystal: '4크', platinum: '5플', gold: '6골', silver: '7실', bronze: '8브' };
+    const teamState = { size: 4, selected: new Set(), mercs: [], result: null };
+    function dmgToRp(d) {
+      const pts = state.members.filter(m => m.rank && m.avgDamage > 0);
+      if (pts.length < 5) return Math.max(1000, Math.round(340 + d * 8));
+      const n = pts.length, mx = pts.reduce((a, m) => a + m.avgDamage, 0) / n, my = pts.reduce((a, m) => a + m.rp, 0) / n;
+      const b = pts.reduce((a, m) => a + (m.avgDamage - mx) * (m.rp - my), 0) / (pts.reduce((a, m) => a + Math.pow(m.avgDamage - mx, 2), 0) || 1);
+      return Math.max(1000, Math.round(my + b * (d - mx)));
+    }
+    function teamPlayer(m) {
+      const rp = (m.rp !== null && m.rp !== undefined) ? m.rp : dmgToRp(Number(m.avgDamage) || 0);
+      const tag = m.rank ? TIER_ABBR[m.rank.key] : (m.tier === '손님' || m.tier === '대기') ? m.tier : '배치';
+      return { key: 'm:' + m.id, id: m.id, nick: m.nickname || '', rp: rp, dmg: Number(m.avgDamage) || 0, tag: tag, rankKey: m.rank ? m.rank.key : 'unranked', est: !m.rank };
+    }
+    function teamPool() {
+      return state.members.map(teamPlayer).sort((a, b) => b.rp - a.rp);
+    }
+    function setTeamSize(n) {
+      teamState.size = n;
+      document.querySelectorAll('.team-size').forEach(b => {
+        b.className = 'team-size px-3 py-1.5 rounded text-xs sm:text-sm font-semibold ' + (Number(b.dataset.size) === n ? 'bg-cyan-700 text-white' : 'text-slate-400 hover:text-slate-900');
+      });
+      if (teamState.result) makeTeams(teamState.result.mode === 'random' ? 'random' : 'balance');
+    }
+    function renderTeamPicker() {
+      const box = document.getElementById('teamPicker');
+      if (!box) return;
+      const q = ((document.getElementById('teamSearch') || {}).value || '').trim().toLowerCase();
+      const list = teamPool().filter(p => !q || p.id.toLowerCase().includes(q) || p.nick.toLowerCase().includes(q));
+      box.innerHTML = list.map(p => {
+        const on = teamState.selected.has(p.key);
+        return '<label class="flex items-center gap-2.5 px-4 py-2 cursor-pointer hover:bg-slate-50 ' + (on ? 'bg-cyan-50' : '') + '">'
+          + '<input type="checkbox" class="accent-cyan-700 w-4 h-4" ' + (on ? 'checked' : '') + ' onchange="toggleTeamPick(\'' + p.key.replace(/'/g, "\\'") + '\', this.checked)">'
+          + rankMarkSvg(p.rankKey, 26)
+          + '<span class="w-9 text-[11px] font-bold text-slate-400">' + p.tag + '</span>'
+          + '<span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-slate-900 truncate">' + p.id + '</span><span class="block text-[11px] text-slate-400 truncate">' + (p.nick || '-') + '</span></span>'
+          + '<span class="text-right shrink-0"><span class="block text-xs font-hud font-bold text-slate-900">' + p.rp.toLocaleString() + (p.est ? '<span class="text-slate-400">*</span>' : '') + '</span><span class="block text-[10px] text-slate-400">평딜 ' + p.dmg + '</span></span>'
+          + '</label>';
+      }).join('') || '<div class="py-8 text-center text-sm text-slate-500">검색 결과가 없습니다.</div>';
+      const cnt = document.getElementById('teamSelCount');
+      if (cnt) cnt.textContent = teamState.selected.size + teamState.mercs.length;
+      const ml = document.getElementById('mercList');
+      if (ml) ml.innerHTML = teamState.mercs.map((p, i) => '<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white border border-tactical-border text-xs"><b class="text-slate-900">' + p.id + '</b><span class="text-slate-400">' + p.rp.toLocaleString() + ' RP</span><button type="button" onclick="removeMerc(' + i + ')" class="text-red-400 font-bold ml-0.5">×</button></span>').join('');
+    }
+    function toggleTeamPick(key, on) {
+      if (on) teamState.selected.add(key); else teamState.selected.delete(key);
+      renderTeamPicker();
+    }
+    function teamSelectAllVisible() {
+      const q = ((document.getElementById('teamSearch') || {}).value || '').trim().toLowerCase();
+      teamPool().filter(p => !q || p.id.toLowerCase().includes(q) || p.nick.toLowerCase().includes(q)).forEach(p => teamState.selected.add(p.key));
+      renderTeamPicker();
+    }
+    function teamClearSelection() {
+      teamState.selected.clear(); teamState.mercs = []; teamState.result = null;
+      renderTeamPicker(); renderTeamResult();
+    }
+    function addMerc() {
+      const name = (document.getElementById('mercName').value || '').trim();
+      const type = document.getElementById('mercType').value;
+      const val = Number(document.getElementById('mercValue').value);
+      if (!name || !val) { showToast('⚠️ 용병 이름과 예상 평딜(또는 RP)을 입력해주세요.'); return; }
+      const rp = type === 'rp' ? Math.round(val) : dmgToRp(val);
+      const dmg = type === 'rp' ? 0 : Math.round(val);
+      teamState.mercs.push({ key: 'x:' + Date.now() + Math.random(), id: name + ' (용병)', nick: '', rp: rp, dmg: dmg, tag: '용병', rankKey: 'unranked', est: true });
+      document.getElementById('mercName').value = ''; document.getElementById('mercValue').value = '';
+      renderTeamPicker();
+    }
+    function removeMerc(i) { teamState.mercs.splice(i, 1); renderTeamPicker(); }
+    function teamSpread(teams) {
+      const avg = (t, f) => t.reduce((a, p) => a + p[f], 0) / t.length;
+      const rps = teams.map(t => avg(t, 'rp')), dms = teams.map(t => avg(t, 'dmg'));
+      return (Math.max.apply(null, rps) - Math.min.apply(null, rps)) + 3 * (Math.max.apply(null, dms) - Math.min.apply(null, dms));
+    }
+    function improveTeams(teams) {
+      let best = teamSpread(teams), improved = true, guard = 0;
+      while (improved && guard++ < 200) {
+        improved = false;
+        for (let a = 0; a < teams.length; a++) for (let b = a + 1; b < teams.length; b++)
+          for (let i = 0; i < teams[a].length; i++) for (let j = 0; j < teams[b].length; j++) {
+            const x = teams[a][i]; teams[a][i] = teams[b][j]; teams[b][j] = x;
+            const sc = teamSpread(teams);
+            if (sc + 0.01 < best) { best = sc; improved = true; }
+            else { teams[b][j] = teams[a][i]; teams[a][i] = x; }
+          }
+      }
+      return teams;
+    }
+    function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function makeTeams(mode) {
+      const pool = teamPool().filter(p => teamState.selected.has(p.key)).concat(teamState.mercs);
+      const size = teamState.size, T = Math.floor(pool.length / size);
+      if (T < 2) { showToast('⚠️ 팀을 2개 이상 만들려면 ' + (size * 2) + '명 이상 선택해주세요.'); return; }
+      let players = shuffleArr(pool.slice());
+      const bench = players.splice(T * size);
+      let teams;
+      if (mode === 'random') {
+        teams = []; for (let t = 0; t < T; t++) teams.push(players.slice(t * size, t * size + size));
+      } else if (mode === 'reroll') {
+        const cands = [];
+        for (let k = 0; k < 40; k++) {
+          const sh = shuffleArr(players.slice()); const tt = [];
+          for (let t = 0; t < T; t++) tt.push(sh.slice(t * size, t * size + size));
+          improveTeams(tt); cands.push({ teams: tt, sc: teamSpread(tt) });
+        }
+        cands.sort((a, b) => a.sc - b.sc);
+        const ok = cands.filter(c => c.sc <= cands[0].sc * 1.5 + 60);
+        teams = ok[Math.floor(Math.random() * ok.length)].teams;
+      } else {
+        players.sort((a, b) => b.rp - a.rp);
+        teams = Array.from({ length: T }, () => []);
+        players.forEach((p, i) => { const r = Math.floor(i / T), c = i % T; teams[r % 2 === 0 ? c : T - 1 - c].push(p); });
+        improveTeams(teams);
+      }
+      teams.forEach(t => t.sort((a, b) => b.rp - a.rp));
+      teamState.result = { mode: mode, teams: teams, bench: bench };
+      renderTeamResult();
+    }
+    function renderTeamResult() {
+      const box = document.getElementById('teamResult'), benchEl = document.getElementById('teamBench'), sum = document.getElementById('teamSummary');
+      if (!box) return;
+      const res = teamState.result;
+      if (!res) { box.innerHTML = ''; benchEl.innerHTML = ''; sum.innerHTML = '인원을 선택하고 <b class="text-slate-900">⚖️ 밸런스 팀 짜기</b>를 눌러주세요.'; return; }
+      const avg = (t, f) => Math.round(t.reduce((a, p) => a + p[f], 0) / t.length);
+      const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const rps = res.teams.map(t => avg(t, 'rp'));
+      sum.innerHTML = (res.mode === 'random' ? '🎲 완전 랜덤' : '⚖️ 밸런스') + ' · ' + res.teams.length + '팀 · 팀 평균 RP 차이 <b class="text-slate-900">' + (Math.max.apply(null, rps) - Math.min.apply(null, rps)).toLocaleString() + '</b>';
+      box.innerHTML = res.teams.map((t, i) => '<div class="hud-box rounded-lg overflow-hidden">'
+        + '<div class="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-tactical-border">'
+        +   '<div class="font-bold text-slate-900">' + L[i] + '팀</div>'
+        +   '<div class="text-right"><span class="font-hud font-bold text-lg text-cyan-700">' + avg(t, 'rp').toLocaleString() + '</span><span class="text-[11px] text-slate-400"> RP</span><span class="text-[11px] text-slate-400"> · 평딜 ' + avg(t, 'dmg') + '</span></div>'
+        + '</div>'
+        + t.map(p => '<div class="flex items-center gap-2 px-4 py-1.5 text-sm">' + rankMarkSvg(p.rankKey, 22) + '<span class="w-9 text-[11px] font-bold text-slate-400">' + p.tag + '</span><span class="flex-1 truncate font-semibold text-slate-900">' + p.id + '</span><span class="text-[11px] text-slate-400 font-hud">' + p.rp.toLocaleString() + ' / ' + p.dmg + '</span></div>').join('')
+        + '</div>').join('');
+      benchEl.innerHTML = res.bench.length ? '<div class="rounded-lg border border-dashed border-tactical-border p-3 text-xs text-slate-400">🪑 예비 인원 (' + res.bench.length + '명, 인원이 딱 나눠지지 않아 대기): <b class="text-slate-900">' + res.bench.map(p => p.id).join(', ') + '</b></div>' : '';
+    }
+    function copyTeamResult() {
+      const res = teamState.result;
+      if (!res) { showToast('⚠️ 먼저 팀을 짜주세요.'); return; }
+      const avg = (t, f) => Math.round(t.reduce((a, p) => a + p[f], 0) / t.length);
+      const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      let txt = '🎯 [4NOK ' + (res.mode === 'random' ? '랜덤' : '밸런스') + ' ' + (teamState.size === 2 ? '듀오' : '스쿼드') + ' 배정 결과]\n';
+      res.teams.forEach((t, i) => { txt += '- ' + L[i] + '팀 (평균 ' + avg(t, 'rp').toLocaleString() + ' RP / 평딜 ' + avg(t, 'dmg') + '): ' + t.map(p => p.id).join(', ') + '\n'; });
+      if (res.bench.length) txt += '- 예비: ' + res.bench.map(p => p.id).join(', ') + '\n';
+      const done = () => showToast('📋 결과를 복사했어요! 디코·카톡에 붙여넣기 하세요.');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+      else fallbackCopy(txt, done);
+    }
+    function fallbackCopy(txt, done) {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('⚠️ 복사에 실패했어요.'); }
+      ta.remove();
     }
 
     // 군 시스템 탭: 사녹 티어 기준표
