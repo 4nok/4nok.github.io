@@ -803,7 +803,9 @@
       const companions = (raw.companions === null || raw.companions === undefined || raw.companions === '') ? null : Number(raw.companions);
       const lastCompanion = String(raw.lastCompanion || '').trim();
 
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion };
+      const discord = String(raw.discord || '').trim(); // 'O' 디코 서버에 있음 / 'X' 없음 / '' 미확인
+
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -1266,7 +1268,10 @@
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-bold animate-pulse">🚨 D+${m._inactiveDays} 미접속</span>`
           : `<span class="text-xs text-emerald-400/90">● 정상 (${m._inactiveDays === 0 ? '오늘' : m._inactiveDays + '일 전'})</span>`;
 
-        const kickBadge = (admin && m.companions !== null && m.companions !== undefined && m.idStatus !== '아이디 없음'
+        const discordBadge = (admin && m.discord === 'X')
+          ? '<div class="mt-1"><span class="px-1.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/40 text-indigo-300 text-[11px] font-semibold">🎧 디코 미가입 (닉네임 확인)</span></div>'
+          : '';
+        const kickBadge = discordBadge + (admin && m.companions !== null && m.companions !== undefined && m.idStatus !== '아이디 없음'
           ? '<div class="text-[11px] text-slate-500 mt-0.5">클랜원 동반 ' + m.companions + '판 (2주)' + (m.lastCompanion ? ' · 마지막 ' + m.lastCompanion : '') + '</div>'
           : '') + (isWarn
           ? '<div class="mt-1 flex flex-wrap gap-1">' + kickReasons.map(x => '<span class="px-1.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-300 text-[11px] font-semibold">🚨 ' + x + '</span>').join('') + '</div>'
