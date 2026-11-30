@@ -1633,13 +1633,13 @@
           +   '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
           +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
           + '</div>'
+          + '<div class="text-right md:text-left w-24 md:w-28 shrink-0 md:pl-2">'
+          +   '<div class="font-hud font-bold text-lg text-slate-900 leading-none">' + m.rp.toLocaleString() + '<span class="text-[11px] text-slate-400"> RP</span></div>'
+          +   '<div class="md:hidden text-[11px] text-slate-400 mt-1">평딜 ' + m.avgDamage + ' · 킬 ' + (m.kills / g).toFixed(1) + '</div>'
+          + '</div>'
           + '<div class="hidden md:grid grid-cols-6 gap-4 text-right text-sm w-[420px] shrink-0">'
           +   stat('평딜', m.avgDamage) + stat('평균킬', (m.kills / g).toFixed(2)) + stat('어시', (m.assists / g).toFixed(2))
           +   stat('치킨', pct(m.wins, g) + '%') + stat('TOP10', pct(m.top10s, g) + '%') + stat('판수', g)
-          + '</div>'
-          + '<div class="text-right w-24 shrink-0">'
-          +   '<div class="font-hud font-bold text-lg text-slate-900 leading-none">' + m.rp.toLocaleString() + '<span class="text-[11px] text-slate-400"> RP</span></div>'
-          +   '<div class="md:hidden text-[11px] text-slate-400 mt-1">평딜 ' + m.avgDamage + ' · 킬 ' + (m.kills / g).toFixed(1) + '</div>'
           + '</div>'
           + '</div>';
       }).join('') : '<div class="py-10 text-center text-sm text-slate-500">표시할 랭크가 없습니다.</div>';
