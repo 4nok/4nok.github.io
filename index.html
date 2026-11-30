@@ -69,8 +69,8 @@
       width: min(100%, 820px);
       z-index: 1;
       background: url('4NOK_.png') center 56% / 100% auto no-repeat;
-      -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
-      mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 24%, #000 76%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 24%, #000 76%, transparent);
     }
     .hero::after {
       content: '';
@@ -137,14 +137,14 @@
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="font-hud font-bold text-xl tracking-wider text-slate-900">4NOK <span class="text-cyan-700">클랜</span></h1>
+                <h1 class="font-hud font-bold text-xl tracking-wider text-slate-900 whitespace-nowrap">4NOK <span class="text-cyan-700">클랜</span></h1>
               </div>
               <p class="hidden text-xs text-slate-400">배틀그라운드 통합 전적 & 인원 관리 대시보드</p>
             </div>
           </div>
 
           <!-- 클랜 표시 (1·2클랜 항상 함께 보기) -->
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex flex-col items-start gap-1">
             <span class="px-2.5 py-1 rounded border border-cyan-600/30 bg-cyan-50 text-cyan-800 text-xs font-bold font-hud tracking-wide whitespace-nowrap">4NOK <span class="text-slate-400 font-normal">(4nok_Xeol)</span></span>
             <span class="px-2.5 py-1 rounded border border-sky-500/40 bg-sky-500/10 text-sky-300 text-xs font-bold font-hud tracking-wide whitespace-nowrap">4NOK2 <span class="text-slate-400 font-normal">(4NOK4NOK4NOK4NOK)</span></span>
             <select id="clanSelector" class="hidden"></select>
@@ -155,15 +155,15 @@
         <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
           <nav class="flex items-center bg-tactical-panel p-1 rounded border border-tactical-border" id="mainTabs">
             <button onclick="switchTab('dashboard')" data-tab="dashboard"
-              class="tab-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              class="tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
               📊 클랜원 & 대시보드
             </button>
             <button onclick="switchTab('tier')" data-tab="tier"
-              class="tab-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              class="tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
               🎖️ 군 시스템 안내
             </button>
             <button onclick="switchTab('records')" data-tab="records"
-              class="tab-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              class="tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
               🏆 내전기록 & 영상기록물
             </button>
           </nav>
@@ -1038,7 +1038,7 @@
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tabId;
-        btn.className = `tab-btn px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+        btn.className = `tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
           isActive
             ? 'bg-cyan-700 text-white shadow-sm'
             : 'text-slate-400 hover:text-slate-900'
