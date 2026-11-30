@@ -488,21 +488,21 @@
         <div class="hud-box p-4 sm:p-6 rounded-lg">
           <span class="text-xs font-bold tracking-wider text-cyan-700">SANHOK RANK</span>
           <h3 class="text-xl font-bold text-slate-900 mt-1">🏝️ 4NOK 사녹 티어 (RP) 안내</h3>
-          <p class="text-sm text-slate-300 mt-2 leading-relaxed">군(1~4군)은 역할 가이드이고, 사녹 티어는 배그 경쟁전처럼 오르내리는 실력 지표입니다. 현재 시즌 카카오 스쿼드 전적으로 매일 자동 계산되며, 점수가 기준선 아래로 내려가면 바로 강등됩니다.</p>
+          <p class="text-sm text-slate-300 mt-2 leading-relaxed">군(1~4군)은 역할 가이드이고, 사녹 티어는 배그 경쟁전처럼 오르내리는 실력 지표입니다. 사녹(4×4km 소형 맵 · 핫드랍 · 블루칩 부활 · 일반전 봇) 특성을 반영해 여포형과 운영형 모두 공정하게 평가하며, 현재 시즌 카카오 스쿼드 전적으로 매일 자동 계산됩니다. RP가 기준선 아래로 내려가면 유예 없이 바로 강등됩니다.</p>
           <div class="grid md:grid-cols-2 gap-3 sm:gap-4 mt-4">
             <div class="rounded-lg border border-tactical-border bg-slate-50 p-4 text-sm text-slate-300 space-y-1.5">
               <div class="font-bold text-emerald-400">🔺 점수 상승</div>
               <div>기본 점수 <b class="text-slate-900">1,000 RP</b></div>
               <div>교전력: 시즌 평딜 × 5</div>
-              <div>결정력: 판당 킬 × 220 + 판당 어시 × 80</div>
-              <div>운영력: 치킨률(%) × 20 + TOP10 진입률(%) × 6</div>
+              <div>결정력: 판당 킬 × 180 + 판당 어시 × 90 <span class="text-xs text-slate-400">(봇 킬 뻥튀기 완화 · 블루칩/난전 어시 우대)</span></div>
+              <div>생존·우승력: 치킨 승률(%) × 22 + TOP10 진입률(%) × 6</div>
             </div>
             <div class="rounded-lg border border-tactical-border bg-slate-50 p-4 text-sm text-slate-300 space-y-1.5">
               <div class="font-bold text-red-400">🔻 감점</div>
-              <div>조기 광탈: (100 − TOP10 진입률%) × 5</div>
+              <div>조기 광탈: (100 − TOP10 진입률%) × 2.5 <span class="text-xs text-slate-400">(사녹 핫드랍 감안, 절반 완화)</span></div>
               <div>비매너/자멸: 판당 (팀킬 × 300 + 자살 × 100)</div>
-              <div>휴면: 14일 넘게 미접속 시 하루당 −25 RP</div>
-              <div class="text-xs text-slate-400 pt-1">최저 1,000 RP 보호 · 현재 시즌 100판 미만은 배치중</div>
+              <div>휴면: 14일 초과 미접속 시 하루당 −25 RP · 30일 이상은 🚨 경고 뱃지</div>
+              <div class="text-xs text-slate-400 pt-1">최저 1,000 RP 보호 · 100판 미만은 배치(예상 RP만 표시) · 손님·대기는 산정 제외 · 승급·강등 기준 동일(유예 없음)</div>
             </div>
           </div>
           <div id="rankGuideTable" class="mt-4 overflow-x-auto"></div>
@@ -1345,7 +1345,7 @@
           ? '<span class="text-xs text-red-400 font-bold">❗ PUBG 아이디 확인 필요</span>'
           : m._inactiveDays === null
           ? '<span class="text-xs text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
-          : (isWarn && m._inactiveDays >= KICK_DAYS)
+          : ((isWarn && m._inactiveDays >= KICK_DAYS) || m._inactiveDays >= 30)
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-bold animate-pulse">🚨 D+${m._inactiveDays} 미접속</span>`
           : `<span class="text-xs text-emerald-400/90">● 정상 (${m._inactiveDays === 0 ? '오늘' : m._inactiveDays + '일 전'})</span>`;
 
@@ -1409,9 +1409,9 @@
       const winPct = m.wins / g * 100, top10Pct = m.top10s / g * 100;
       let rp = 1000
         + (Number(m.avgDamage) || 0) * 5
-        + avgKill * 220 + avgAssist * 80
-        + winPct * 20 + top10Pct * 6
-        - (100 - top10Pct) * 5
+        + avgKill * 180 + avgAssist * 90
+        + winPct * 22 + top10Pct * 6
+        - (100 - top10Pct) * 2.5
         - ((m.teamKills || 0) / g * 300 + (m.suicides || 0) / g * 100);
       if (inactiveDays !== null && inactiveDays > 14) rp -= (inactiveDays - 14) * 25; // 휴면 감점
       return Math.max(1000, Math.round(rp));
@@ -1427,18 +1427,14 @@
       return { key: t.key, name: t.name, div, color: t.color, color2: t.color2 };
     }
 
-    // 클랜원 전체의 RP·티어 계산 (서바이버가 3명 미만이면 마스터 상위자로 채움)
+    // 클랜원 전체의 RP·티어 계산 (손님·대기는 산정 제외, 100판 미만은 예상 RP만)
     function computeSanhokRanks(members) {
       members.forEach(m => {
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
-        m.rp = calcSanhokRP(m, days);
+        m.rp = ['손님', '대기'].includes(String(m.tier || '').trim()) ? null : calcSanhokRP(m, days);
         m.rankUnranked = (Number(m.games) || 0) < RANK_MIN_GAMES;
         m.rank = (m.rp === null || m.rankUnranked) ? null : rankFromRP(m.rp);
       });
-      const survivorCount = members.filter(m => m.rank && m.rank.key === 'survivor').length;
-      const masters = members.filter(m => m.rank && m.rank.key === 'master').sort((a, b) => b.rp - a.rp).slice(0, Math.max(0, 3 - survivorCount));
-      const t = RANK_TIERS.find(x => x.key === 'survivor');
-      masters.forEach(m => { m.rank = { key: 'survivor', name: t.name, div: '', color: t.color, color2: t.color2 }; });
     }
 
     // 4NOK 오리지널 티어 마크 (방패 + 티어별 문양, 상위 티어는 날개)
@@ -1474,7 +1470,7 @@
     function rankBadgeHtml(m) {
       if (!m.rank) {
         if (m.rp === null || m.rp === undefined) return '<span class="text-xs text-slate-500">-</span>';
-        return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg('unranked', 26)}<span class="leading-tight"><span class="block text-xs font-bold text-slate-400">배치중</span><span class="block text-[11px] text-slate-500">${m.games}/${RANK_MIN_GAMES}판</span></span></span>`;
+        return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg('unranked', 26)}<span class="leading-tight"><span class="block text-xs font-bold text-slate-400">배치중</span><span class="block text-[11px] text-slate-500">${m.games}/${RANK_MIN_GAMES}판 · 예상 ${m.rp.toLocaleString()} RP</span></span></span>`;
       }
       return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg(m.rank.key, 28)}<span class="leading-tight"><span class="block text-xs font-bold whitespace-nowrap" style="color:${m.rank.color}">${m.rank.name}${m.rank.div ? ' ' + m.rank.div : ''}</span><span class="block text-[11px] text-slate-400 font-hud whitespace-nowrap">${m.rp.toLocaleString()} RP</span></span></span>`;
     }
@@ -1491,7 +1487,7 @@
       const top = pool.slice().sort((a, b) => b.rp - a.rp).slice(0, 5);
       const best = (fn) => pool.slice().sort((a, b) => fn(b) - fn(a))[0];
       const dmgKing = best(m => m.avgDamage);
-      const chickenKing = best(m => m.wins / m.games);
+      const chickenKing = pool.slice().sort((a, b) => (b.wins / b.games - a.wins / a.games) || (b.wins - a.wins))[0];
       const grindKing = best(m => m.games);
       const pct = (a, b) => b ? (a / b * 100).toFixed(1) : '0.0';
       const medal = ['🥇', '🥈', '🥉', '4', '5'];
@@ -1534,21 +1530,23 @@
       if (!box || box.dataset.done) return;
       const rows = RANK_TIERS.slice().reverse().map((t, i, arr) => {
         const next = i === 0 ? null : arr[i - 1].min - 1;
-        const range = t.key === 'survivor' ? '3,800 RP 이상 (3명 미만이면 마스터 상위자)'
+        const range = t.key === 'survivor' ? '3,800 RP 이상'
           : t.key === 'bronze' ? '1,399 RP 이하'
           : `${t.min.toLocaleString()} ~ ${next.toLocaleString()} RP`;
-        const divs = (t.key === 'master' || t.key === 'survivor') ? '-' : 'IV → I (100점 단위)';
+        const divs = (t.key === 'master' || t.key === 'survivor') ? '단일 등급' : 'IV · III · II · I';
+        const ex = { survivor: '클랜 최상위 에이스', master: '최상위 1군', diamond: '1군 중·상위권', crystal: '2군 상위 ~ 1군 문턱', platinum: '2군 평균 ~ 3군 상위', gold: '3군 평균', silver: '4군 상위', bronze: '4군 기초' }[t.key];
         return `<tr>
           <td class="py-2.5 px-3"><span class="inline-flex items-center gap-2">${rankMarkSvg(t.key, 30)}<span class="font-bold" style="color:${t.color}">${t.name}</span></span></td>
           <td class="py-2.5 px-3 font-hud text-slate-300 whitespace-nowrap">${range}</td>
           <td class="py-2.5 px-3 text-xs text-slate-400 whitespace-nowrap">${divs}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-300 whitespace-nowrap">${ex}</td>
         </tr>`;
       }).join('');
       box.innerHTML = `<table class="w-full text-sm text-left"><thead><tr class="text-xs text-slate-400 border-b border-tactical-border">
-        <th class="py-2 px-3">티어</th><th class="py-2 px-3">RP 기준 (승급·강등 동일)</th><th class="py-2 px-3">세부 단계</th></tr></thead>
+        <th class="py-2 px-3">티어</th><th class="py-2 px-3">RP 기준 (승급·강등 동일)</th><th class="py-2 px-3">세부 단계 (100점 단위)</th><th class="py-2 px-3">실력대</th></tr></thead>
         <tbody class="divide-y divide-tactical-border">${rows}
         <tr><td class="py-2.5 px-3"><span class="inline-flex items-center gap-2">${rankMarkSvg('unranked', 30)}<span class="font-bold text-slate-400">배치중</span></span></td>
-        <td class="py-2.5 px-3 text-slate-400" colspan="2">현재 시즌 100판 미만</td></tr></tbody></table>`;
+        <td class="py-2.5 px-3 text-slate-400" colspan="3">현재 시즌 100판 미만 · 예상 RP만 참고 표시</td></tr></tbody></table>`;
       box.dataset.done = '1';
     }
 
@@ -1574,7 +1572,9 @@
           ? '<span class="text-red-400 font-bold">❗ 아이디 확인 필요</span>'
           : m._inactiveDays === null
             ? '<span class="text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
-            : '<span class="text-emerald-400">● ' + (m._inactiveDays === 0 ? '오늘 접속' : m._inactiveDays + '일 전 접속') + '</span>';
+            : m._inactiveDays >= 30
+              ? '<span class="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 font-bold">🚨 D+' + m._inactiveDays + ' 미접속</span>'
+              : '<span class="text-emerald-400">● ' + (m._inactiveDays === 0 ? '오늘 접속' : m._inactiveDays + '일 전 접속') + '</span>';
         const dmgColor = m.avgDamage >= 300 ? 'text-amber-400' : m.avgDamage >= 220 ? 'text-sky-400' : m.avgDamage >= 160 ? 'text-emerald-400' : 'text-slate-300';
         const companion = (admin && m.companions !== null && m.companions !== undefined && m.idStatus !== '아이디 없음')
           ? '<div class="text-[11px] text-slate-500 mt-1.5">클랜원 동반 ' + m.companions + '판 (2주)' + (m.lastCompanion ? ' · 마지막 ' + m.lastCompanion : '') + '</div>' : '';
