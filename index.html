@@ -145,6 +145,10 @@
             </button>
           </nav>
 
+          <!-- 관리자 로그인 버튼 (비밀번호 확인 후 클랜원 탈퇴 버튼 표시) -->
+          <button id="adminBtn" onclick="toggleAdmin()"
+            class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-amber-400 hover:border-amber-500/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
+
           <!-- 원클릭 업데이트 버튼 -->
           <button id="oneClickUpdateBtn" onclick="runOneClickUpdate()"
             class="px-4 py-2 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-70 disabled:cursor-wait text-[#0b0e14] text-xs sm:text-sm font-bold shadow-[0_0_20px_rgba(245,158,11,0.35)] transition flex items-center gap-2 whitespace-nowrap shrink-0">
@@ -287,6 +291,7 @@
                 <th class="py-3.5 px-4 text-right cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('avgDamage')" title="누르면 높은순 / 낮은순 정렬">시즌 평균 딜량 <span id="sort-avgDamage" class="text-[10px] opacity-70">↕</span></th>
                 <th class="py-3.5 px-4 cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('joinDate')" title="누르면 높은순 / 낮은순 정렬">최초 가입일 <span id="sort-joinDate" class="text-[10px] opacity-70">↕</span></th>
                 <th class="py-3.5 px-4 cursor-pointer select-none hover:text-amber-400 transition" onclick="setSort('lastLogin')" title="누르면 높은순 / 낮은순 정렬">최근 접속일 / 상태 <span id="sort-lastLogin" class="text-[10px] opacity-70">↕</span></th>
+              <th id="thManage" class="py-3.5 px-4 text-center hidden">관리</th>
               </tr>
             </thead>
             <tbody id="memberTableBody" class="divide-y divide-tactical-border/60 text-sm"></tbody>
@@ -759,7 +764,7 @@
       const avgDamage = Number(raw.avgDamage ?? raw['시즌평균딜량'] ?? raw['평균딜량'] ?? raw['평딜'] ?? 0) || 0;
       const rawTier = String(raw.tier ?? raw['군'] ?? '').trim();
       // 군 시스템 안내 기준으로 배정: 손님/대기는 수동 유지, 판수 데이터가 있으면 100판·평딜 기준 자동 판정
-      const tier = (rawTier === '손님' || rawTier === '대기')
+      const tier = (rawTier === '손님' || rawTier === '대기' || rawTier.startsWith('탈퇴'))
         ? rawTier
         : games > 0
           ? calculateAutoTier(games, avgDamage, '')
@@ -1012,6 +1017,74 @@
       showToast(`✅ <strong>${name}</strong> 클랜이 추가되었습니다.`);
     }
 
+    // ----- 관리자 모드 (비밀번호 확인된 브라우저에서만 탈퇴 버튼 표시) -----
+    function getAdminKey() {
+      try { return localStorage.getItem('4nok_admin_key') || ''; } catch (e) { return ''; }
+    }
+
+    function isAdmin() {
+      return !!getAdminKey();
+    }
+
+    function renderAdminButton() {
+      const btn = document.getElementById('adminBtn');
+      if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : '🔒 관리자 로그인';
+    }
+
+    async function toggleAdmin() {
+      if (isAdmin()) {
+        if (!confirm('관리자 모드를 끝낼까요?')) return;
+        try { localStorage.removeItem('4nok_admin_key'); } catch (e) {}
+        renderDashboard();
+        return;
+      }
+      const key = (window.prompt('관리자 비밀번호를 입력하세요') || '').trim();
+      if (!key) return;
+      try {
+        const res = await fetch(BACKEND_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verify', adminKey: key })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') {
+          showToast('❌ 관리자 비밀번호가 올바르지 않습니다.');
+          return;
+        }
+        try { localStorage.setItem('4nok_admin_key', key); } catch (e) {}
+        showToast('🔓 관리자 모드가 켜졌습니다.');
+        renderDashboard();
+      } catch (e) {
+        showToast('⚠️ 서버 연결 실패: ' + e.message);
+      }
+    }
+
+    async function withdrawMember(id) {
+      if (!isAdmin() || !id) return;
+      if (!confirm(id + ' 님을 탈퇴 처리할까요?\n구글 시트 B열이 \'탈퇴\'로 바뀌고 홈페이지에서 사라집니다.')) return;
+      try {
+        const res = await fetch(BACKEND_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'withdraw', adminKey: getAdminKey(), id: id })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') {
+          if (json.code === 'unauthorized') {
+            try { localStorage.removeItem('4nok_admin_key'); } catch (e) {}
+            renderDashboard();
+          }
+          throw new Error(json.message || '탈퇴 처리 실패');
+        }
+        state.members = state.members.filter(m => m.id !== id);
+        saveState();
+        renderDashboard();
+        showToast('✅ ' + id + ' 님을 탈퇴 처리했습니다.');
+      } catch (e) {
+        showToast('⚠️ ' + e.message);
+      }
+    }
+
     // 표 정렬: 머리글 클릭 시 높은순(▼) ↔ 낮은순(▲)
     let memberSort = { key: null, dir: 'desc' };
 
@@ -1034,6 +1107,13 @@
     }
 
     function renderDashboard() {
+      const admin = isAdmin();
+      renderAdminButton();
+      const thManage = document.getElementById('thManage');
+      if (thManage) thManage.classList.toggle('hidden', !admin);
+      // 탈퇴 인원은 홈페이지에 표시하지 않음
+      state.members = state.members.filter(m => !String(m.tier || '').startsWith('탈퇴'));
+
       const search = document.getElementById('searchInput').value.trim().toLowerCase();
       const tierFilter = document.getElementById('tierFilter').value;
       const inactiveOnly = document.getElementById('inactiveOnlyCheckbox').checked;
@@ -1109,7 +1189,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="py-12 text-center text-slate-500">
+            <td colspan="${admin ? 9 : 8}" class="py-12 text-center text-slate-500">
               조건에 해당하는 클랜원이 없습니다.
             </td>
           </tr>`;
@@ -1148,6 +1228,7 @@
                 <div>${statusBadge}</div>
               </div>
             </td>
+            ${admin ? `<td class="py-3.5 px-4 text-center"><button data-id="${m.id}" onclick="withdrawMember(this.dataset.id)" class="px-2.5 py-1 rounded border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition">삭제</button></td>` : ''}
           </tr>
         `;
       }).join('');
