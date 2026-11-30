@@ -1767,7 +1767,9 @@
     function teamSpread(teams) {
       const avg = (t, f) => t.reduce((a, p) => a + p[f], 0) / t.length;
       const rps = teams.map(t => avg(t, 'rp')), dms = teams.map(t => avg(t, 'dmg'));
-      return (Math.max.apply(null, rps) - Math.min.apply(null, rps)) + 3 * (Math.max.apply(null, dms) - Math.min.apply(null, dms));
+      const mr = rps.reduce((a, v) => a + v, 0) / rps.length, md = dms.reduce((a, v) => a + v, 0) / dms.length;
+      // 팀별 평균 RP·평딜이 전체 평균에서 벗어난 정도(제곱합)를 최소화
+      return rps.reduce((a, v) => a + (v - mr) * (v - mr), 0) + 9 * dms.reduce((a, v) => a + (v - md) * (v - md), 0);
     }
     function improveTeams(teams) {
       let best = teamSpread(teams), improved = true, guard = 0;
@@ -1801,7 +1803,7 @@
           improveTeams(tt); cands.push({ teams: tt, sc: teamSpread(tt) });
         }
         cands.sort((a, b) => a.sc - b.sc);
-        const ok = cands.filter(c => c.sc <= cands[0].sc * 1.5 + 60);
+        const ok = cands.filter(c => c.sc <= cands[0].sc * 2 + 2000);
         teams = ok[Math.floor(Math.random() * ok.length)].teams;
       } else {
         players.sort((a, b) => b.rp - a.rp);
