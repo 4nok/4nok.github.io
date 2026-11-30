@@ -218,9 +218,9 @@
           <p class="text-xs text-slate-400 mt-2">구글 시트 실시간 데이터 기준</p>
         </div>
 
-        <div class="hud-box p-5 rounded-lg border-red-500/30">
+        <div id="kickCard" class="hidden hud-box p-5 rounded-lg border-red-500/30">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold tracking-wider text-red-400">4주 이상 미접속 경고</span>
+            <span class="text-xs font-semibold tracking-wider text-red-400">강퇴 후보 (운영자 전용)</span>
             <span class="p-1.5 rounded bg-red-500/10 text-red-400">🚨</span>
           </div>
           <div class="flex items-baseline gap-2">
@@ -228,7 +228,7 @@
             <span class="text-xs text-slate-400">명</span>
           </div>
           <button onclick="toggleInactiveFilter()" class="text-xs text-red-400 hover:text-red-300 underline mt-2">
-            미접속자만 필터링하기 →
+            강퇴 후보 리스트 보기 →
           </button>
         </div>
       </div>
@@ -254,9 +254,9 @@
             <option value="대기">대기</option>
           </select>
 
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded bg-[#0b0e14] border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
+          <label id="kickFilterLabel" class="hidden inline-flex items-center gap-2 px-3 py-2 rounded bg-[#0b0e14] border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
             <input type="checkbox" id="inactiveOnlyCheckbox" onchange="renderDashboard()" class="accent-red-500 w-4 h-4 rounded" />
-            <span class="text-sm text-red-400 font-medium">🚨 4주 이상 미접속자만 보기 (2주 이상 접속 안함 포함)</span>
+            <span class="text-sm text-red-400 font-medium">🚨 강퇴 후보만 보기 (운영자)</span>
           </label>
         </div>
 
@@ -783,7 +783,10 @@
 
       const idStatus = String(raw.idStatus || raw['조회상태'] || '').trim();
 
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus };
+      const companions = (raw.companions === null || raw.companions === undefined || raw.companions === '') ? null : Number(raw.companions);
+      const lastCompanion = String(raw.lastCompanion || '').trim();
+
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -950,7 +953,23 @@
       return '4군';
     }
 
-    const INACTIVE_DAYS = 28; // 4주 이상 미접속 시 빨간색 경고
+    const INACTIVE_DAYS = 28;
+    const KICK_DAYS = 14; // 강퇴 후보 기준: 2주
+
+    // 강퇴 후보 사유 (운영자 전용) - 손님 제외
+    //  1) 2주 이상 게임/접속 없음  2) 2주간 클랜원과 같은 팀으로 한 판도 안 함  3) PUBG 아이디 확인 필요
+    function getKickReasons(m) {
+      if (String(m.tier || '') === '손님') return [];
+      const reasons = [];
+      if (m.idStatus === '아이디 없음') {
+        reasons.push('PUBG 아이디 확인 필요');
+        return reasons;
+      }
+      const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
+      if (days === null || days >= KICK_DAYS) reasons.push('2주 이상 게임/접속 없음');
+      if (m.companions === 0) reasons.push('2주간 클랜원 동반 0판');
+      return reasons;
+    }
 
     function getInactiveDays(dateStr) {
       if (!dateStr) return 0;
@@ -1114,6 +1133,11 @@
     function renderDashboard() {
       const admin = isAdmin();
       renderAdminButton();
+      const kickCard = document.getElementById('kickCard');
+      if (kickCard) kickCard.classList.toggle('hidden', !admin);
+      const kickLabel = document.getElementById('kickFilterLabel');
+      if (kickLabel) kickLabel.classList.toggle('hidden', !admin);
+      if (!admin) document.getElementById('inactiveOnlyCheckbox').checked = false;
       const thManage = document.getElementById('thManage');
       if (thManage) thManage.classList.toggle('hidden', !admin);
       // 탈퇴 인원은 홈페이지에 표시하지 않음
@@ -1139,7 +1163,7 @@
       clanScoped.forEach(m => {
         if (counts[m.tier] !== undefined) counts[m.tier]++;
         dmgSum += Number(m.avgDamage || 0);
-        if (!m.lastLogin || getInactiveDays(m.lastLogin) >= INACTIVE_DAYS) inactive30Count++; // 기록 없음 포함
+        if (admin && getKickReasons(m).length) inactive30Count++; // 강퇴 후보 수
       });
 
       const avgDmg = clanScoped.length ? Math.round(dmgSum / clanScoped.length) : 0;
@@ -1171,7 +1195,7 @@
         .filter(m => {
           if (search && !m.id.toLowerCase().includes(search) && !(m.nickname || '').toLowerCase().includes(search)) return false;
           if (tierFilter !== 'ALL' && m.tier !== tierFilter) return false;
-          if (inactiveOnly && m._inactiveDays !== null && m._inactiveDays < INACTIVE_DAYS) return false; // 접속일 기록 없는 사람도 포함
+          if (inactiveOnly && (!admin || !getKickReasons(m).length)) return false; // 강퇴 후보만 보기
           return true;
         });
 
@@ -1202,17 +1226,23 @@
       }
 
       tbody.innerHTML = filtered.map(m => {
-        const isWarn = m._inactiveDays !== null && m._inactiveDays >= INACTIVE_DAYS;
+        const kickReasons = admin ? getKickReasons(m) : [];
+        const isWarn = kickReasons.length > 0;
         const opggUrl = `https://op.gg/ko/pubg/user/${encodeURIComponent(m.id)}`;
         const idMissing = m.idStatus === '아이디 없음';
         const statusBadge = idMissing
           ? '<span class="text-xs text-red-400 font-bold">❗ PUBG 아이디 확인 필요</span>'
           : m._inactiveDays === null
           ? '<span class="text-xs text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
-          : isWarn
+          : (isWarn && m._inactiveDays >= KICK_DAYS)
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/50 text-red-400 text-xs font-bold animate-pulse">🚨 D+${m._inactiveDays} 미접속</span>`
           : `<span class="text-xs text-emerald-400/90">● 정상 (${m._inactiveDays === 0 ? '오늘' : m._inactiveDays + '일 전'})</span>`;
 
+        const kickBadge = (admin && m.companions !== null && m.companions !== undefined && m.idStatus !== '아이디 없음'
+          ? '<div class="text-[11px] text-slate-500 mt-0.5">클랜원 동반 ' + m.companions + '판 (2주)' + (m.lastCompanion ? ' · 마지막 ' + m.lastCompanion : '') + '</div>'
+          : '') + (isWarn
+          ? '<div class="mt-1 flex flex-wrap gap-1">' + kickReasons.map(x => '<span class="px-1.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-300 text-[11px] font-semibold">🚨 ' + x + '</span>').join('') + '</div>'
+          : '');
         const dmgColor = m.avgDamage >= 300 ? 'text-amber-400' : m.avgDamage >= 220 ? 'text-sky-400' : m.avgDamage >= 160 ? 'text-emerald-400' : 'text-slate-300';
 
         return `
@@ -1233,7 +1263,7 @@
             <td class="py-3.5 px-4 whitespace-nowrap">
               <div class="flex flex-col gap-0.5">
                 <span class="text-xs text-slate-400 font-hud ${isWarn ? '!text-red-400 font-bold' : ''}">${m.lastLogin || '-'}</span>
-                <div>${statusBadge}</div>
+                <div>${statusBadge}</div>${kickBadge}
               </div>
             </td>
             ${admin ? `<td class="py-3.5 px-4 text-center"><button data-id="${m.id}" onclick="withdrawMember(this.dataset.id)" class="px-2.5 py-1 rounded border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition">삭제</button></td>` : ''}
