@@ -1,10 +1,11 @@
-# 매일 새벽 4시 30분(한국 시간) 디코 서버 명단을 구글 시트로 보냄
+# 매일 새벽 5시 40분(한국 시간, 5시 시트 업데이트 다음) 디코 서버 명단을 구글 시트로 보내고
+# 사녹티어 번호를 디코 닉네임 앞에 붙임 (예: [ 8 ] 마요/96)
 # (구글 Apps Script는 디스코드 접속이 막혀 있어서 GitHub에서 대신 읽음)
 name: discord-sync
 
 on:
   schedule:
-    - cron: "30 19 * * *"   # UTC 19:30 = 한국 04:30
+    - cron: "40 20 * * *"   # UTC 20:40 = 한국 05:40
   workflow_dispatch: {}      # Actions 탭에서 수동 실행 가능
 
 jobs:
@@ -15,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: 디코 명단 → 구글 시트
+      - name: 디코 명단 → 구글 시트 + 사녹티어 닉네임
         run: node scripts/discord-sync.mjs
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
