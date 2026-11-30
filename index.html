@@ -51,7 +51,7 @@
     }
     .hero {
       position: relative;
-      height: clamp(220px, 30vw, 440px);
+      height: clamp(170px, 30vw, 440px);
       overflow: hidden;
       background: #5aa3b5;
     }
@@ -125,7 +125,7 @@
   <section class="hero" role="img" aria-label="WELCOME TO 4NOK"><div class="hero-img"></div></section>
 
   <!-- 상단 내비게이션 바 -->
-  <header class="sticky top-0 z-40 border-b border-tactical-border bg-white/85 backdrop-blur-md">
+  <header class="relative md:sticky md:top-0 z-40 border-b border-tactical-border bg-white/85 backdrop-blur-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
         
@@ -153,18 +153,18 @@
 
         <!-- 메뉴 탭 및 상단 원클릭 업데이트 버튼 -->
         <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
-          <nav class="flex items-center bg-tactical-panel p-1 rounded border border-tactical-border" id="mainTabs">
+          <nav class="flex items-center w-full sm:w-auto bg-tactical-panel p-1 rounded-lg border border-tactical-border" id="mainTabs">
             <button onclick="switchTab('dashboard')" data-tab="dashboard"
-              class="tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              📊 클랜원 & 대시보드
+              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              📊 <span class="hidden sm:inline">클랜원 &amp; </span>대시보드
             </button>
             <button onclick="switchTab('tier')" data-tab="tier"
-              class="tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              🎖️ 군 시스템 안내
+              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              🎖️ 군 시스템<span class="hidden sm:inline"> 안내</span>
             </button>
             <button onclick="switchTab('records')" data-tab="records"
-              class="tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
-              🏆 내전기록 & 영상기록물
+              class="tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+              🏆 내전<span class="hidden sm:inline">기록 &amp; 영상기록물</span><span class="sm:hidden">·영상</span>
             </button>
           </nav>
 
@@ -173,7 +173,7 @@
             class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-cyan-700 hover:border-cyan-600/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
 
           <!-- 원클릭 업데이트 버튼 -->
-          <button id="oneClickUpdateBtn" onclick="runOneClickUpdate()"
+          <button id="oneClickUpdateBtn" onclick="runOneClickUpdate()" style="display:none"
             class="px-4 py-2 rounded bg-cyan-700 hover:bg-cyan-800 shadow-sm disabled:opacity-70 disabled:cursor-wait text-white text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0">
             <svg id="updateSpinIcon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -187,7 +187,7 @@
   </header>
 
   <!-- 메인 콘텐츠 영역 -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
 
     <!-- 구글 시트 동기화 알림 배너 -->
     <div id="syncBanner" class="hidden rounded-lg border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm transition-all">
@@ -207,20 +207,20 @@
     <section id="tab-dashboard" class="space-y-6">
 
       <!-- 상단 요약 카드 4종 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="hud-box p-5 rounded-lg">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="hud-box p-3.5 sm:p-5 rounded-lg">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold tracking-wider text-slate-400">총 클랜원 수</span>
             <span class="p-1.5 rounded-lg bg-cyan-50 text-cyan-700">👥</span>
           </div>
           <div class="flex items-baseline gap-2">
-            <span id="statTotalMembers" class="text-3xl font-hud font-bold text-slate-900">0</span>
+            <span id="statTotalMembers" class="text-2xl sm:text-3xl font-hud font-bold text-slate-900">0</span>
             <span class="text-xs text-slate-400">명</span>
           </div>
           <p id="statClanLabel" class="text-xs text-cyan-700/80 mt-2">4NOK · 4NOK2 통합 기준</p>
         </div>
 
-        <div class="hud-box p-5 rounded-lg">
+        <div class="hud-box p-3.5 sm:p-5 rounded-lg">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold tracking-wider text-slate-400">1~4군 인원 분포</span>
             <span class="p-1.5 rounded-lg bg-cyan-50 text-cyan-700">📊</span>
@@ -229,25 +229,25 @@
           <div id="statTierBar" class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex mt-3"></div>
         </div>
 
-        <div class="hud-box p-5 rounded-lg">
+        <div class="hud-box p-3.5 sm:p-5 rounded-lg">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold tracking-wider text-slate-400">클랜 평균 딜량</span>
             <span class="p-1.5 rounded-lg bg-cyan-50 text-cyan-700">🎯</span>
           </div>
           <div class="flex items-baseline gap-2">
-            <span id="statAvgDamage" class="text-3xl font-hud font-bold text-cyan-700">0</span>
+            <span id="statAvgDamage" class="text-2xl sm:text-3xl font-hud font-bold text-cyan-700">0</span>
             <span class="text-xs text-slate-400">평균 딜량</span>
           </div>
           <p class="text-xs text-slate-400 mt-2">구글 시트 실시간 데이터 기준</p>
         </div>
 
-        <div id="kickCard" class="hidden hud-box p-5 rounded-lg border-red-500/30">
+        <div id="kickCard" class="hidden hud-box p-3.5 sm:p-5 rounded-lg border-red-500/30">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold tracking-wider text-red-400">강퇴 후보 (운영자 전용)</span>
             <span class="p-1.5 rounded bg-red-500/10 text-red-400">🚨</span>
           </div>
           <div class="flex items-baseline gap-2">
-            <span id="statInactiveCount" class="text-3xl font-hud font-bold text-red-400">0</span>
+            <span id="statInactiveCount" class="text-2xl sm:text-3xl font-hud font-bold text-red-400">0</span>
             <span class="text-xs text-slate-400">명</span>
           </div>
           <button onclick="toggleInactiveFilter()" class="text-xs text-red-400 hover:text-red-300 underline mt-2">
@@ -272,9 +272,9 @@
       <!-- 검색 및 필터 툴바 -->
       <div class="hud-box p-4 rounded-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3">
-          <div class="relative">
+          <div class="relative w-full sm:w-auto">
             <input type="text" id="searchInput" oninput="renderDashboard()" placeholder="아이디 / 닉네임 검색..."
-              class="bg-slate-50 border border-tactical-border rounded pl-9 pr-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600 w-56" />
+              class="bg-slate-50 border border-tactical-border rounded pl-9 pr-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600 w-full sm:w-56" />
             <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           </div>
 
@@ -290,7 +290,20 @@
             <option value="대기">대기</option>
           </select>
 
-          <label id="kickFilterLabel" class="hidden inline-flex items-center gap-2 px-3 py-2 rounded bg-slate-50 border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
+          <select id="mobileSort" onchange="setMobileSort(this.value)"
+              class="md:hidden bg-slate-50 border border-tactical-border rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-600">
+              <option value="">기본 정렬 (군 순)</option>
+              <option value="avgDamage:desc">평딜 높은순</option>
+              <option value="avgDamage:asc">평딜 낮은순</option>
+              <option value="games:desc">판수 많은순</option>
+              <option value="games:asc">판수 적은순</option>
+              <option value="lastLogin:desc">최근 접속순</option>
+              <option value="lastLogin:asc">오래 미접속순</option>
+              <option value="joinDate:asc">가입 오래된순</option>
+              <option value="joinDate:desc">최근 가입순</option>
+            </select>
+
+            <label id="kickFilterLabel" class="hidden inline-flex items-center gap-2 px-3 py-2 rounded bg-slate-50 border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
             <input type="checkbox" id="inactiveOnlyCheckbox" onchange="renderDashboard()" class="accent-red-500 w-4 h-4 rounded" />
             <span class="text-sm text-red-400 font-medium">🚨 강퇴 후보만 보기 (운영자)</span>
           </label>
@@ -315,7 +328,8 @@
           </div>
         </div>
 
-        <div id="memberTableWrap" class="overflow-auto max-h-[75vh]">
+        <div id="memberCardList" class="md:hidden divide-y divide-tactical-border"></div>
+          <div id="memberTableWrap" class="hidden md:block overflow-auto max-h-[75vh]">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-tactical-border bg-slate-50 text-xs font-semibold text-slate-400">
@@ -340,11 +354,11 @@
     <!-- 탭 2: 군 시스템 안내 & 판정 시뮬레이터      -->
     <!-- ========================================== -->
     <section id="tab-tier" class="hidden space-y-6">
-      <div class="hud-box p-6 rounded-lg border-l-4 border-l-cyan-600 bg-gradient-to-r from-cyan-50 via-tactical-panel to-tactical-panel">
+      <div class="hud-box p-4 sm:p-6 rounded-lg border-l-4 border-l-cyan-600 bg-gradient-to-r from-cyan-50 via-tactical-panel to-tactical-panel">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <span class="text-xs font-bold tracking-wider text-cyan-700">4NOK 클랜 운영 원칙</span>
-            <h2 class="text-2xl font-bold text-slate-900 mt-1">군 제도는 '계급'이 아닌 <span class="text-amber-400">'역할 및 성장 가이드'</span>입니다.</h2>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">군 제도는 '계급'이 아닌 <span class="text-amber-400">'역할 및 성장 가이드'</span>입니다.</h2>
             <p class="text-sm text-slate-300 mt-2 max-w-3xl leading-relaxed">
               4NOK 클랜의 군 배정은 클랜원 간의 서열을 나누기 위함이 아닙니다. 스쿼드 구성 시 서로의 교전 템포와 역할을 명확히 파악하여 
               <strong class="text-slate-900">최적의 시너지</strong>를 내고, 개인별 목표 딜량과 성장 방향을 제시하기 위한 지표입니다. (현재 시즌 최소 <strong class="text-amber-400">100판 이상</strong> 기준)
@@ -419,7 +433,7 @@
         </div>
       </div>
 
-      <div class="hud-box p-6 rounded-lg">
+      <div class="hud-box p-4 sm:p-6 rounded-lg">
         <div class="flex flex-col md:flex-row gap-8 items-center">
           <div class="w-full md:w-1/2 space-y-4">
             <div>
@@ -472,7 +486,7 @@
     <!-- 탭 3: 내전기록 & 영상기록물                 -->
     <!-- ========================================== -->
     <section id="tab-records" class="hidden space-y-6">
-      <div class="hud-box p-6 rounded-lg">
+      <div class="hud-box p-4 sm:p-6 rounded-lg">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
           <div>
             <span class="text-xs font-bold tracking-wider text-cyan-700">명예의 전당</span>
@@ -506,7 +520,7 @@
         </div>
       </div>
 
-      <div class="hud-box p-6 rounded-lg">
+      <div class="hud-box p-4 sm:p-6 rounded-lg">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h3 class="text-lg font-bold text-slate-900">📋 회차별 내전 순위표</h3>
           <select id="scrimRoundSelect" onchange="renderScrimTable()"
@@ -534,7 +548,7 @@
         </div>
       </div>
 
-      <div class="hud-box p-6 rounded-lg space-y-5">
+      <div class="hud-box p-4 sm:p-6 rounded-lg space-y-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-tactical-border pb-4">
           <div>
             <span class="text-xs font-bold tracking-wider text-cyan-700">영상 기록실</span>
@@ -1038,7 +1052,7 @@
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tabId;
-        btn.className = `tab-btn px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
+        btn.className = `tab-btn flex-1 sm:flex-none text-center px-2 sm:px-2.5 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
           isActive
             ? 'bg-cyan-700 text-white shadow-sm'
             : 'text-slate-400 hover:text-slate-900'
@@ -1095,6 +1109,8 @@
     function renderAdminButton() {
       const btn = document.getElementById('adminBtn');
       if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : '🔒 관리자 로그인';
+      const upBtn = document.getElementById('oneClickUpdateBtn');
+      if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
     }
 
     async function toggleAdmin() {
@@ -1273,6 +1289,7 @@
         if (el) el.textContent = memberSort.key === k ? (memberSort.dir === 'desc' ? '▼' : '▲') : '↕';
       });
 
+      renderMemberCards(filtered, admin);
       const tbody = document.getElementById('memberTableBody');
       if (filtered.length === 0) {
         tbody.innerHTML = `
@@ -1329,6 +1346,57 @@
             ${admin ? `<td class="py-3.5 px-4 text-center"><button data-id="${m.id}" onclick="withdrawMember(this.dataset.id)" class="px-2.5 py-1 rounded border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition">삭제</button></td>` : ''}
           </tr>
         `;
+      }).join('');
+    }
+
+    function setMobileSort(v) {
+      if (!v) { memberSort = { key: null, dir: 'desc' }; }
+      else { const p = v.split(':'); memberSort = { key: p[0], dir: p[1] }; }
+      renderDashboard();
+    }
+
+    function renderMemberCards(list, admin) {
+      const box = document.getElementById('memberCardList');
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = '<div class="py-10 text-center text-sm text-slate-500">조건에 해당하는 클랜원이 없습니다.</div>';
+        return;
+      }
+      box.innerHTML = list.map(m => {
+        const kickReasons = admin ? getKickReasons(m) : [];
+        const isWarn = kickReasons.length > 0;
+        const opggUrl = 'https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id);
+        const status = m.idStatus === '아이디 없음'
+          ? '<span class="text-red-400 font-bold">❗ 아이디 확인 필요</span>'
+          : m._inactiveDays === null
+            ? '<span class="text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
+            : '<span class="text-emerald-400">● ' + (m._inactiveDays === 0 ? '오늘 접속' : m._inactiveDays + '일 전 접속') + '</span>';
+        const dmgColor = m.avgDamage >= 300 ? 'text-amber-400' : m.avgDamage >= 220 ? 'text-sky-400' : m.avgDamage >= 160 ? 'text-emerald-400' : 'text-slate-300';
+        const companion = (admin && m.companions !== null && m.companions !== undefined && m.idStatus !== '아이디 없음')
+          ? '<div class="text-[11px] text-slate-500 mt-1.5">클랜원 동반 ' + m.companions + '판 (2주)' + (m.lastCompanion ? ' · 마지막 ' + m.lastCompanion : '') + '</div>' : '';
+        const reasons = isWarn
+          ? '<div class="mt-1.5 flex flex-wrap gap-1">' + kickReasons.map(x => '<span class="px-1.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-300 text-[11px] font-semibold">🚨 ' + x + '</span>').join('') + '</div>' : '';
+        const del = admin
+          ? '<button data-id="' + m.id + '" onclick="withdrawMember(this.dataset.id)" class="mt-2.5 px-2.5 py-1 rounded border border-red-500/40 text-red-400 text-xs font-semibold">삭제</button>' : '';
+        return '<div class="px-4 py-3.5 ' + (isWarn ? 'bg-red-500/10' : '') + '">'
+          + '<div class="flex items-start justify-between gap-3">'
+          +   '<div class="min-w-0">'
+          +     '<div class="flex items-center gap-2">' + getTierBadgeHtml(m.tier) + '<span class="text-[11px] text-slate-400">' + m.clan + '</span></div>'
+          +     '<a href="' + opggUrl + '" target="_blank" rel="noopener noreferrer" class="mt-1.5 block font-semibold text-[15px] text-slate-900 truncate">' + m.id + ' <span class="text-slate-500 text-xs">↗</span></a>'
+          +     '<div class="text-xs text-slate-400 mt-0.5 truncate">' + (m.nickname || '-') + '</div>'
+          +   '</div>'
+          +   '<div class="text-right shrink-0">'
+          +     '<div class="font-hud font-bold text-xl leading-none ' + dmgColor + '">' + m.avgDamage + '</div>'
+          +     '<div class="text-[11px] text-slate-400 mt-1">평딜 · ' + m.games + '판' + (m.games < 100 ? ' <span class="text-purple-400">(미달)</span>' : '') + '</div>'
+          +   '</div>'
+          + '</div>'
+          + '<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">'
+          +   '<span>가입 ' + (m.joinDate || '-') + '</span>'
+          +   '<span class="' + (isWarn ? 'text-red-400 font-bold' : '') + '">최근 ' + (m.lastLogin || '-') + '</span>'
+          +   status
+          + '</div>'
+          + companion + reasons + del
+          + '</div>';
       }).join('');
     }
 
