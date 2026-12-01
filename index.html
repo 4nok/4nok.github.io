@@ -2283,15 +2283,20 @@
         const rows = list.map(x => {
           const m = x.m || {};
           const tier = m.rank ? m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') : (m.tier || '-');
-          return '<tr class="border-b border-tactical-border"><td class="py-1.5 px-2"><div class="font-semibold text-sm">' + escHtml(m.id || x.k) + '</div><div class="text-[11px] text-slate-400">' + escHtml(m.nickname || '-') + '</div></td>'
+          return '<tr class="border-b border-tactical-border"><td class="py-1.5 px-2"><div class="font-semibold text-sm">' + escHtml(m.id || x.k) + (m.id && needsBriefReview(m) ? ' <span class="text-[10px] font-extrabold px-1 py-0.5 rounded bg-red-50 text-red-600 border border-red-200">심사요망!</span>' : '') + '</div><div class="text-[11px] text-slate-400">' + escHtml(m.nickname || '-') + '</div></td>'
             + '<td class="py-1.5 pr-2 text-xs">' + escHtml(tier) + '</td>'
             + '<td class="py-1.5 pr-2 text-right font-hud font-bold">' + x.score + '</td>'
             + '<td class="py-1.5 pr-2 text-right text-xs">' + (m.briefing !== null && m.briefing !== undefined ? m.briefing + ' <b>' + escHtml(m.briefGrade || '') + '</b>' : '-') + '</td>'
             + '<td class="py-1.5 pr-2 text-right">' + (m.id ? '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="text-[11px] text-cyan-700 underline">다시 심사</button>' : '') + '</td></tr>';
         }).join('');
         const me = judgeInfo || {};
+        // 내 심사 범위 안의 심사요망 인원 (심사 기록 없음 / 브리핑 등급이 지금 티어보다 낮음)
+        const needList = (state.members || []).filter(m => canBrief(m) && needsBriefReview(m)).sort((a, b) => (b.rp || 0) - (a.rp || 0));
+        const needHtml = '<div class="rounded-lg border border-red-200 bg-red-50/50 p-2.5 mb-3"><div class="text-sm font-bold text-red-600 mb-1.5">🚨 심사요망 ' + needList.length + '명 <span class="text-[11px] font-normal text-slate-500">(내 심사 범위 안)</span></div>'
+          + (needList.length ? '<div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">' + needList.map(m => '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="text-xs px-2 py-1 rounded border bg-white hover:bg-cyan-50 ' + (judgeMine[String(m.id).toLowerCase()] !== undefined ? 'border-cyan-300' : 'border-red-200') + '">' + (judgeMine[String(m.id).toLowerCase()] !== undefined ? '✅ ' : '☐ ') + escHtml(m.id) + ' <span class="text-[10px] text-slate-400">' + (needsBriefReview(m) === 'none' ? '심사 없음' : '등급 낮음') + '</span></button>').join('') + '</div><div class="text-[11px] text-slate-500 mt-1.5">✅ 내가 채점함 · ☐ 아직 안 함 · 누르면 바로 심사</div>' : '<div class="text-xs text-slate-500">심사요망 인원이 없어요 👍</div>') + '</div>';
         briefModal().innerHTML = briefShell('📋 내 채점기록 · ' + escHtml(me.nick || ''),
-          '<div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mb-3 text-sm">내 브리핑 점수 <b class="font-hud">' + (me.self || 95) + '점</b> <span class="text-[11px] text-slate-400">심사위원 점수는 설/89 심사 기준 (심사 전 기본 95점)</span></div>'
+          '<div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mb-3 text-sm">내 브리핑 점수 <b class="font-hud">' + (me.self !== undefined && me.self !== null ? me.self : 50) + '점</b> <span class="text-[11px] text-slate-400">심사위원 점수는 설/89 심사 기준 (심사 전 기본 50점)</span></div>'
+          + needHtml
           + '<div class="text-xs text-slate-500 mb-2">내가 채점한 클랜원 <b>' + list.length + '명</b>' + (avg !== null ? ' · 내 평균 점수 <b>' + avg + '점</b>' : '') + ' (100점 만점, 높은 점수 순)</div>'
           + '<div class="max-h-[60vh] overflow-y-auto border border-tactical-border rounded"><table class="w-full text-left"><thead class="bg-slate-50 text-[11px] text-slate-400 sticky top-0"><tr><th class="py-1.5 px-2">아이디</th><th class="py-1.5 pr-2">티어</th><th class="py-1.5 pr-2 text-right">내 점수</th><th class="py-1.5 pr-2 text-right">전체 평균</th><th></th></tr></thead><tbody>'
           + (rows || '<tr><td colspan="5" class="p-4 text-sm text-slate-400">아직 채점한 클랜원이 없어요. 클랜원 대시보드에서 🎙️ 브리핑 버튼을 눌러 심사해 주세요.</td></tr>') + '</tbody></table></div>');
@@ -2323,7 +2328,7 @@
         + '<td class="py-1.5 pr-2">' + inp('code', i, j.code, '코드', 'w-28') + '</td>'
         + '<td class="py-1.5 pr-1">' + sel('top', i, j.top || '서바이버') + '</td>'
         + '<td class="py-1.5 pr-2">' + sel('bottom', i, j.bottom || '브론즈') + '</td>'
-        + '<td class="py-1.5 text-right"><button type="button" onclick="judgeAdminSync();judgeAdminList.splice(' + i + ',1);renderJudgeAdmin()" class="text-xs text-red-500">삭제</button></td></tr>').join('');
+        + '<td class="py-1.5 text-right whitespace-nowrap"><button type="button" onclick="changeJudgeCode(' + i + ')" class="text-xs text-cyan-700 mr-2">🔄 코드 변경</button><button type="button" onclick="judgeAdminSync();judgeAdminList.splice(' + i + ',1);renderJudgeAdmin()" class="text-xs text-red-500">삭제</button></td></tr>').join('');
       briefModal().innerHTML = briefShell('👥 심사위원 관리',
         '<div class="text-[11px] text-slate-500 mb-2">심사위원이 관리자 로그인 창에 <b>코드</b>를 넣으면 심사위원 모드가 돼요. 닉네임은 브리핑보드 시트의 심사위원 열 이름으로 쓰여요('/' 앞부분, 없으면 새 열이 생겨요). 심사 범위는 그 심사위원이 평가할 수 있는 티어예요 (예: 고기 플래티넊~브론즈, 설 마스터~플래티넊). 배치는 RP로 예상한 티어로 따져요. 이 목록은 시트에 저장되지 않고 관리자만 볼 수 있어요.</div>'
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
@@ -2331,6 +2336,23 @@
         + (rows || '<tr><td colspan="6" class="py-3 text-sm text-slate-400">아직 심사위원이 없어요.</td></tr>') + '</tbody></table></div>'
         + '<div class="flex flex-wrap justify-between gap-2 mt-3"><button type="button" onclick="judgeAdminSync();judgeAdminList.push({id:\'\',nick:\'\',code:\'\',top:\'서바이버\',bottom:\'브론즈\'});renderJudgeAdmin()" class="px-3 py-2 rounded border border-tactical-border text-sm">＋ 심사위원 추가</button>'
         + '<button type="button" onclick="saveJudgeAdmin()" class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold">💾 저장</button></div>');
+    }
+    // 코드 변경: 새 코드를 넣거나(비우면 자동 생성) 바로 저장 → 예전 코드로는 더 로그인 안 됨
+    async function changeJudgeCode(i) {
+      judgeAdminSync();
+      const j = judgeAdminList[i];
+      if (!j) return;
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let gen = '';
+      for (let k = 0; k < 6; k++) gen += chars[Math.floor(Math.random() * chars.length)];
+      const nc = window.prompt((j.nick || j.id || '심사위원') + '의 새 코드를 입력하세요 (그대로 확인하면 자동 생성 코드 사용)', gen);
+      if (nc === null) return;
+      const code = String(nc).trim() || gen;
+      if (code === j.code) { renderJudgeAdmin('기존 코드와 같아요.'); return; }
+      j.code = code;
+      renderJudgeAdmin();
+      await saveJudgeAdmin();
+      renderJudgeAdmin((j.nick || j.id) + ' 코드를 바꿨어요 → ' + code + ' (예전 코드는 더 이상 쓸 수 없어요)');
     }
     function judgeAdminSync() {
       document.querySelectorAll('#briefModal .ja').forEach(el => { const i = Number(el.dataset.i); if (judgeAdminList[i]) judgeAdminList[i][el.dataset.k] = el.value.trim(); });
