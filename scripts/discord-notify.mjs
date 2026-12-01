@@ -15,6 +15,8 @@ if (!TOKEN || !ADMIN_KEY) {
   console.error('저장소 Secrets에 DISCORD_BOT_TOKEN, ADMIN_KEY 를 넣어주세요.');
   process.exit(1);
 }
+const DRY = process.env.DRY_RUN === 'true'; // 수동 실행 기본값: 보내지 않고 로그로만 미리보기
+if (DRY) console.log('★ 미리보기 모드: 실제로 보내지 않음');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function dreq(method, path, body) {
@@ -40,6 +42,7 @@ async function post(body) {
   try { return JSON.parse(text); } catch (e) { throw new Error('시트 응답 오류: ' + text.slice(0, 200)); }
 }
 async function dm(userId, content) {
+  if (DRY) { console.log('[DM 미리보기 → ' + userId + ']\n' + content); return true; }
   const ch = await dreq('POST', '/users/@me/channels', { recipient_id: userId });
   if (!ch.ok) return false;
   const c = await ch.json();
@@ -48,6 +51,7 @@ async function dm(userId, content) {
   return r.ok;
 }
 async function say(channelId, content) {
+  if (DRY) { console.log('[채널 미리보기]\n' + content); return true; }
   const r = await dreq('POST', '/channels/' + channelId + '/messages', { content: content.slice(0, 1990) });
   await sleep(600);
   return r.ok;
@@ -157,5 +161,5 @@ for (const f of info.feedback || []) {
   if (await dm(member.user.id, msg)) ack.push(f.row);
   else console.log('피드백 DM 실패(DM 차단 등): ' + r.nickname);
 }
-if (ack.length) await post({ action: 'feedbackAck', ids: ack });
+if (ack.length && !DRY) await post({ action: 'feedbackAck', ids: ack });
 console.log('피드백 ' + ack.length + '건 전달');
