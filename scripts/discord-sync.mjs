@@ -100,10 +100,10 @@ function kickReasons(r, clans) {
 function targetOf(r, clans) {
   const tierName = String(r.sanhokTier || '').split(' ')[0];
   const cell = String(r.tier ?? '').trim();
-  if (cell === '손님' || tierName === '손님') return { code: '11손님', role: '손님' };
-  if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '10대기', role: '대기' };
+  if (cell === '손님' || tierName === '손님') return { code: '손님', role: '손님' };
+  if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '대기', role: '대기' };
   if (TIER_CODE[tierName]) return { code: TIER_CODE[tierName], role: tierName };
-  if (cell === '배치' || tierName === '배치') return { code: '9배치', role: '배치' }; // 닉네임 표시: [1서]~[8브] → [9배치] → [10대기] → [11손님]
+  if (cell === '배치' || tierName === '배치') return { code: '9배치', role: '배치' }; // 닉네임 표시: [1서]~[8브] → [9배치] → [대기] → [손님]
   return { code: '', role: '' };
 }
 
@@ -157,7 +157,7 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const display = m.nick || m.user.global_name || m.user.username || '';
       const key = norm(display);
       let no = byNick.has(key) ? byNick.get(key) : '';
-      if (!byNick.has(key) && !m.roles.some(id => STAFF_IDS.has(id))) no = '11손님'; // 시트에 없고 디코에만 있는 사람 = 손님
+      if (!byNick.has(key) && !m.roles.some(id => STAFF_IDS.has(id))) no = '손님'; // 시트에 없고 디코에만 있는 사람 = 손님
       let next;
       if (no && no !== 'DUP') {
         // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) + 에임 기준 충족 시 맨 뒤에 [AIM]
