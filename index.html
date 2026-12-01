@@ -365,6 +365,7 @@
           <div class="flex flex-wrap items-end justify-between gap-2 px-4 sm:px-5 pt-4 pb-3 border-b border-tactical-border">
             <div>
               <span class="text-xs font-bold tracking-wider text-cyan-700">FULL RANKING</span>
+              <button type="button" onclick="openBriefJudge()" class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full border border-cyan-300 text-cyan-700 hover:bg-cyan-50">🎙️ 브리핑 심사</button>
               <div id="rankUpdatedAt" class="hidden"></div>
               <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위 <span class="relative inline-block group align-middle ml-1" tabindex="0">
                 <span class="text-[11px] font-normal text-cyan-700 underline decoration-dotted cursor-help">ⓘ 점수기준</span>
@@ -376,11 +377,12 @@
                   <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 p-2.5">
                     <div class="font-bold text-emerald-400 mb-1">🔺 오르는 점수</div>
                     <table class="w-full"><tbody>
-                      <tr><td class="py-0.5 w-20 text-slate-400">기본</td><td class="font-hud text-slate-900">340 RP</td></tr>
+                      <tr><td class="py-0.5 w-20 text-slate-400">기본</td><td class="font-hud text-slate-900">−260 RP</td></tr>
                       <tr><td class="py-0.5 text-slate-400">교전력</td><td><b class="text-slate-900">평딜 × 6</b> <span class="text-slate-400">(평딜 250 → +1,500)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 150</b> + <b class="text-slate-900">판당 어시 × 75</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 120</b> + <b class="text-slate-900">판당 어시 × 75</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">우승</td><td><b class="text-slate-900">치킨 승률(%) × 18</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">생존</td><td><b class="text-slate-900">TOP10 진입률(%) × 5</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">브리핑</td><td><b class="text-slate-900">심사위원 평균 400~1,000</b> <span class="text-slate-400">(심사 전 600)</span></td></tr>
                     </tbody></table>
                   </div>
                   <div class="rounded-lg bg-red-50 border border-red-200/70 p-2.5 mt-2">
@@ -395,7 +397,7 @@
                   <div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mt-2">
                     <div class="font-bold text-slate-900 mb-1">🏅 티어 기준 <span class="font-normal text-slate-400">(승급·강등 같은 기준, 100점마다 IV → I)</span></div>
                     <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                      <div><b style="color:#f55c28">1 서바이버</b> 상위 2% + 평딜 500↑</div>
+                      <div><b style="color:#f55c28">1 서바이버</b> 상위 1% + 평딜 500↑</div>
                       <div><b style="color:#d62e7b">2 마스터</b> 상위 5% · 3,400↑</div>
                       <div><b style="color:#458ee8">3 다이아</b> 3,000 RP↑</div>
                       <div><b style="color:#8a6fe6">4 크리스탈</b> 2,600 RP↑</div>
@@ -403,6 +405,7 @@
                       <div><b style="color:#f6b20a">6 골드</b> 1,800 RP↑</div>
                       <div><b style="color:#8b96a4">7 실버</b> 1,400 RP↑</div>
                       <div><b style="color:#c9773c">8 브론즈</b> 1,399 RP 이하</div>
+                      <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 등급은 최소 조건이에요. S(1,000)↑ 마스터·서바이버 · A(900) 다이아 · B(800) 크리스탈 · C(700) 플래 · D(600) 골드 · E(500) 실버 · F(400) 브론즈까지만 올라갈 수 있어요. (심사 전에는 제한 없음)</div>
                     </div>
                   </div>
                   <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 100판 미만은 배치(예상 RP만 표시) · 손님·대기 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
@@ -538,13 +541,13 @@
               <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#c9773c">8브</b> 브론즈</div>
             </div>
             <ul class="list-disc pl-5 space-y-1">
-              <li><b class="text-slate-900">[9배] 배치</b> 현재 시즌 100판 미만, 전적 확인 중, 신규/복귀 멤버 (예상 RP만 표시)</li>
-              <li><b class="text-slate-900">[대기]</b> 활동 미달 및 규정 미준수로 인한 강퇴 대기자 (비매너, 디코/클랜 미활동)</li>
-              <li><b class="text-slate-900">[손님]</b> 클랜 미가입자 및 지인 게스트</li>
+              <li><b class="text-slate-900">[9배치]</b> 현재 시즌 100판 미만, 전적 확인 중, 신규/복귀 멤버 (예상 RP만 표시)</li>
+              <li><b class="text-slate-900">[10대기]</b> 활동 미달 및 규정 미준수로 인한 강퇴 대기자 (비매너, 디코/클랜 미활동)</li>
+              <li><b class="text-slate-900">[11손님]</b> 클랜 미가입자 및 지인 게스트</li>
             </ul>
             <div class="rounded-lg bg-slate-50 border border-tactical-border p-3">
               <div class="font-bold text-slate-900 mb-1">🪪 닉네임 읽는 법</div>
-              <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-slate-400">예) 4nok_Gom</span><span class="text-slate-400">➔</span><span class="font-hud text-base text-slate-900 bg-white border border-tactical-border rounded px-2 py-0.5">[ 7실E ] 곰/89</span></div>
+              <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-slate-400">예) 4nok_Gom</span><span class="text-slate-400">➔</span><span class="font-hud text-base text-slate-900 bg-white border border-tactical-border rounded px-2 py-0.5">[7실E] 곰_89</span></div>
               <p class="text-xs text-slate-400 mt-1.5"><b class="text-slate-900">7실</b> = 사녹티어 7단계(실버) · <b class="text-slate-900">E</b> = 브리핑·팀플레이 등급 · <b class="text-slate-900">곰</b> = 닉네임 · <b class="text-slate-900">89</b> = 년생. 티어 표시는 매일 새벽 자동으로 바뀌어요.</p>
             </div>
             <ol class="list-decimal pl-5 space-y-1">
@@ -1045,7 +1048,10 @@
 
       const ingame = String(raw.ingame ?? '').trim(); // 인게임 클랜 가입 상태 (클랜 이름 / 없음 / 다른클랜)
 
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame };
+      const aim = !!raw.aim;
+      const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
+      const briefGrade = String(raw.briefGrade || '').trim();
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -1591,7 +1597,11 @@
     ];
     const RANK_MIN_GAMES = 100;
     // 사녹 RP 배점 (v2 · 실제 경쟁전 티어 분포에 맞춤: 상승폭 축소, 조기 광탈 ×5, 팀킬 감점 삭제)
-    const RP_W = { base: 340, dmg: 6, kill: 150, assist: 75, win: 18, top10: 5, early: 5, suicide: 100 };
+    const RP_W = { base: -260, dmg: 6, kill: 120, assist: 75, win: 18, top10: 5, early: 5, suicide: 100 }; // v3: 브리핑 점수만큼 기본점수·킬 배점 낮춤
+    const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
+    const BRIEF_CAP = { S: '', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' }; // 등급별 최고 티어
+    const BRIEF_TIER_COLOR = { S: 'master', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' };
+    const RANK_ORDER = ['survivor', 'master', 'diamond', 'crystal', 'platinum', 'gold', 'silver', 'bronze'];
     const SURVIVOR_MIN_DAMAGE = 500; // 서바이버: 3,800 RP 이상 + 시즌 평딜 500 이상
     const RANK_DIVS = ['IV', 'III', 'II', 'I'];
 
@@ -1606,7 +1616,8 @@
         + avgKill * RP_W.kill + avgAssist * RP_W.assist
         + winPct * RP_W.win + top10Pct * RP_W.top10
         - (100 - top10Pct) * RP_W.early
-        - (m.suicides || 0) / g * RP_W.suicide;
+        - (m.suicides || 0) / g * RP_W.suicide
+        + (m.briefing !== null && m.briefing !== undefined ? Math.min(1000, Math.max(400, m.briefing)) : BRIEF_DEFAULT); // 브리핑 점수
       if (inactiveDays !== null && inactiveDays > 14) rp -= (inactiveDays - 14) * 25; // 휴면 감점
       return Math.max(1000, Math.round(rp));
     }
@@ -1648,7 +1659,7 @@
     }
 
     // 상위 티어 인원 제한: 서바이버 = 정식 랭크 상위 2% + 평딜 500 이상 / 마스터 = 상위 5% 이내 (둘 다 3,400 RP 이상)
-    const SURVIVOR_TOP_PCT = 0.02, MASTER_TOP_PCT = 0.05;
+    const SURVIVOR_TOP_PCT = 0.01, MASTER_TOP_PCT = 0.05;
     function applyTopTierLimits(members) {
       const ranked = members.filter(m => m.rank).sort((a, b) => b.rp - a.rp);
       const nS = Math.max(1, Math.round(ranked.length * SURVIVOR_TOP_PCT));
@@ -1659,6 +1670,11 @@
         if (i < nS && (Number(m.avgDamage) || 0) >= SURVIVOR_MIN_DAMAGE) m.rank = mk('survivor');
         else if (i < nM) m.rank = mk('master');
         else m.rank = mk('diamond', 'I');
+      });
+      // 브리핑 등급 제한: 등급의 최소 점수를 못 넘으면 그 위 티어로 못 감
+      ranked.forEach(m => {
+        const cap = m.briefGrade ? BRIEF_CAP[m.briefGrade] : '';
+        if (cap && RANK_ORDER.indexOf(m.rank.key) < RANK_ORDER.indexOf(cap)) m.rank = mk(cap, 'I');
       });
     }
 
@@ -1724,7 +1740,8 @@
         { card: 'border:2px solid #cd7f45;background:linear-gradient(180deg,#fadfca 0%,#ffffff 70%);box-shadow:0 6px 18px rgba(205,127,69,.22)', badge: 'background:linear-gradient(90deg,#c26b2c,#e9a46f);color:#ffffff' }
       ];
       const cards = top.map((m, i) => `
-        <div class="rounded-xl ${i < 3 ? '' : 'border border-tactical-border bg-white'} p-3 sm:p-4 text-center" style="${i < 3 ? podium[i].card : ''}">
+        <div class="relative rounded-xl ${i < 3 ? '' : 'border border-tactical-border bg-white'} p-3 sm:p-4 text-center" style="${i < 3 ? podium[i].card : ''}">
+          ${honorIconsHtml(m, 30) ? '<div class="absolute top-2 right-2 flex flex-col items-center gap-1">' + honorIconsHtml(m, 30) + '</div>' : ''}
           ${i < 3 ? '<div class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-extrabold shadow-sm" style="' + podium[i].badge + '"><span class="text-base leading-none">' + medal[i] + '</span>' + (i + 1) + '위</div>' : '<div class="inline-block px-3 py-1 text-sm font-bold text-slate-400">' + (i + 1) + '위</div>'}
           <div class="flex justify-center my-1.5">${rankMarkSvg(m.rank.key, 72)}</div>
           <div class="font-semibold text-slate-900 text-sm truncate">${m.id}</div>
@@ -1786,7 +1803,7 @@
       const arrow = (k) => rankSort.key === k ? (rankSort.dir === 'desc' ? ' ▼' : ' ▲') : ' ↕';
       const hcell = (k, label, cls) => '<button type="button" onclick="setRankSort(\'' + k + '\')" class="' + cls + ' hover:text-cyan-700 ' + (rankSort.key === k ? 'text-cyan-700 font-bold' : '') + '">' + label + '<span class="text-[9px] opacity-70">' + arrow(k) + '</span></button>';
       const header = '<div class="hidden md:flex items-center gap-3 px-4 sm:px-5 py-2 border-b border-tactical-border bg-slate-50 text-[11px] text-slate-400 select-none">'
-        + hcell('no', '순위', 'w-7 text-center') + '<div style="width:42px"></div><div class="flex-1">아이디</div>'
+        + hcell('no', '순위', 'w-7 text-center') + '<div style="width:42px"></div><div class="flex-1">아이디</div><div class="w-16 shrink-0"></div>'
         + hcell('rp', 'RP', 'w-28 text-left pl-2')
         + '<div class="grid grid-cols-6 gap-4 text-right w-[420px] shrink-0">' + hcell('dmg', '평딜', 'text-right') + hcell('kill', '평균킬', 'text-right') + hcell('assist', '어시', 'text-right') + hcell('win', '치킨', 'text-right') + hcell('top10', 'TOP10', 'text-right') + hcell('games', '판수', 'text-right') + '</div>'
         + '</div>';
@@ -1801,6 +1818,7 @@
           +   '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
           +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
           + '</div>'
+          + '<div class="w-16 shrink-0 flex items-center justify-end gap-1">' + honorIconsHtml(m, 26) + '</div>'
           + '<div class="text-right md:text-left w-24 md:w-28 shrink-0 md:pl-2">'
           +   '<div class="font-hud font-bold text-lg text-slate-900 leading-none">' + m.rp.toLocaleString() + '<span class="text-[11px] text-slate-400"> RP</span></div>'
           +   '<div class="md:hidden text-[11px] text-slate-400 mt-1">평딜 ' + m.avgDamage + ' · 킬 ' + (m.kills / g).toFixed(1) + '</div>'
@@ -2022,6 +2040,173 @@
     }
 
     // 군 시스템 탭: 사녹 티어 기준표
+
+    // ===== 명예 장식: AIM 메달 · 브리핑 등급 훈장 =====
+    function aimMedalSvg(size) {
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" class="shrink-0 drop-shadow-sm"><title>AIM 메달 · 훈련장 55킬↑ + 아케이드 40킬↑</title>'
+        + '<path d="M9 1h6l3 10h-6z" fill="#e23b3b"/><path d="M23 1h-6l-3 10h6z" fill="#2c6fd6"/>'
+        + '<circle cx="16" cy="20.5" r="10" fill="#f6c443" stroke="#a86f00" stroke-width="1.6"/><circle cx="16" cy="20.5" r="7.4" fill="#ffe38a"/>'
+        + '<circle cx="16" cy="20.5" r="4.6" fill="none" stroke="#7a4b00" stroke-width="1.5"/>'
+        + '<path d="M16 13.6v3.6M16 23.8v3.6M9.1 20.5h3.6M19.3 20.5h3.6" stroke="#7a4b00" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="20.5" r="1.2" fill="#d63a2f"/></svg>';
+    }
+    function briefMedalSvg(grade, size) {
+      const t = RANK_TIERS.find(x => x.key === BRIEF_TIER_COLOR[grade]) || { color: '#888', color2: '#ddd' };
+      let pts = '';
+      for (let i = 0; i < 16; i++) { const r = i % 2 ? 10.5 : 15, a = Math.PI * 2 * i / 16 - Math.PI / 2; pts += (16 + r * Math.cos(a)).toFixed(1) + ',' + (16 + r * Math.sin(a)).toFixed(1) + ' '; }
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" class="shrink-0 drop-shadow-sm"><title>브리핑 ' + grade + '등급 훈장</title>'
+        + '<polygon points="' + pts + '" fill="' + t.color + '" stroke="#ffffff" stroke-width="0.8"/>'
+        + '<circle cx="16" cy="16" r="8.6" fill="' + t.color2 + '" stroke="' + t.color + '" stroke-width="1.4"/>'
+        + '<text x="16" y="20.4" text-anchor="middle" font-size="12" font-weight="900" font-family="Arial, sans-serif" fill="' + t.color + '">' + grade + '</text></svg>';
+    }
+    function honorIconsHtml(m, size) {
+      let h = '';
+      if (m.briefGrade && BRIEF_TIER_COLOR[m.briefGrade]) h += briefMedalSvg(m.briefGrade, size);
+      if (m.aim) h += aimMedalSvg(size);
+      return h;
+    }
+
+    // ===== 브리핑 심사 (심사위원 코드로 로그인 · 관리자는 심사위원 관리) =====
+    const BRIEF_TIER_NAMES = ['서바이버', '마스터', '다이아몬드', '크리스탈', '플래티넘', '골드', '실버', '브론즈'];
+    let briefJudge = { code: '', judge: null, members: [] };
+    function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+    async function briefPost(payload) {
+      const res = await fetch(BACKEND_WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      return res.json();
+    }
+    function briefModal() {
+      let el = document.getElementById('briefModal');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'briefModal';
+        el.className = 'fixed inset-0 z-[90] bg-black/40 flex items-start sm:items-center justify-center p-2 sm:p-6 overflow-y-auto';
+        el.addEventListener('click', e => { if (e.target === el) closeBriefJudge(); });
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+    function closeBriefJudge() { const el = document.getElementById('briefModal'); if (el) el.remove(); }
+    function briefShell(inner) {
+      return '<div class="bg-white rounded-xl shadow-xl w-full max-w-3xl p-4 sm:p-6 text-slate-900">'
+        + '<div class="flex items-center justify-between mb-3"><h3 class="text-lg font-bold">🎙️ 브리핑 심사</h3>'
+        + '<button type="button" onclick="closeBriefJudge()" class="text-slate-400 hover:text-slate-900 text-xl leading-none">✕</button></div>' + inner + '</div>';
+    }
+    function openBriefJudge() {
+      let saved = '';
+      try { saved = sessionStorage.getItem('4nok_judge_code') || ''; } catch (e) {}
+      if (saved) { briefJudgeLogin(saved); return; }
+      briefModal().innerHTML = briefShell(
+        '<p class="text-sm text-slate-500 mb-3">운영진에게 받은 <b>심사위원 코드</b>를 입력하세요. 코드마다 채점할 수 있는 티어 범위가 정해져 있어요.</p>'
+        + '<div class="flex gap-2"><input id="briefCodeInput" type="password" autocomplete="off" class="flex-1 border border-tactical-border rounded px-3 py-2 text-sm" placeholder="심사위원 코드" onkeydown="if(event.key===\'Enter\')briefJudgeLogin(this.value)">'
+        + '<button type="button" onclick="briefJudgeLogin(document.getElementById(\'briefCodeInput\').value)" class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold">확인</button></div>'
+        + '<div id="briefMsg" class="text-sm text-red-600 mt-2"></div>'
+        + (isAdmin() ? '<div class="mt-5 pt-4 border-t border-tactical-border"><button type="button" onclick="openJudgeAdmin()" class="text-sm font-bold text-cyan-700">⚙️ 심사위원 관리 (관리자)</button></div>' : ''));
+      setTimeout(() => { const i = document.getElementById('briefCodeInput'); if (i) i.focus(); }, 50);
+    }
+    async function briefJudgeLogin(code) {
+      code = String(code || '').trim();
+      if (!code) return;
+      briefModal().innerHTML = briefShell('<div class="text-sm text-slate-500">확인 중...</div>');
+      try {
+        const j = await briefPost({ action: 'judgeLogin', code });
+        if (j.status !== 'success') {
+          try { sessionStorage.removeItem('4nok_judge_code'); } catch (e) {}
+          openBriefJudge();
+          const m = document.getElementById('briefMsg'); if (m) m.textContent = j.message || '코드가 올바르지 않습니다.';
+          return;
+        }
+        try { sessionStorage.setItem('4nok_judge_code', code); } catch (e) {}
+        briefJudge = { code, judge: j.judge, members: j.members || [] };
+        renderBriefJudge();
+      } catch (e) {
+        briefModal().innerHTML = briefShell('<div class="text-sm text-red-600">서버 연결에 실패했어요. 잠시 후 다시 시도해 주세요.</div>');
+      }
+    }
+    function renderBriefJudge(msg) {
+      const j = briefJudge.judge;
+      const rows = briefJudge.members.map(m => '<tr class="border-b border-tactical-border">'
+        + '<td class="py-1.5 px-2"><div class="font-semibold text-sm">' + escHtml(m.id) + '</div><div class="text-[11px] text-slate-400">' + escHtml(m.nickname || '-') + '</div></td>'
+        + '<td class="py-1.5 pr-2 text-xs">' + escHtml(m.tier && m.tier !== '배치' ? m.tier : '예상 ' + m.effTier) + '</td>'
+        + '<td class="py-1.5 pr-2 text-xs font-hud text-right">' + Number(m.rp || 0).toLocaleString() + '</td>'
+        + '<td class="py-1.5 pr-2 text-xs text-right">' + (m.avg !== null && m.avg !== undefined ? m.avg + ' <b>' + escHtml(m.grade) + '</b>' : '<span class="text-slate-400">-</span>') + '</td>'
+        + '<td class="py-1.5 pr-2 text-right"><input type="number" min="400" max="1000" step="10" data-id="' + escHtml(m.id) + '" data-orig="' + escHtml(m.mine) + '" value="' + escHtml(m.mine) + '" class="brief-score w-24 border border-tactical-border rounded px-2 py-1 text-sm text-right" placeholder="400~1000"></td>'
+        + '</tr>').join('');
+      briefModal().innerHTML = briefShell(
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div class="text-sm"><b>' + escHtml(j.name) + '</b> 심사위원 · 채점 범위 <b>' + escHtml(j.top) + ' ~ ' + escHtml(j.bottom) + '</b></div>'
+        + '<button type="button" onclick="try{sessionStorage.removeItem(\'4nok_judge_code\')}catch(e){};closeBriefJudge()" class="text-xs text-slate-400 underline">로그아웃</button></div>'
+        + '<div class="text-[11px] text-slate-500 mb-2">점수는 400~1,000 (S 1000 · A 900 · B 800 · C 700 · D 600 · E 500 · F 400). 심사위원 점수의 평균이 브리핑 점수가 되고, RP·티어에는 다음 업데이트(매일 새벽)에 반영돼요. 칸을 비우고 저장하면 내 점수가 지워져요.</div>'
+        + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
+        + '<div class="max-h-[60vh] overflow-y-auto border border-tactical-border rounded"><table class="w-full text-left"><thead class="bg-slate-50 text-[11px] text-slate-400 sticky top-0"><tr><th class="py-1.5 px-2">아이디</th><th class="py-1.5 pr-2">티어</th><th class="py-1.5 pr-2 text-right">RP</th><th class="py-1.5 pr-2 text-right">평균</th><th class="py-1.5 pr-2 text-right">내 점수</th></tr></thead><tbody>'
+        + (rows || '<tr><td colspan="5" class="p-4 text-sm text-slate-400">채점할 수 있는 클랜원이 없어요.</td></tr>') + '</tbody></table></div>'
+        + '<div class="flex justify-end gap-2 mt-3"><button type="button" onclick="saveBriefScores()" id="briefSaveBtn" class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold">💾 저장</button></div>'
+        + (isAdmin() ? '<div class="mt-4 pt-3 border-t border-tactical-border"><button type="button" onclick="openJudgeAdmin()" class="text-sm font-bold text-cyan-700">⚙️ 심사위원 관리 (관리자)</button></div>' : ''));
+    }
+    async function saveBriefScores() {
+      const scores = {};
+      let bad = '';
+      document.querySelectorAll('#briefModal .brief-score').forEach(inp => {
+        const v = inp.value.trim();
+        if (v === String(inp.dataset.orig || '')) return;
+        if (v !== '' && (isNaN(Number(v)) || Number(v) < 400 || Number(v) > 1000)) { bad = inp.dataset.id; return; }
+        scores[inp.dataset.id] = v;
+      });
+      if (bad) { alert(bad + ' 점수는 400~1000 사이로 넣어 주세요.'); return; }
+      if (!Object.keys(scores).length) { renderBriefJudge('바뀐 점수가 없어요.'); return; }
+      const btn = document.getElementById('briefSaveBtn'); if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+      try {
+        const j = await briefPost({ action: 'judgeScore', code: briefJudge.code, scores });
+        if (j.status !== 'success') { renderBriefJudge(j.message || '저장에 실패했어요.'); return; }
+        briefJudge.members = j.members || briefJudge.members;
+        renderBriefJudge(j.saved + '명 저장했어요.' + (j.rejected && j.rejected.length ? ' (범위 밖이라 저장 안 됨: ' + j.rejected.join(', ') + ')' : ''));
+      } catch (e) {
+        renderBriefJudge('서버 연결에 실패했어요.');
+      }
+    }
+    // 관리자: 심사위원 이름·코드·채점 범위 관리 (이름은 브리핑보드 J열부터의 머리글과 같아야 해요)
+    let judgeAdminList = [];
+    async function openJudgeAdmin() {
+      if (!isAdmin()) return;
+      briefModal().innerHTML = briefShell('<div class="text-sm text-slate-500">심사위원 목록을 불러오는 중...</div>');
+      try {
+        const j = await briefPost({ action: 'judgesGet', adminKey: getAdminKey() });
+        if (j.status !== 'success') { briefModal().innerHTML = briefShell('<div class="text-sm text-red-600">' + escHtml(j.message || '불러오기 실패') + '</div>'); return; }
+        judgeAdminList = j.judges || [];
+        renderJudgeAdmin();
+      } catch (e) {
+        briefModal().innerHTML = briefShell('<div class="text-sm text-red-600">서버 연결에 실패했어요.</div>');
+      }
+    }
+    function renderJudgeAdmin(msg) {
+      const opt = (sel) => BRIEF_TIER_NAMES.map(t => '<option' + (t === sel ? ' selected' : '') + '>' + t + '</option>').join('');
+      const rows = judgeAdminList.map((j, i) => '<tr class="border-b border-tactical-border">'
+        + '<td class="py-1.5 pr-2"><input data-k="name" data-i="' + i + '" value="' + escHtml(j.name) + '" class="ja w-24 border border-tactical-border rounded px-2 py-1 text-sm" placeholder="이름"></td>'
+        + '<td class="py-1.5 pr-2"><input data-k="code" data-i="' + i + '" value="' + escHtml(j.code) + '" class="ja w-28 border border-tactical-border rounded px-2 py-1 text-sm" placeholder="코드"></td>'
+        + '<td class="py-1.5 pr-2"><select data-k="top" data-i="' + i + '" class="ja border border-tactical-border rounded px-1 py-1 text-sm">' + opt(j.top || '서바이버') + '</select></td>'
+        + '<td class="py-1.5 pr-2"><select data-k="bottom" data-i="' + i + '" class="ja border border-tactical-border rounded px-1 py-1 text-sm">' + opt(j.bottom || '브론즈') + '</select></td>'
+        + '<td class="py-1.5 text-right"><button type="button" onclick="judgeAdminSync();judgeAdminList.splice(' + i + ',1);renderJudgeAdmin()" class="text-xs text-red-500">삭제</button></td></tr>').join('');
+      briefModal().innerHTML = briefShell(
+        '<div class="text-sm font-bold mb-1">⚙️ 심사위원 관리</div>'
+        + '<div class="text-[11px] text-slate-500 mb-2">이름은 브리핑보드 시트의 심사위원 열 머리글과 같아야 해요(없으면 새 열이 생겨요). 범위는 최고 티어 ~ 최저 티어예요. 예) 고기: 플래티넘 ~ 브론즈 · 설: 마스터 ~ 플래티넘</div>'
+        + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
+        + '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[11px] text-slate-400"><tr><th class="py-1 pr-2">이름</th><th class="py-1 pr-2">코드</th><th class="py-1 pr-2">최고 티어</th><th class="py-1 pr-2">최저 티어</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        + '<div class="flex flex-wrap justify-between gap-2 mt-3"><button type="button" onclick="judgeAdminSync();judgeAdminList.push({name:\'\',code:\'\',top:\'서바이버\',bottom:\'브론즈\'});renderJudgeAdmin()" class="px-3 py-2 rounded border border-tactical-border text-sm">＋ 심사위원 추가</button>'
+        + '<div class="flex gap-2"><button type="button" onclick="openBriefJudge()" class="px-3 py-2 rounded border border-tactical-border text-sm">← 심사 화면</button>'
+        + '<button type="button" onclick="saveJudgeAdmin()" class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold">💾 저장</button></div></div>');
+    }
+    function judgeAdminSync() {
+      document.querySelectorAll('#briefModal .ja').forEach(el => { const i = Number(el.dataset.i); if (judgeAdminList[i]) judgeAdminList[i][el.dataset.k] = el.value.trim(); });
+    }
+    async function saveJudgeAdmin() {
+      judgeAdminSync();
+      try {
+        const j = await briefPost({ action: 'judgesSave', adminKey: getAdminKey(), judges: judgeAdminList });
+        if (j.status !== 'success') { renderJudgeAdmin(j.message || '저장 실패'); return; }
+        judgeAdminList = j.judges || [];
+        renderJudgeAdmin('저장했어요. 심사위원 ' + judgeAdminList.length + '명');
+      } catch (e) {
+        renderJudgeAdmin('서버 연결에 실패했어요.');
+      }
+    }
+
     function renderRankGuide() {
       const box = document.getElementById('rankGuideTable');
       if (!box || box.dataset.done) return;
