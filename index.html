@@ -1339,7 +1339,7 @@
     async function toggleAdmin() {
       if (isAdmin() || isJudge()) {
         if (!confirm((isAdmin() ? '관리자' : '심사위원') + ' 모드를 끝낼까요?')) return;
-        try { localStorage.removeItem('4nok_admin_key'); localStorage.removeItem('4nok_judge_code'); localStorage.removeItem('4nok_judge_nick'); } catch (e) {}
+        try { localStorage.removeItem('4nok_admin_key'); localStorage.removeItem('4nok_judge_code'); localStorage.removeItem('4nok_judge_nick'); localStorage.removeItem('4nok_judge_range'); } catch (e) {}
         judgeMine = null;
         renderDashboard();
         return;
@@ -1357,6 +1357,7 @@
         const jj = await briefPost({ action: 'judgeLogin', code: key });
         if (jj.status === 'success') {
           try { localStorage.setItem('4nok_judge_code', key); localStorage.setItem('4nok_judge_nick', jj.judge.nick); } catch (e) {}
+          setJudgeRange(jj.judge);
           judgeMine = jj.mine || {};
           showToast('🎙️ 심사위원 모드가 켜졌습니다. (' + jj.judge.nick + ') 클랜원 대시보드에서 브리핑 심사를 할 수 있어요.');
           renderDashboard();
@@ -2075,6 +2076,18 @@
     function getJudgeCode() { try { return localStorage.getItem('4nok_judge_code') || ''; } catch (e) { return ''; } }
     function isJudge() { return !!getJudgeCode(); }
     // 심사 요청 인증: 관리자는 관리자 비밀번호(4nok_Gom · 곰/89로 평가), 심사위원은 코드
+    const JUDGE_TIERS = ['서바이버', '마스터', '다이아몬드', '크리스탈', '플래티넊', '골드', '실버', '브론즈'];
+    function getJudgeRange() { try { return JSON.parse(localStorage.getItem('4nok_judge_range') || 'null'); } catch (e) { return null; } }
+    function setJudgeRange(j) { try { localStorage.setItem('4nok_judge_range', JSON.stringify({ top: j.top || '서바이버', bottom: j.bottom || '브론즈' })); } catch (e) {} }
+    // 이 클랜원을 내가 심사할 수 있나 (관리자는 전체, 심사위원은 지정된 티어 범위만)
+    function canBrief(m) {
+      if (isAdmin()) return true;
+      if (!isJudge()) return false;
+      const rg = getJudgeRange() || { top: '서바이버', bottom: '브론즈' };
+      const name = m.rank ? m.rank.name : (m.rp ? rankFromRP(m.rp).name : '브론즈');
+      const t = JUDGE_TIERS.indexOf(name), a = JUDGE_TIERS.indexOf(rg.top), b = JUDGE_TIERS.indexOf(rg.bottom);
+      return t >= Math.min(a, b) && t <= Math.max(a, b);
+    }
     function judgeAuth(p) { return isAdmin() ? Object.assign(p, { adminKey: getAdminKey() }) : Object.assign(p, { code: getJudgeCode() }); }
     function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
     async function briefPost(payload) {
@@ -2099,7 +2112,7 @@
         h += '<span class="ml-1.5 inline-block align-middle text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200" title="' + (need === 'none' ? '브리핑 심사 기록이 없어요' : '브리핑 등급이 지금 티어보다 낮아요. 재심사가 필요해요') + '">심사요망!</span>';
       }
       const t = String(m.tier || '');
-      if ((isJudge() || isAdmin()) && t !== '손님' && !t.startsWith('탈퇴')) { // 관리자도 심사위원처럼 평가
+      if (canBrief(m) && t !== '손님' && !t.startsWith('탈퇴')) { // 관리자는 전체, 심사위원은 범위 안만
         h += '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded border border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">🎙️ 브리핑</button>';
       }
       return h;
@@ -2206,6 +2219,7 @@
           const jj = await briefPost(judgeAuth({ action: 'judgeLogin' }));
           if (jj.status !== 'success') { try { localStorage.removeItem('4nok_judge_code'); } catch (e) {} closeBriefModal(); showToast('❌ 심사위원 코드가 바뀌었어요. 다시 로그인해 주세요.'); renderDashboard(); return; }
           judgeMine = jj.mine || {};
+          if (jj.judge && !isAdmin()) setJudgeRange(jj.judge);
         } catch (e) { briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-red-600">서버 연결에 실패했어요.</div>'); return; }
       }
       renderBriefModal();
@@ -2271,18 +2285,21 @@
       }
     }
     function renderJudgeAdmin(msg) {
+      const sel = (k, i, v) => '<select data-k="' + k + '" data-i="' + i + '" class="ja border border-tactical-border rounded px-1 py-1 text-sm">' + JUDGE_TIERS.map(t => '<option' + (t === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
       const inp = (k, i, v, ph, w) => '<input data-k="' + k + '" data-i="' + i + '" value="' + escHtml(v) + '" class="ja ' + w + ' border border-tactical-border rounded px-2 py-1 text-sm" placeholder="' + ph + '">';
       const rows = judgeAdminList.map((j, i) => '<tr class="border-b border-tactical-border">'
         + '<td class="py-1.5 pr-2">' + inp('id', i, j.id, '배그 아이디', 'w-36') + '</td>'
         + '<td class="py-1.5 pr-2">' + inp('nick', i, j.nick, '닉네임', 'w-20') + '</td>'
         + '<td class="py-1.5 pr-2">' + inp('code', i, j.code, '코드', 'w-28') + '</td>'
+        + '<td class="py-1.5 pr-1">' + sel('top', i, j.top || '서바이버') + '</td>'
+        + '<td class="py-1.5 pr-2">' + sel('bottom', i, j.bottom || '브론즈') + '</td>'
         + '<td class="py-1.5 text-right"><button type="button" onclick="judgeAdminSync();judgeAdminList.splice(' + i + ',1);renderJudgeAdmin()" class="text-xs text-red-500">삭제</button></td></tr>').join('');
       briefModal().innerHTML = briefShell('👥 심사위원 관리',
-        '<div class="text-[11px] text-slate-500 mb-2">심사위원이 관리자 로그인 창에 <b>코드</b>를 넣으면 심사위원 모드가 돼요. 닉네임은 브리핑보드 시트의 심사위원 열 이름으로 쓰여요(없으면 새 열이 생겨요). 이 목록은 시트에 저장되지 않고 관리자만 볼 수 있어요.</div>'
+        '<div class="text-[11px] text-slate-500 mb-2">심사위원이 관리자 로그인 창에 <b>코드</b>를 넣으면 심사위원 모드가 돼요. 닉네임은 브리핑보드 시트의 심사위원 열 이름으로 쓰여요('/' 앞부분, 없으면 새 열이 생겨요). 심사 범위는 그 심사위원이 평가할 수 있는 티어예요 (예: 고기 플래티넊~브론즈, 설 마스터~플래티넊). 배치는 RP로 예상한 티어로 따져요. 이 목록은 시트에 저장되지 않고 관리자만 볼 수 있어요.</div>'
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
-        + '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[11px] text-slate-400"><tr><th class="py-1 pr-2">아이디</th><th class="py-1 pr-2">닉네임</th><th class="py-1 pr-2">코드</th><th></th></tr></thead><tbody>'
-        + (rows || '<tr><td colspan="4" class="py-3 text-sm text-slate-400">아직 심사위원이 없어요.</td></tr>') + '</tbody></table></div>'
-        + '<div class="flex flex-wrap justify-between gap-2 mt-3"><button type="button" onclick="judgeAdminSync();judgeAdminList.push({id:\'\',nick:\'\',code:\'\'});renderJudgeAdmin()" class="px-3 py-2 rounded border border-tactical-border text-sm">＋ 심사위원 추가</button>'
+        + '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[11px] text-slate-400"><tr><th class="py-1 pr-2">아이디</th><th class="py-1 pr-2">닉네임</th><th class="py-1 pr-2">코드</th><th class="py-1 pr-1">심사 범위 (최고)</th><th class="py-1 pr-2">~ (최저)</th><th></th></tr></thead><tbody>'
+        + (rows || '<tr><td colspan="6" class="py-3 text-sm text-slate-400">아직 심사위원이 없어요.</td></tr>') + '</tbody></table></div>'
+        + '<div class="flex flex-wrap justify-between gap-2 mt-3"><button type="button" onclick="judgeAdminSync();judgeAdminList.push({id:\'\',nick:\'\',code:\'\',top:\'서바이버\',bottom:\'브론즈\'});renderJudgeAdmin()" class="px-3 py-2 rounded border border-tactical-border text-sm">＋ 심사위원 추가</button>'
         + '<button type="button" onclick="saveJudgeAdmin()" class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold">💾 저장</button></div>');
     }
     function judgeAdminSync() {
