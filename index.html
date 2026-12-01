@@ -2074,6 +2074,8 @@
     let judgeMine = null; // 이 심사위원이 준 점수 {아이디(소문자): 점수}
     function getJudgeCode() { try { return localStorage.getItem('4nok_judge_code') || ''; } catch (e) { return ''; } }
     function isJudge() { return !!getJudgeCode(); }
+    // 심사 요청 인증: 관리자는 관리자 비밀번호(4nok_Gom · 곰/89로 평가), 심사위원은 코드
+    function judgeAuth(p) { return isAdmin() ? Object.assign(p, { adminKey: getAdminKey() }) : Object.assign(p, { code: getJudgeCode() }); }
     function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
     async function briefPost(payload) {
       const res = await fetch(BACKEND_WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
@@ -2093,11 +2095,11 @@
     function briefCellHtml(m) {
       const need = needsBriefReview(m);
       let h = '';
-      if (need === 'none' || (need === 'low' && (isJudge() || isAdmin()))) {
+      if (need && (isJudge() || isAdmin())) { // 심사요망은 관리자·심사위원만 보임
         h += '<span class="ml-1.5 inline-block align-middle text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200" title="' + (need === 'none' ? '브리핑 심사 기록이 없어요' : '브리핑 등급이 지금 티어보다 낮아요. 재심사가 필요해요') + '">심사요망!</span>';
       }
       const t = String(m.tier || '');
-      if (isJudge() && t !== '손님' && !t.startsWith('탈퇴')) {
+      if ((isJudge() || isAdmin()) && t !== '손님' && !t.startsWith('탈퇴')) { // 관리자도 심사위원처럼 평가
         h += '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded border border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">🎙️ 브리핑</button>';
       }
       return h;
@@ -2195,13 +2197,13 @@
     let briefTarget = null;
     async function openBriefModal(id) {
       const m = (state.members || []).find(x => x.id === id);
-      if (!m || !isJudge()) return;
+      if (!m || !(isJudge() || isAdmin())) return;
       briefTarget = m;
       briefPick = {};
       if (!judgeMine) {
         briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-slate-500">불러오는 중...</div>');
         try {
-          const jj = await briefPost({ action: 'judgeLogin', code: getJudgeCode() });
+          const jj = await briefPost(judgeAuth({ action: 'judgeLogin' }));
           if (jj.status !== 'success') { try { localStorage.removeItem('4nok_judge_code'); } catch (e) {} closeBriefModal(); showToast('❌ 심사위원 코드가 바뀌었어요. 다시 로그인해 주세요.'); renderDashboard(); return; }
           judgeMine = jj.mine || {};
         } catch (e) { briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-red-600">서버 연결에 실패했어요.</div>'); return; }
@@ -2242,7 +2244,7 @@
       const score = Math.round(items.reduce((t, it) => t + BRIEF_POINTS[briefPick[it.key]], 0) / items.length * 10) / 10;
       const btn = document.getElementById('briefSubmitBtn'); if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
       try {
-        const j = await briefPost({ action: 'judgeScore', code: getJudgeCode(), id: m.id, score: score });
+        const j = await briefPost(judgeAuth({ action: 'judgeScore', id: m.id, score: score }));
         if (j.status !== 'success') { renderBriefModal(j.message || '저장에 실패했어요.'); return; }
         if (judgeMine) judgeMine[String(m.id).toLowerCase()] = score;
         if (j.avg !== undefined && j.avg !== null) { m.briefing = j.avg; m.briefGrade = j.grade || ''; }
