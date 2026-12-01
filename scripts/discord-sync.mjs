@@ -122,3 +122,28 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     if (deniedNames.length) console.log('변경 불가(봇 권한·역할 순서·서버 주인): ' + deniedNames.join(', '));
   }
 }
+
+// ─────────────────────────────────────────────
+// 역할 점검 (읽기 전용 - 아무것도 바꾸지 않음): 역할 목록·인원·채널 권한·봇 권한·부스트 단계를 로그로 남김
+// ─────────────────────────────────────────────
+try {
+  const g = await dget('/guilds/' + guild.id);
+  const me = await dget('/users/@me');
+  const meMember = await dget('/guilds/' + guild.id + '/members/' + me.id);
+  const roles = g.roles.slice().sort((a, b) => b.position - a.position);
+  const cnt = {};
+  for (const m of allMembers) for (const id of m.roles) cnt[id] = (cnt[id] || 0) + 1;
+  const chans = await dget('/guilds/' + guild.id + '/channels');
+  const usedIn = {};
+  for (const c of chans) for (const o of (c.permission_overwrites || [])) if (o.type === 0) (usedIn[o.id] = usedIn[o.id] || []).push(c.name);
+  const botTop = Math.max(0, ...meMember.roles.map(id => (g.roles.find(x => x.id === id) || {}).position || 0));
+  let perms = 0n;
+  for (const id of [...meMember.roles, g.id]) { const x = g.roles.find(y => y.id === id); if (x) perms |= BigInt(x.permissions); }
+  console.log('[역할 점검] 서버 부스트 단계: ' + g.premium_tier + ' (역할 아이콘 이미지는 2단계부터 가능)');
+  console.log('[역할 점검] 봇 권한: 관리자=' + ((perms & 8n) ? 'O' : 'X') + ' / 역할관리=' + ((perms & 0x10000000n) ? 'O' : 'X') + ' / 별명관리=' + ((perms & 0x8000000n) ? 'O' : 'X') + ' / 봇 역할 위치=' + botTop);
+  for (const x of roles) {
+    console.log('[역할 점검] ' + x.position + ' | ' + x.name + ' | 인원 ' + (cnt[x.id] || 0) + ' | 색 #' + x.color.toString(16).padStart(6, '0') + ' | 아이콘 ' + (x.icon ? '이미지' : (x.unicode_emoji || '없음')) + (x.managed ? ' | 봇역할' : '') + (usedIn[x.id] ? ' | 채널권한: ' + usedIn[x.id].join(', ') : ''));
+  }
+} catch (e) {
+  console.log('[역할 점검] 실패: ' + e.message);
+}
