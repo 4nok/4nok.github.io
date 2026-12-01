@@ -124,7 +124,9 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     for (const r of rows) {
       const key = norm(r.nickname);
       if (!key) continue;
-      const no = targetOf(r, sheet.clans).code; // 1서~8브 / 배치 / 대기 ('' = 손님 등은 그대로 둠)
+      const t0 = targetOf(r, sheet.clans).code;
+      const grade = String(r.briefGrade || '').trim();
+      const no = /^[1-8][^0-9]$/.test(t0) && /^[SABCDEF]$/.test(grade) ? t0 + grade : t0; // 브리핑 등급이 있으면 [7실E]·[2마S]처럼 티어 뒤에 붙임
       byNick.set(key, byNick.has(key) ? 'DUP' : no);
       aimByNick.set(key, !!r.aim); // 같은 닉네임이 2명 이상이면 건너뜀
     }
