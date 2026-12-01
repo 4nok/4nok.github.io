@@ -100,10 +100,10 @@ function kickReasons(r, clans) {
 function targetOf(r, clans) {
   const tierName = String(r.sanhokTier || '').split(' ')[0];
   const cell = String(r.tier ?? '').trim();
-  if (cell === '손님' || tierName === '손님') return { code: '', role: '손님' };
-  if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '대기', role: '대기' };
+  if (cell === '손님' || tierName === '손님') return { code: '11손님', role: '손님' };
+  if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '10대기', role: '대기' };
   if (TIER_CODE[tierName]) return { code: TIER_CODE[tierName], role: tierName };
-  if (cell === '배치' || tierName === '배치') return { code: '9배', role: '배치' }; // 디코 오프라인 목록이 이름순이라 1서~8브 다음에 오도록 9배
+  if (cell === '배치' || tierName === '배치') return { code: '9배치', role: '배치' }; // 닉네임 표시: [1서]~[8브] → [9배치] → [10대기] → [11손님]
   return { code: '', role: '' };
 }
 
@@ -148,16 +148,18 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     const topRole = (ids) => ids.map(id => gInfo.roles.find(x => x.id === id)).filter(Boolean).sort((a, b) => b.position - a.position)[0];
     const botTopRole = topRole(meM.roles);
     console.log('봇 최고 역할: ' + (botTopRole ? botTopRole.name + ' (위치 ' + botTopRole.position + ')' : '없음'));
+    const STAFF_IDS = new Set(gInfo.roles.filter(x => x.name === '관리자' || x.name === '디코관리자').map(x => x.id));
     let changed = 0, same = 0, denied = 0;
     const deniedNames = [];
     for (const m of allMembers) {
       const display = m.nick || m.user.global_name || m.user.username || '';
       const key = norm(display);
-      const no = byNick.has(key) ? byNick.get(key) : '';
+      let no = byNick.has(key) ? byNick.get(key) : '';
+      if (!byNick.has(key) && !m.roles.some(id => STAFF_IDS.has(id))) no = '11손님'; // 시트에 없고 디코에만 있는 사람 = 손님
       let next;
       if (no && no !== 'DUP') {
         // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) + 에임 기준 충족 시 맨 뒤에 [AIM]
-        const head = '[ ' + no + ' ] ';
+        const head = '[' + no + '] '; // 대괄호 안 공백 없음
         const tail = aimByNick.get(key) ? ' [AIM]' : '';
         let base = display.replace(PREFIX, '').replace(TREES, '').replace(/\[\s*AIM\s*\]/gi, '').replace(/\s{2,}/g, ' ').trim();
         if ((head + base + tail).length > 32) base = base.slice(0, 32 - head.length - tail.length).trim();
