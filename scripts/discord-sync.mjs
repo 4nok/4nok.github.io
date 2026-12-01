@@ -103,7 +103,7 @@ function targetOf(r, clans) {
   if (cell === '손님' || tierName === '손님') return { code: '', role: '손님' };
   if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '대기', role: '대기' };
   if (TIER_CODE[tierName]) return { code: TIER_CODE[tierName], role: tierName };
-  if (cell === '배치' || tierName === '배치') return { code: '배치', role: '배치' };
+  if (cell === '배치' || tierName === '배치') return { code: '9배', role: '배치' }; // 디코 오프라인 목록이 이름순이라 1서~8브 다음에 오도록 9배
   return { code: '', role: '' };
 }
 
@@ -118,12 +118,15 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
   if (!rows.some(r => r.sanhokTier)) {
     console.log('시트에 사녹티어가 아직 없어 닉네임 변경을 건너뜁니다.');
   } else {
+    const TREES = /[\u{1F333}\u{1F384}\u{1F332}\u{1F334}\u{1F331}\u{1FAB4}\u{1F38B}\u{1F33F}]\uFE0F?/gu; // 나무 이모지 🌳🎄🌲🌴🌱🪴🎋🌿
     const byNick = new Map();
+    const aimByNick = new Map(); // 에임스코어 기준 [AIM] (C열 55↑ + E열 40↑)
     for (const r of rows) {
       const key = norm(r.nickname);
       if (!key) continue;
       const no = targetOf(r, sheet.clans).code; // 1서~8브 / 배치 / 대기 ('' = 손님 등은 그대로 둠)
-      byNick.set(key, byNick.has(key) ? 'DUP' : no); // 같은 닉네임이 2명 이상이면 건너뜀
+      byNick.set(key, byNick.has(key) ? 'DUP' : no);
+      aimByNick.set(key, !!r.aim); // 같은 닉네임이 2명 이상이면 건너뜀
     }
 
     async function dpatch(path, body) {
@@ -150,12 +153,23 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     for (const m of allMembers) {
       const display = m.nick || m.user.global_name || m.user.username || '';
       const key = norm(display);
-      if (!byNick.has(key)) continue;
-      const no = byNick.get(key);
-      if (!no || no === 'DUP') continue; // 손님·중복 닉네임은 건드리지 않음 (배치·대기는 [ 배치 ] / [ 대기 ]로 표시)
-      let base = display.replace(PREFIX, '').trim();
-      let next = '[ ' + no + ' ] ' + base;
-      if (next.length > 32) next = next.slice(0, 32);
+      const no = byNick.has(key) ? byNick.get(key) : '';
+      let next;
+      if (no && no !== 'DUP') {
+        // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) + 에임 기준 충족 시 맨 뒤에 [AIM]
+        const head = '[ ' + no + ' ] ';
+        const tail = aimByNick.get(key) ? ' [AIM]' : '';
+        let base = display.replace(PREFIX, '').replace(TREES, '').replace(/\[\s*AIM\s*\]/gi, '').replace(/\s{2,}/g, ' ').trim();
+        if ((head + base + tail).length > 32) base = base.slice(0, 32 - head.length - tail.length).trim();
+        next = head + base + tail;
+      } else {
+        // 손님·중복 닉네임 등: 나무 이모지만 정리
+        if (!TREES.test(display)) continue;
+        TREES.lastIndex = 0;
+        next = display.replace(TREES, '').replace(/\s{2,}/g, ' ').trim();
+        if (!next) continue;
+      }
+      TREES.lastIndex = 0;
       if (next === display) { same++; continue; }
       const res = await dpatch('/guilds/' + guild.id + '/members/' + m.user.id, { nick: next });
       if (res.ok) { changed++; console.log('닉네임 변경: ' + display + ' → ' + next); }
@@ -184,14 +198,14 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     const fs = await import('node:fs');
     const ICONS = JSON.parse(fs.readFileSync(new URL('./tier-icons.json', import.meta.url), 'utf8'));
     const TIERS = [
-      { no: '1서', name: '서바이버', key: 'survivor', color: 0xd1400f },
-      { no: '2마', name: '마스터', key: 'master', color: 0xa3245e },
-      { no: '3다', name: '다이아몬드', key: 'diamond', color: 0x1f6fd1 },
-      { no: '4크', name: '크리스탈', key: 'crystal', color: 0x6d4fd1 },
-      { no: '5플', name: '플래티넘', key: 'platinum', color: 0x138a82 },
-      { no: '6골', name: '골드', key: 'gold', color: 0xb8860b },
-      { no: '7실', name: '실버', key: 'silver', color: 0x6b7787 },
-      { no: '8브', name: '브론즈', key: 'bronze', color: 0x9a5b2e }
+      { no: '1서', name: '서바이버', key: 'survivor', color: 0xf55c28 },
+      { no: '2마', name: '마스터', key: 'master', color: 0xd62e7b },
+      { no: '3다', name: '다이아몬드', key: 'diamond', color: 0x458ee8 },
+      { no: '4크', name: '크리스탈', key: 'crystal', color: 0x8a6fe6 },
+      { no: '5플', name: '플래티넘', key: 'platinum', color: 0x16c4b8 },
+      { no: '6골', name: '골드', key: 'gold', color: 0xf6b20a },
+      { no: '7실', name: '실버', key: 'silver', color: 0x8b96a4 },
+      { no: '8브', name: '브론즈', key: 'bronze', color: 0xc9773c }
     ];
     // 디코 역할 이름은 '1.서바이버' ~ '8.브론즈' (운영진이 정한 이름)
     for (const [i, t] of TIERS.entries()) { t.plain = t.name; t.name = (i + 1) + '.' + t.plain; }
@@ -242,7 +256,12 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     for (const t of TIERS) {
       const ex = byName(t.name);
       if (!ex) { await createRole(t.name, t.color, ICONS[t.key], t3); created = true; }
-      else if (!ex.icon && ICONS[t.key]) { await dreq('PATCH', '/guilds/' + guild.id + '/roles/' + ex.id, { icon: ICONS[t.key] }); }
+      else {
+        const patch = {};
+        if (!ex.icon && ICONS[t.key]) patch.icon = ICONS[t.key];
+        if (ex.color !== t.color) patch.color = t.color; // 티어 색상 맞추기
+        if (Object.keys(patch).length) { const res = await dreq('PATCH', '/guilds/' + guild.id + '/roles/' + ex.id, patch); console.log('[역할] ' + t.name + ' 수정(' + Object.keys(patch).join(',') + ') ' + (res.ok ? '완료' : '실패 ' + res.status)); }
+      }
     }
     if (!byName('배치') && byName('군 배정 대기')) {
       const res = await dreq('PATCH', '/guilds/' + guild.id + '/roles/' + byName('군 배정 대기').id, { name: '배치' });
