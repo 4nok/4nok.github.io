@@ -193,6 +193,9 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
       { no: '7실', name: '실버', key: 'silver', color: 0x6b7787 },
       { no: '8브', name: '브론즈', key: 'bronze', color: 0x9a5b2e }
     ];
+    // 디코 역할 이름은 '1.서바이버' ~ '8.브론즈' (운영진이 정한 이름)
+    for (const [i, t] of TIERS.entries()) { t.plain = t.name; t.name = (i + 1) + '.' + t.plain; }
+    const ROLE_OF = Object.fromEntries(TIERS.map(t => [t.plain, t.name]));
     const OLD_NAMES = ['1군', '2군', '3군', '4군'];
 
     async function dreq(method, path, body) {
@@ -282,7 +285,7 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
       const target = targetOf(r, sheet2.clans).role;
       want.set(key, want.has(key) ? 'DUP' : target);
     }
-    const managed = new Set([...TIERS.map(t => t.name), '배치', '대기', '손님', ...OLD_NAMES].map(n => (byName(n) || {}).id).filter(Boolean));
+    const managed = new Set([...TIERS.map(t => t.name), ...TIERS.map(t => t.plain), '배치', '대기', '손님', ...OLD_NAMES].map(n => (byName(n) || {}).id).filter(Boolean));
     const STAFF = new Set(['관리자', '디코관리자'].map(n => (byName(n) || {}).id).filter(Boolean));
     const counts = {};
     const newGuests = [];
@@ -298,7 +301,7 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
         target = '손님'; // 시트에 없고 디코에만 있는 사람
       }
       if (!target) continue;
-      const targetRole = byName(target);
+      const targetRole = byName(ROLE_OF[target] || target);
       if (!targetRole) continue;
       done.add(m.user.id);
       counts[target] = (counts[target] || 0) + 1;
@@ -316,6 +319,14 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
       if (bad) { fail++; failNames.push(display); } else ok++;
     }
     console.log('[역할] 클랜원 ' + ok + '명 정리 (역할 추가 ' + added + ' / 예전 역할 제거 ' + removed + ')' + (fail ? ' / 실패 ' + fail + '명: ' + failNames.join(', ') : ''));
+    // 이름 없는 번호의 중복 역할(예: '골드')이 '6.골드'와 같이 있으면, 채널 권한이 없는 경우에만 삭제
+    for (const t of TIERS) {
+      const dup = byName(t.plain);
+      if (!dup || !byName(t.name)) continue;
+      if (chans.some(c => (c.permission_overwrites || []).some(o => o.id === dup.id))) continue;
+      const res = await dreq('DELETE', '/guilds/' + guild.id + '/roles/' + dup.id);
+      console.log('[역할] 중복 역할 삭제: ' + t.plain + ' ' + (res.ok ? '완료' : '실패 ' + res.status));
+    }
     console.log('[역할] 분류: ' + Object.entries(counts).map(([k, v]) => k + ' ' + v).join(', '));
     if (newGuests.length) console.log('[역할] 새로 손님이 된 사람(시트에 없음): ' + newGuests.join(', '));
     const daegi = rows2.filter(r => targetOf(r, sheet2.clans).role === '대기').map(r => (r.nickname || r.id) + '(' + (kickReasons(r, sheet2.clans).join('·') || '시트 대기') + ')');
