@@ -309,6 +309,11 @@
               <option value="joinDate:desc">최근 가입순</option>
             </select>
 
+            <label id="briefFilterLabel" class="hidden inline-flex items-center gap-2 px-3 py-2 rounded bg-slate-50 border border-tactical-border cursor-pointer hover:border-cyan-500/50 transition select-none">
+            <input type="checkbox" id="briefOnlyCheckbox" onchange="renderDashboard()" class="accent-cyan-600 w-4 h-4 rounded" />
+            <span class="text-sm text-cyan-700 font-medium">🎙️ 심사요망만 보기</span>
+            </label>
+
             <label id="kickFilterLabel" class="hidden inline-flex items-center gap-2 px-3 py-2 rounded bg-slate-50 border border-tactical-border cursor-pointer hover:border-red-500/50 transition select-none">
             <input type="checkbox" id="inactiveOnlyCheckbox" onchange="renderDashboard()" class="accent-red-500 w-4 h-4 rounded" />
             <span class="text-sm text-red-400 font-medium">🚨 강퇴 후보만 보기 (운영자)</span>
@@ -569,13 +574,15 @@
         </details>
 
         <details class="hud-box rounded-lg group">
-          <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🏝️ 사녹 외 맵·봇전(캐주얼) 자동 제외 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
+          <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🏝️ 사녹 외 맵·봇전(캐주얼)·봇킬 자동 제외 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2">
             <p>2026년 12월 1일부터 평딜·RP를 계산할 때 <b class="text-slate-900">사녹이 아닌 맵 판과 캐주얼(봇전) 판을 자동으로 빼고</b> 계산합니다. 따로 제보하거나 소명하지 않아도 매일 업데이트 때 알아서 걸러져요.</p>
             <ul class="list-disc pl-5 space-y-1">
               <li><b class="text-slate-900">반영 기준</b>: 현재 시즌 카카오 <b class="text-slate-900">사녹 일반전 스쿼드(3인칭)</b> 전적만 평가</li>
               <li><b class="text-slate-900">자동 제외</b>: 사녹 외 모든 맵(에란겔·미라마·태이고·론도 등), 캐주얼(봇전), 이벤트 모드, 팀데스매치, 경쟁전, 사용자 지정 매치(내전)</li>
               <li><b class="text-slate-900">참고</b>: 펍지에서는 최근 14일 경기만 확인할 수 있어서, 11월 17일 이전에 한 다른 맵·캐주얼 판은 빠지지 않았을 수 있어요. 그 이후 판은 전부 자동으로 빠집니다.</li>
+              <li><b class="text-slate-900">봇킬 제외</b>: 사녹 일반전에 섞여 나오는 봇(AI)에게 준 딜과 봇킬도 경기 기록(텔레메트리)으로 찾아서 뺍니다. 매일 05시 정기 업데이트 때만 새로 반영되고, 한 번 빠진 봇 딜량은 이후 업데이트에서도 다시 더해지지 않아요.</li>
+              <li><b class="text-slate-900">RP 변동</b>: 사녹티어 목록의 ▲▼ 숫자는 그날 05시 정기 업데이트 직전 대비 RP 변화예요.</li>
             </ul>
           </div>
         </details>
@@ -1056,7 +1063,11 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade };
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade,
+        sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
+        baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
+        baseTier: String(raw.baseTier || '').trim(),
+        lastSeasonTier: String(raw.lastSeasonTier || '').trim() };
     }
 
     async function fetchClanMembersFromBackend(showToastAlert = false) {
@@ -1101,6 +1112,8 @@
         const nowText = formatDateTime(new Date());
         state.lastUpdatedAt = payload.lastUpdated || nowText;
         state.dataUpdatedAt = payload.dataUpdatedAt || '';
+        state.updateError = payload.updateError || null; // 업데이트 실패 기록 (관리자 배너)
+        state.lastSeasonLabel = payload.lastSeasonLabel || '';
         state.ingameClans = Array.isArray(payload.clans) ? payload.clans : [];
         saveState();
         renderClanSelects();
@@ -1432,6 +1445,17 @@
       const kickLabel = document.getElementById('kickFilterLabel');
       if (kickLabel) kickLabel.classList.toggle('hidden', !admin);
       if (!admin) document.getElementById('inactiveOnlyCheckbox').checked = false;
+      const briefLabel = document.getElementById('briefFilterLabel'); // 심사요망 필터: 관리자·심사위원만
+      if (briefLabel) briefLabel.classList.toggle('hidden', !(admin || isJudge()));
+      if (!(admin || isJudge())) document.getElementById('briefOnlyCheckbox').checked = false;
+      // 업데이트 실패 배너 (관리자만)
+      let errBanner = document.getElementById('updErrBanner');
+      if (!errBanner && kickCard && kickCard.parentNode) { errBanner = document.createElement('div'); errBanner.id = 'updErrBanner'; kickCard.parentNode.insertBefore(errBanner, kickCard); }
+      if (errBanner) {
+        const ue = state.updateError;
+        errBanner.className = (admin && ue) ? 'mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700' : 'hidden';
+        errBanner.innerHTML = (admin && ue) ? '⚠️ <b>업데이트 실패</b> · ' + escHtml(ue.at || '') + (ue.scheduled ? ' (05시 정기)' : '') + ' · ' + escHtml(ue.message || '') + (/urlfetch/i.test(ue.message || '') ? '<br><span class="text-xs">PUBG 하루 조회 한도를 넘었어요. 내일 05시 정기 업데이트 때 자동으로 다시 시도해요. (지금 표시된 기록은 마지막 성공 기준)</span>' : '<br><span class="text-xs">잠시 후 업데이트를 다시 눌러 보세요. 계속 실패하면 내일 05시 정기 업데이트를 기다려 주세요.</span>') : '';
+      }
       const thManage = document.getElementById('thManage');
       if (thManage) thManage.classList.toggle('hidden', !admin);
       // 탈퇴 인원은 홈페이지에 표시하지 않음
@@ -1481,6 +1505,7 @@
       const search = document.getElementById('searchInput').value.trim().toLowerCase();
       const tierFilter = document.getElementById('tierFilter').value;
       const inactiveOnly = document.getElementById('inactiveOnlyCheckbox').checked;
+      const briefOnly = document.getElementById('briefOnlyCheckbox').checked;
 
       const clanScoped = state.selectedClan === 'ALL'
         ? state.members
@@ -1518,6 +1543,7 @@
           if (search && !m.id.toLowerCase().includes(search) && !(m.nickname || '').toLowerCase().includes(search)) return false;
           if (tierFilter !== 'ALL' && ((m.tier === '손님' || m.tier === '대기') ? m.tier : (m.rank ? m.rank.key : 'unranked')) !== tierFilter) return false;
           if (inactiveOnly && (!admin || !getKickReasons(m).length)) return false; // 강퇴 후보만 보기
+          if (briefOnly && !((admin || isJudge()) && needsBriefReview(m) && canBrief(m))) return false; // 심사요망만 보기 (심사위원은 내 심사 범위만)
           return true;
         });
 
@@ -1615,6 +1641,14 @@
     const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
     const BRIEF_CAP = { S: '', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' }; // 등급별 최고 티어
     const BRIEF_RP_MAX = 1400; // 브리핑 RP 최대 (심사 평균 100점일 때)
+    let briefFb = { good: '', fix: '' }; // 브리핑 피드백 입력값
+    // RP 변동: 05시 정기 업데이트 직전 RP(기준RP) 대비
+    function rpDeltaHtml(m) {
+      if (m.baseRp === null || m.baseRp === undefined || m.sanhokRp === null || m.sanhokRp === undefined) return '';
+      const d = Math.round(m.sanhokRp - m.baseRp);
+      if (!d) return '';
+      return '<span class="ml-1 ' + (d > 0 ? 'text-emerald-600' : 'text-rose-500') + '" title="오늘 05시 정기 업데이트 직전 대비">' + (d > 0 ? '▲' : '▼') + Math.abs(d).toLocaleString() + '</span>';
+    }
     const BRIEF_TIER_COLOR = { S: 'master', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' };
     const RANK_ORDER = ['survivor', 'master', 'diamond', 'crystal', 'platinum', 'gold', 'silver', 'bronze'];
     const SURVIVOR_MIN_DAMAGE = 500; // 서바이버: 3,800 RP 이상 + 시즌 평딜 500 이상
@@ -1722,7 +1756,7 @@
         if (m.rp === null || m.rp === undefined) return '<span class="text-xs text-slate-500">-</span>';
         return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg('unranked', 26)}<span class="leading-tight"><span class="block text-xs font-bold text-slate-400">배치중</span><span class="block text-[11px] text-slate-500">${m.games}/${RANK_MIN_GAMES}판 · 예상 ${m.rp.toLocaleString()} RP</span></span></span>`;
       }
-      return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg(m.rank.key, 36)}<span class="leading-tight"><span class="block text-xs font-bold whitespace-nowrap" style="color:${m.rank.color}">${m.rank.name}${m.rank.div ? ' ' + m.rank.div : ''}</span><span class="block text-[11px] text-slate-400 font-hud whitespace-nowrap">${m.rp.toLocaleString()} RP</span></span></span>`;
+      return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg(m.rank.key, 36)}<span class="leading-tight"><span class="block text-xs font-bold whitespace-nowrap" style="color:${m.rank.color}">${m.rank.name}${m.rank.div ? ' ' + m.rank.div : ''}</span><span class="block text-[11px] text-slate-400 font-hud whitespace-nowrap">${m.rp.toLocaleString()} RP${rpDeltaHtml(m)}</span>${m.lastSeasonTier ? '<span class="block text-[10px] text-slate-400 whitespace-nowrap" title="지난 시즌 최종 사녹티어">' + escHtml(state.lastSeasonLabel || '지난 시즌') + ' ' + escHtml(m.lastSeasonTier) + '</span>' : ''}</span></span>`;
     }
 
     // 대시보드 상단: 사녹 클랜 랭킹 TOP5 + 부문별 1위
@@ -1757,6 +1791,10 @@
           <div class="font-hud font-bold text-lg text-slate-900 mt-1">${m.rp.toLocaleString()} <span class="text-xs text-slate-400">RP</span></div>
           <div class="text-[11px] text-slate-400 mt-1 leading-relaxed">평딜 ${m.avgDamage} · 킬 ${(m.kills / m.games).toFixed(2)}<br>치킨 ${pct(m.wins, m.games)}%</div>
         </div>`).join('');
+      // 오늘의 MVP: RP 상승(05시 정기 업데이트 기준) · 브리핑 심사 · 2주 동반판
+      const rpUp = pool.filter(m => m.baseRp !== null && m.baseRp !== undefined && m.sanhokRp !== null && m.sanhokRp !== undefined).map(m => ({ m, d: Math.round(m.sanhokRp - m.baseRp) })).filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0];
+      const briefKing = pool.filter(m => m.briefing !== null && m.briefing !== undefined).sort((a, b) => (b.briefing - a.briefing) || (b.rp - a.rp))[0];
+      const teamKing = pool.slice().sort((a, b) => (Number(b.companions) || 0) - (Number(a.companions) || 0)).filter(m => Number(m.companions) > 0)[0];
       const title = (icon, name, m, val) => m ? `
         <div class="flex items-center gap-2.5 rounded-lg border border-tactical-border bg-slate-50 px-3 py-2.5">
           <span class="text-xl">${icon}</span>
@@ -1778,6 +1816,11 @@
           ${title('🔥', '여포왕 · 평딜 1위', dmgKing, dmgKing ? '평딜 ' + dmgKing.avgDamage : '')}
           ${title('🍗', '치킨왕 · 승률 1위', chickenKing, chickenKing ? '치킨 ' + pct(chickenKing.wins, chickenKing.games) + '%' : '')}
           ${title('⚡', '열정왕 · 판수 1위', grindKing, grindKing ? grindKing.games + '판' : '')}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5">
+          ${title('📈', '상승왕 · 오늘 RP 상승 1위', rpUp ? rpUp.m : null, rpUp ? '▲' + rpUp.d.toLocaleString() + ' RP' : '')}
+          ${title('🎙️', '브리핑왕 · 심사 점수 1위', briefKing, briefKing ? (briefKing.briefGrade ? briefKing.briefGrade + ' · ' : '') + briefKing.briefing + '점' : '')}
+          ${title('🤝', '팀플왕 · 2주 클랜 동반 1위', teamKing, teamKing ? teamKing.companions + '판' : '')}
         </div>`;
     }
 
@@ -2218,6 +2261,7 @@
       const m = (state.members || []).find(x => x.id === id);
       if (!m || !(isJudge() || isAdmin())) return;
       briefTarget = m;
+      briefFb = { good: '', fix: '' };
       briefPick = {};
       if (!judgeMine) {
         briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-slate-500">불러오는 중...</div>');
@@ -2253,6 +2297,9 @@
         + '<div class="mt-2 space-y-1"><div>· 2~3판 같이 하면서 <b>가장 자주 보인 모습</b> 기준</div><div>· 한두 번 잘한 장면보다 <b>평소 모습</b></div><div>· 애매하면 <b>아래 등급</b>을 주고, "이거 되면 한 단계 올라감"을 피드백으로</div>'
         + '<div class="pt-1">· 피드백은 <b>잘한 점 1개 + 고칠 점 1~2개</b>, 고칠 점은 다음 등급 체크 문장 기준으로 (예: D→C "확인 다음에 \'봐줄게, 못 봐줘\'만 붙여도 C", E→D "핑 찍고 말하기만 해도 한 단계 올라감", F→E "M 자주 누르고, 물어보면 대답만 해도 한 단계 올라감")</div></div></details>'
         + itemHtml
+        + '<div class="border border-tactical-border rounded-lg p-3 mb-2.5 space-y-2"><div class="font-bold text-sm">💬 피드백 <span class="text-xs font-normal text-slate-400">(선택 · 디코 봇이 본인에게 DM으로 전달, 심사위원 이름은 알리지 않음)</span></div>'
+        + '<textarea rows="2" maxlength="200" oninput="briefFb.good=this.value" placeholder="잘한 점 1개 (예: 적 위치 콜이 빠르고 정확함)" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.good) + '</textarea>'
+        + '<textarea rows="2" maxlength="300" oninput="briefFb.fix=this.value" placeholder="고칠 점 1~2개 (예: 확인 다음에 봐줄게/못 봐줘만 붙여도 한 단계 올라감)" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.fix) + '</textarea></div>'
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
         + '<div class="flex flex-wrap items-center justify-between gap-2 mt-2 pt-3 border-t border-tactical-border">'
         + '<div class="text-sm">총점 <b class="text-lg font-hud">' + (total === null ? '-' : total) + '</b> / 100 <span class="text-[11px] text-slate-400">(문항별 만점의 S 100% · A 90% · B 80% · C 70% · D 60% · E 50% · F 40%를 합산)</span></div>'
@@ -2265,7 +2312,7 @@
       const score = Math.round(items.reduce((t, it) => t + BRIEF_POINTS[briefPick[it.key]], 0) / items.length * 10) / 10;
       const btn = document.getElementById('briefSubmitBtn'); if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
       try {
-        const j = await briefPost(judgeAuth({ action: 'judgeScore', id: m.id, score: score }));
+        const j = await briefPost(judgeAuth({ action: 'judgeScore', id: m.id, score: score, good: briefFb.good, fix: briefFb.fix }));
         if (j.status !== 'success') { renderBriefModal(j.message || '저장에 실패했어요.'); return; }
         if (judgeMine) judgeMine[String(m.id).toLowerCase()] = score;
         if (j.avg !== undefined && j.avg !== null) { m.briefing = j.avg; m.briefGrade = j.grade || ''; }
