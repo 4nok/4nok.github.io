@@ -1,0 +1,23 @@
+# 매일 새벽 4시 10분(한국) 사녹 판 텔레메트리에서 클랜원의 봇 딜·봇킬을 계산해 구글 시트로 보냄
+# (05시 정기 업데이트 때만 평딜·킬에 반영)
+name: bot-telemetry
+
+on:
+  schedule:
+    - cron: "10 19 * * *"   # UTC 19:10 = 한국 04:10
+  workflow_dispatch: {}
+
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 봇 딜·봇킬 분석 → 구글 시트
+        run: node --max-old-space-size=4096 scripts/bot-telemetry.mjs
+        env:
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          BACKEND_URL: https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec
