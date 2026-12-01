@@ -4,7 +4,11 @@ name: discord-notify
 on:
   schedule:
     - cron: "7 10 * * *"   # UTC 10:07 = 한국 19:07
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '미리보기만 (true면 디코에 보내지 않고 로그로만 확인)'
+        default: 'true'
 
 jobs:
   notify:
@@ -19,4 +23,5 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           BACKEND_URL: https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec
