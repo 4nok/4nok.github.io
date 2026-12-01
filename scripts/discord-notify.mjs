@@ -58,6 +58,8 @@ async function say(channelId, content) {
 }
 
 const norm = (s) => String(s || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+// 닉네임 비교는 discord-sync와 같은 규칙: [..]·(..) 표시를 빼고 숫자·영문·한글만 비교 (곰/89 = 곰_89)
+const nickKey = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
 const baseNick = (s) => String(s || '').replace(/^\s*(?:\[[^\]]*\]\s*)+/, '').replace(/\[\s*AIM\s*\]/gi, '').trim();
 const TIERS = ['서바이버', '마스터', '다이아몬드', '크리스탈', '플래티넘', '골드', '실버', '브론즈'];
 const MINS = [5300, 4600, 4000, 3400, 2800, 2200, 1600, 0];
@@ -77,7 +79,7 @@ for (let page = 0; page < 20; page++) {
   const list = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after);
   for (const m of list) {
     if (m.user && m.user.bot) continue;
-    const key = norm(baseNick(m.nick || m.user.global_name || m.user.username));
+    const key = nickKey(m.nick || m.user.global_name || m.user.username);
     if (!key) continue;
     if (!byNick.has(key)) byNick.set(key, []);
     byNick.get(key).push(m);
@@ -86,7 +88,7 @@ for (let page = 0; page < 20; page++) {
   after = list[list.length - 1].user.id;
 }
 const findMember = (nick) => {
-  const l = byNick.get(norm(baseNick(nick))) || [];
+  const l = byNick.get(nickKey(nick)) || [];
   if (l.length > 1) console.log('같은 닉네임이 여러 명이라 건너뜀: ' + nick);
   return l.length === 1 ? l[0] : null;
 };
