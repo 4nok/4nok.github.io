@@ -240,12 +240,14 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     const managed = new Set([...TIERS.map(t => t.name), '배치', '대기', ...OLD_NAMES].map(n => (byName(n) || {}).id).filter(Boolean));
     let added = 0, removed = 0, ok = 0, fail = 0;
     const failNames = [];
+    const done = new Set();
     for (const m of allMembers) {
       const display = m.nick || m.user.global_name || m.user.username || '';
       const target = want.get(norm2(display));
       if (!target || target === 'DUP') continue;
       const targetRole = byName(target);
       if (!targetRole) continue;
+      done.add(m.user.id);
       let bad = false;
       if (!m.roles.includes(targetRole.id)) {
         const res = await dreq('PUT', '/guilds/' + guild.id + '/members/' + m.user.id + '/roles/' + targetRole.id);
@@ -259,7 +261,7 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
       if (bad) { fail++; failNames.push(display); } else ok++;
     }
     console.log('[역할] 클랜원 ' + ok + '명 정리 (역할 추가 ' + added + ' / 예전 역할 제거 ' + removed + ')' + (fail ? ' / 실패 ' + fail + '명: ' + failNames.join(', ') : ''));
-    const leftover = allMembers.filter(m => OLD_NAMES.some(n => byName(n) && m.roles.includes(byName(n).id))).map(m => m.nick || m.user.global_name || m.user.username);
+    const leftover = allMembers.filter(m => !done.has(m.user.id) && OLD_NAMES.some(n => byName(n) && m.roles.includes(byName(n).id))).map(m => m.nick || m.user.global_name || m.user.username);
     if (leftover.length) console.log('[역할] 아직 1~4군 역할이 남은 사람(시트에서 못 찾음): ' + leftover.join(', '));
   } catch (e) {
     console.log('[역할] 실패: ' + e.message);
