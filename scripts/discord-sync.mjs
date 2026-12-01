@@ -326,3 +326,19 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     console.log('[역할] 실패: ' + e.message);
   }
 }
+
+// 역할 목록 기록 (읽기 전용)
+if ((process.env.ROLE_REPORT || 'on') !== 'off') {
+  try {
+    const g = await dget('/guilds/' + guild.id);
+    const mem = await (async () => { const out = []; let after = '0'; for (let p = 0; p < 20; p++) { const l = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after); out.push(...l); if (l.length < 1000) break; after = l[l.length - 1].user.id; } return out; })();
+    const cnt = {};
+    for (const m of mem) for (const id of m.roles) cnt[id] = (cnt[id] || 0) + 1;
+    const chans = await dget('/guilds/' + guild.id + '/channels');
+    const ch = {};
+    for (const c of chans) for (const o of (c.permission_overwrites || [])) if (o.type === 0) ch[o.id] = (ch[o.id] || 0) + 1;
+    for (const x of g.roles.slice().sort((a, b) => b.position - a.position)) {
+      console.log('[역할목록] ' + x.position + ' | ' + x.name + ' | id ' + x.id + ' | 인원 ' + (cnt[x.id] || 0) + ' | 채널권한 ' + (ch[x.id] || 0) + ' | 아이콘 ' + (x.icon ? 'O' : (x.unicode_emoji || 'X')) + (x.managed ? ' | 봇역할' : ''));
+    }
+  } catch (e) { console.log('[역할목록] 실패: ' + e.message); }
+}
