@@ -1813,11 +1813,6 @@
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">${cards}</div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
-          ${title('🔥', '여포왕 · 평딜 1위', dmgKing, dmgKing ? '평딜 ' + dmgKing.avgDamage : '')}
-          ${title('🍗', '치킨왕 · 승률 1위', chickenKing, chickenKing ? '치킨 ' + pct(chickenKing.wins, chickenKing.games) + '%' : '')}
-          ${title('⚡', '열정왕 · 판수 1위', grindKing, grindKing ? grindKing.games + '판' : '')}
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5">
           ${title('📈', '상승왕 · 오늘 RP 상승 1위', rpUp ? rpUp.m : null, rpUp ? '▲' + rpUp.d.toLocaleString() + ' RP' : '')}
           ${title('🎙️', '브리핑왕 · 심사 점수 1위', briefKing, briefKing ? (briefKing.briefGrade ? briefKing.briefGrade + ' · ' : '') + briefKing.briefing + '점' : '')}
           ${title('🤝', '팀플왕 · 2주 클랜 동반 1위', teamKing, teamKing ? teamKing.companions + '판' : '')}
