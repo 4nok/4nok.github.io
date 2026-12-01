@@ -4,7 +4,7 @@
 // 필요한 저장소 Secrets: ADMIN_KEY (홈페이지 관리자 비밀번호)
 const ADMIN_KEY = (process.env.ADMIN_KEY || '').trim();
 const BACKEND = process.env.BACKEND_URL;
-const LIMIT = Number(process.env.BOT_LIMIT || 150); // 한 번에 분석할 최대 판 수 (남은 판은 다음 날)
+const LIMIT = Number(process.env.BOT_LIMIT || 1500); // 한 번에 분석할 최대 판 수 (남은 판은 다음 날)
 if (!ADMIN_KEY || !BACKEND) {
   console.error('저장소 Secrets에 ADMIN_KEY 를 넣어주세요.');
   process.exit(1);
@@ -47,15 +47,16 @@ const clan = new Set(q.accountIds || []);
 console.log('분석할 사녹 판 ' + q.matches.length + '판 / 남은 전체 ' + q.pending + '판 / 클랜원 ' + clan.size + '명');
 
 const isBot = (c) => !!(c && typeof c.accountId === 'string' && c.accountId.startsWith('ai.'));
+const PARALLEL = 4; // 동시에 분석할 판 수
 let failed = 0, totalD = 0, totalK = 0;
-for (const id of q.matches) {
+async function analyze(id) {
   try {
     const mj = await getJson('https://api.pubg.com/shards/kakao/matches/' + id);
-    if (!mj) { results.push({ m: id, per: {} }); continue; } // 기록이 만료된 판은 확인 완료로 처리
+    if (!mj) return { m: id, per: {} }; // 기록이 만료된 판은 확인 완료로 처리
     const asset = (mj.included || []).find(x => x.type === 'asset');
-    if (!asset || !asset.attributes || !asset.attributes.URL) { failed++; continue; }
+    if (!asset || !asset.attributes || !asset.attributes.URL) { failed++; return null; }
     const tel = await getJson(asset.attributes.URL);
-    if (!Array.isArray(tel)) { failed++; continue; }
+    if (!Array.isArray(tel)) { failed++; return null; }
     const per = {};
     const add = (acc, d, k) => {
       if (!clan.has(acc)) return;
@@ -72,12 +73,19 @@ for (const id of q.matches) {
       }
     }
     Object.keys(per).forEach(a => { per[a].d = Math.round(per[a].d); totalD += per[a].d; totalK += per[a].k; });
-    results.push({ m: id, per });
+    return { m: id, per };
   } catch (err) {
     failed++;
     console.log('실패 ' + id + ': ' + err.message);
+    return null;
   }
-  if (results.length >= 20) await flush();
+}
+const started = Date.now();
+for (let i = 0; i < q.matches.length; i += PARALLEL) {
+  if (Date.now() - started > 30 * 60 * 1000) { console.log('시간 초과: 남은 판은 다음 실행 때'); break; }
+  const rs = await Promise.all(q.matches.slice(i, i + PARALLEL).map(analyze));
+  rs.forEach(r => { if (r) results.push(r); });
+  if (results.length >= 40) await flush();
 }
 await flush();
 console.log('완료: 봇 딜 ' + totalD + ' / 봇킬 ' + totalK + ' (실패 ' + failed + '판은 다음 실행 때 다시 시도)');
