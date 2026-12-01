@@ -1,0 +1,22 @@
+# 매일 저녁 7시(한국) 디코 알림: 티어업 축하 · 심사위원 심사요망 DM · 브리핑 피드백 DM
+name: discord-notify
+
+on:
+  schedule:
+    - cron: "7 10 * * *"   # UTC 10:07 = 한국 19:07
+  workflow_dispatch: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 디코 알림 보내기
+        run: node scripts/discord-notify.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          BACKEND_URL: https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec
