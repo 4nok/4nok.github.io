@@ -160,6 +160,7 @@
             class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-cyan-700 hover:border-cyan-600/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
 
           <!-- 원클릭 업데이트 버튼 -->
+          <button id="judgeRecordBtn" onclick="openJudgeRecord()" style="display:none" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-cyan-300 bg-white text-xs font-bold text-cyan-700 hover:bg-cyan-50">📋 내 채점기록</button>
           <button id="judgeAdminBtn" onclick="openJudgeAdmin()" style="display:none" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-tactical-border bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">👥 심사위원 관리</button>
           <button id="oneClickUpdateBtn" onclick="runOneClickUpdate()" style="display:none"
             class="px-4 py-2 rounded bg-cyan-700 hover:bg-cyan-800 shadow-sm disabled:opacity-70 disabled:cursor-wait text-white text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0">
@@ -1333,6 +1334,8 @@
       if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : isJudge() ? '🎙️ 심사위원 모드 (로그아웃)' : '🔒 관리자 로그인';
       const upBtn = document.getElementById('oneClickUpdateBtn');
       if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
+      const rBtn = document.getElementById('judgeRecordBtn');
+      if (rBtn) rBtn.style.display = (isAdmin() || isJudge()) ? '' : 'none';
       const jBtn = document.getElementById('judgeAdminBtn');
       if (jBtn) jBtn.style.display = isAdmin() ? '' : 'none';
     }
@@ -2064,6 +2067,7 @@
     // ===== 브리핑 심사 =====
     // 관리자 로그인 창에 심사위원 코드를 넣으면 심사위원 모드 → 클랜원 대시보드에 '🎙️ 브리핑' 버튼
     // 항목별 S~F 선택 → 100점 만점 점수로 브리핑보드 시트에 기록 (심사위원 평균 → 브리핑 RP)
+    let judgeInfo = null; // 로그인한 심사자 정보 {id, nick, self}
     let judgeMine = null; // 이 심사위원이 준 점수 {아이디(소문자): 점수}
     function getJudgeCode() { try { return localStorage.getItem('4nok_judge_code') || ''; } catch (e) { return ''; } }
     function isJudge() { return !!getJudgeCode(); }
@@ -2211,6 +2215,7 @@
           const jj = await briefPost(judgeAuth({ action: 'judgeLogin' }));
           if (jj.status !== 'success') { try { localStorage.removeItem('4nok_judge_code'); } catch (e) {} closeBriefModal(); showToast('❌ 심사위원 코드가 바뀌었어요. 다시 로그인해 주세요.'); renderDashboard(); return; }
           judgeMine = jj.mine || {};
+          judgeInfo = jj.judge || null;
           if (jj.judge && !isAdmin()) setJudgeRange(jj.judge);
         } catch (e) { briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-red-600">서버 연결에 실패했어요.</div>'); return; }
       }
@@ -2224,7 +2229,7 @@
       const total = picked.length === items.length ? Math.round(items.reduce((t, it) => t + BRIEF_POINTS[briefPick[it.key]], 0) / items.length * 10) / 10 : null;
       const tierTxt = m.rank ? m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') : (String(m.tier || '') || '배치');
       const itemHtml = items.map((it, n) => '<div class="border border-tactical-border rounded-lg p-3 mb-2.5">'
-        + '<div class="font-bold text-sm">' + (n + 1) + '. ' + it.title + '</div>'
+        + '<div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">' + (n + 1) + '. ' + it.title + '</div><div class="text-xs font-hud text-slate-500 shrink-0">' + (briefPick[it.key] ? '<b class="text-cyan-700">' + (Math.round(100 / items.length * BRIEF_POINTS[briefPick[it.key]] / 100 * 10) / 10) + '</b>' : '-') + ' / ' + (Math.round(100 / items.length * 10) / 10) + '점</div></div>'
         + '<div class="text-xs text-slate-500 mb-2">' + escHtml(it.q) + '</div>'
         + '<div class="space-y-1">' + BRIEF_LETTERS.split('').map(L => {
             const on = briefPick[it.key] === L;
@@ -2240,7 +2245,7 @@
         + itemHtml
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
         + '<div class="flex flex-wrap items-center justify-between gap-2 mt-2 pt-3 border-t border-tactical-border">'
-        + '<div class="text-sm">총점 <b class="text-lg font-hud">' + (total === null ? '-' : total) + '</b> / 100 <span class="text-[11px] text-slate-400">(S 100 · A 90 · B 80 · C 70 · D 60 · E 50 · F 40의 평균)</span></div>'
+        + '<div class="text-sm">총점 <b class="text-lg font-hud">' + (total === null ? '-' : total) + '</b> / 100 <span class="text-[11px] text-slate-400">(문항별 만점의 S 100% · A 90% · B 80% · C 70% · D 60% · E 50% · F 40%를 합산)</span></div>'
         + '<button type="button" id="briefSubmitBtn" onclick="submitBrief()" ' + (total === null ? 'disabled' : '') + ' class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold disabled:opacity-40">💾 점수 저장</button></div>');
     }
     async function submitBrief() {
@@ -2259,6 +2264,39 @@
         renderDashboard();
       } catch (e) {
         renderBriefModal('서버 연결에 실패했어요.');
+      }
+    }
+
+    // 내 채점기록 (심사위원·관리자 본인이 준 100점 만점 점수)
+    async function openJudgeRecord() {
+      if (!(isJudge() || isAdmin())) return;
+      briefModal().innerHTML = briefShell('📋 내 채점기록', '<div class="text-sm text-slate-500">불러오는 중...</div>');
+      try {
+        const jj = await briefPost(judgeAuth({ action: 'judgeLogin' }));
+        if (jj.status !== 'success') { briefModal().innerHTML = briefShell('📋 내 채점기록', '<div class="text-sm text-red-600">' + escHtml(jj.message || '불러오기 실패') + '</div>'); return; }
+        judgeMine = jj.mine || {};
+        judgeInfo = jj.judge || null;
+        const byId = {};
+        (state.members || []).forEach(m => { byId[String(m.id).toLowerCase()] = m; });
+        const list = Object.keys(judgeMine).map(k => ({ k, score: judgeMine[k], m: byId[k] })).sort((a, b) => b.score - a.score);
+        const avg = list.length ? Math.round(list.reduce((t, x) => t + x.score, 0) / list.length * 10) / 10 : null;
+        const rows = list.map(x => {
+          const m = x.m || {};
+          const tier = m.rank ? m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') : (m.tier || '-');
+          return '<tr class="border-b border-tactical-border"><td class="py-1.5 px-2"><div class="font-semibold text-sm">' + escHtml(m.id || x.k) + '</div><div class="text-[11px] text-slate-400">' + escHtml(m.nickname || '-') + '</div></td>'
+            + '<td class="py-1.5 pr-2 text-xs">' + escHtml(tier) + '</td>'
+            + '<td class="py-1.5 pr-2 text-right font-hud font-bold">' + x.score + '</td>'
+            + '<td class="py-1.5 pr-2 text-right text-xs">' + (m.briefing !== null && m.briefing !== undefined ? m.briefing + ' <b>' + escHtml(m.briefGrade || '') + '</b>' : '-') + '</td>'
+            + '<td class="py-1.5 pr-2 text-right">' + (m.id ? '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="text-[11px] text-cyan-700 underline">다시 심사</button>' : '') + '</td></tr>';
+        }).join('');
+        const me = judgeInfo || {};
+        briefModal().innerHTML = briefShell('📋 내 채점기록 · ' + escHtml(me.nick || ''),
+          '<div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mb-3 text-sm">내 브리핑 점수 <b class="font-hud">' + (me.self || 95) + '점</b> <span class="text-[11px] text-slate-400">심사위원 점수는 설/89 심사 기준 (심사 전 기본 95점)</span></div>'
+          + '<div class="text-xs text-slate-500 mb-2">내가 채점한 클랜원 <b>' + list.length + '명</b>' + (avg !== null ? ' · 내 평균 점수 <b>' + avg + '점</b>' : '') + ' (100점 만점, 높은 점수 순)</div>'
+          + '<div class="max-h-[60vh] overflow-y-auto border border-tactical-border rounded"><table class="w-full text-left"><thead class="bg-slate-50 text-[11px] text-slate-400 sticky top-0"><tr><th class="py-1.5 px-2">아이디</th><th class="py-1.5 pr-2">티어</th><th class="py-1.5 pr-2 text-right">내 점수</th><th class="py-1.5 pr-2 text-right">전체 평균</th><th></th></tr></thead><tbody>'
+          + (rows || '<tr><td colspan="5" class="p-4 text-sm text-slate-400">아직 채점한 클랜원이 없어요. 클랜원 대시보드에서 🎙️ 브리핑 버튼을 눌러 심사해 주세요.</td></tr>') + '</tbody></table></div>');
+      } catch (e) {
+        briefModal().innerHTML = briefShell('📋 내 채점기록', '<div class="text-sm text-red-600">서버 연결에 실패했어요.</div>');
       }
     }
 
