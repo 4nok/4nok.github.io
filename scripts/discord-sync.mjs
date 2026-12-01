@@ -65,6 +65,48 @@ if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 
 //  배치(100판 미만)·손님·대기는 닉네임을 건드리지 않음
 //  시트 닉네임(E열)과 디코 닉네임이 정확히 같은 사람만 변경 (봇보다 높은 역할 / 서버 주인은 디코 규칙상 변경 불가)
 // ==========================================
+// ─────────────────────────────────────────────
+// 클랜원 분류 (홈페이지·시트 규칙과 같게)
+// - 티어: 사녹티어가 있는 클랜원 (서바이버~브론즈)
+// - 배치: 클랜원인데 아직 100판이 안 된 사람
+// - 대기: 시트 B열이 '대기'이거나 강퇴 기준에 해당하는 사람
+//         (인게임 클랜 탈퇴 / PUBG 아이디 없음 / 2주 이상 미접속 / 2주간 클랜원 동반 0판, 가입 2주 이내는 접속·동반 기준 제외)
+// - 손님: 시트 B열이 '손님'이거나, 시트에 없고 디코에만 있는 사람
+// ─────────────────────────────────────────────
+const TIER_CODE = { '서바이버': '1서', '마스터': '2마', '다이아몬드': '3다', '크리스탈': '4크', '플래티넘': '5플', '골드': '6골', '실버': '7실', '브론즈': '8브' };
+const KICK_DAYS = 14;
+const daysSince = (d) => {
+  if (!d) return null;
+  const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00+09:00');
+  return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
+};
+function kickReasons(r, clans) {
+  const cell = String(r.tier ?? '').trim();
+  if (cell === '손님') return [];
+  const out = [];
+  const list = clans || [];
+  if (list.length && r.ingame) {
+    const ours = list.some(c => c.name === r.ingame);
+    if (cell === '대기' && ours) out.push('인게임 미추방');
+    if (cell !== '대기' && !ours) out.push('인게임 탈퇴');
+  }
+  if (r.idStatus === '아이디 없음') { out.push('아이디 없음'); return out; }
+  const isNew = (daysSince(r.joinDate) ?? 999) < KICK_DAYS;
+  const days = daysSince(r.lastLogin);
+  if (!isNew && (days === null || days >= KICK_DAYS)) out.push('2주 미접속');
+  if (!isNew && Number(r.companions) === 0) out.push('2주 동반 0판');
+  return out;
+}
+function targetOf(r, clans) {
+  const tierName = String(r.sanhokTier || '').split(' ')[0];
+  const cell = String(r.tier ?? '').trim();
+  if (cell === '손님' || tierName === '손님') return { code: '', role: '손님' };
+  if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '대기', role: '대기' };
+  if (TIER_CODE[tierName]) return { code: TIER_CODE[tierName], role: tierName };
+  if (cell === '배치' || tierName === '배치') return { code: '배치', role: '배치' };
+  return { code: '', role: '' };
+}
+
 if ((process.env.RENAME_NICKS || 'on') !== 'off') {
   const TIER_NO = { '서바이버': '1서', '마스터': '2마', '다이아몬드': '3다', '크리스탈': '4크', '플래티넘': '5플', '골드': '6골', '실버': '7실', '브론즈': '8브' };
   const norm = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
@@ -80,11 +122,7 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     for (const r of rows) {
       const key = norm(r.nickname);
       if (!key) continue;
-      const name = String(r.sanhokTier || '').split(' ')[0];
-      const tierCell = String(r.tier ?? '').trim(); // 시트 B열 (1~8 / 배치 / 대기 / 손님)
-      let no = TIER_NO[name] || '';
-      if (!no && (tierCell === '배치' || name === '배치')) no = '배치'; // 100판 미만도 예전 [ 3군 ] 표시를 [ 배치 ]로 정리
-      if (!no && (tierCell === '대기' || name === '대기')) no = '대기';
+      const no = targetOf(r, sheet.clans).code; // 1서~8브 / 배치 / 대기 ('' = 손님 등은 그대로 둠)
       byNick.set(key, byNick.has(key) ? 'DUP' : no); // 같은 닉네임이 2명 이상이면 건너뜀
     }
 
@@ -101,6 +139,12 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       throw new Error('Discord API 요청 한도 초과');
     }
 
+    const gInfo = await dget('/guilds/' + guild.id);
+    const meUser = await dget('/users/@me');
+    const meM = await dget('/guilds/' + guild.id + '/members/' + meUser.id);
+    const topRole = (ids) => ids.map(id => gInfo.roles.find(x => x.id === id)).filter(Boolean).sort((a, b) => b.position - a.position)[0];
+    const botTopRole = topRole(meM.roles);
+    console.log('봇 최고 역할: ' + (botTopRole ? botTopRole.name + ' (위치 ' + botTopRole.position + ')' : '없음'));
     let changed = 0, same = 0, denied = 0;
     const deniedNames = [];
     for (const m of allMembers) {
@@ -115,7 +159,11 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       if (next === display) { same++; continue; }
       const res = await dpatch('/guilds/' + guild.id + '/members/' + m.user.id, { nick: next });
       if (res.ok) { changed++; console.log('닉네임 변경: ' + display + ' → ' + next); }
-      else { denied++; deniedNames.push(display + ' (' + res.status + ')'); }
+      else {
+        denied++;
+        const tr = topRole(m.roles);
+        deniedNames.push(display + ' (' + res.status + (m.user.id === gInfo.owner_id ? ', 서버 주인' : tr ? ', 최고 역할 ' + tr.name + ' 위치 ' + tr.position : '') + ')');
+      }
       await new Promise(r => setTimeout(r, 300));
     }
     console.log('닉네임 변경 ' + changed + '명 / 이미 최신 ' + same + '명 / 변경 불가 ' + denied + '명');
@@ -225,29 +273,36 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     const norm2 = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
     const NO_TO_NAME = Object.fromEntries(TIERS.map(t => [t.name, t.name]));
     const sheetRes2 = await fetch(BACKEND + '?t=' + Date.now(), { redirect: 'follow' });
-    const rows2 = (JSON.parse(await sheetRes2.text()).data) || [];
+    const sheet2 = JSON.parse(await sheetRes2.text());
+    const rows2 = sheet2.data || [];
     const want = new Map();
     for (const r of rows2) {
       const key = norm2(r.nickname);
       if (!key) continue;
-      const tierName = String(r.sanhokTier || '').split(' ')[0];
-      const cell = String(r.tier ?? '').trim();
-      let target = NO_TO_NAME[tierName] || '';
-      if (!target && (cell === '배치' || tierName === '배치')) target = '배치';
-      if (!target && (cell === '대기' || tierName === '대기')) target = '대기';
+      const target = targetOf(r, sheet2.clans).role;
       want.set(key, want.has(key) ? 'DUP' : target);
     }
-    const managed = new Set([...TIERS.map(t => t.name), '배치', '대기', ...OLD_NAMES].map(n => (byName(n) || {}).id).filter(Boolean));
+    const managed = new Set([...TIERS.map(t => t.name), '배치', '대기', '손님', ...OLD_NAMES].map(n => (byName(n) || {}).id).filter(Boolean));
+    const STAFF = new Set(['관리자', '디코관리자'].map(n => (byName(n) || {}).id).filter(Boolean));
+    const counts = {};
+    const newGuests = [];
     let added = 0, removed = 0, ok = 0, fail = 0;
     const failNames = [];
     const done = new Set();
     for (const m of allMembers) {
       const display = m.nick || m.user.global_name || m.user.username || '';
-      const target = want.get(norm2(display));
-      if (!target || target === 'DUP') continue;
+      let target = want.get(norm2(display));
+      if (target === 'DUP') continue;
+      if (target === undefined) {
+        if (m.roles.some(id => STAFF.has(id))) continue; // 운영진 역할이 있는 사람은 손님으로 바꾸지 않음
+        target = '손님'; // 시트에 없고 디코에만 있는 사람
+      }
+      if (!target) continue;
       const targetRole = byName(target);
       if (!targetRole) continue;
       done.add(m.user.id);
+      counts[target] = (counts[target] || 0) + 1;
+      if (target === '손님' && !m.roles.includes(targetRole.id)) newGuests.push(display);
       let bad = false;
       if (!m.roles.includes(targetRole.id)) {
         const res = await dreq('PUT', '/guilds/' + guild.id + '/members/' + m.user.id + '/roles/' + targetRole.id);
@@ -261,6 +316,10 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
       if (bad) { fail++; failNames.push(display); } else ok++;
     }
     console.log('[역할] 클랜원 ' + ok + '명 정리 (역할 추가 ' + added + ' / 예전 역할 제거 ' + removed + ')' + (fail ? ' / 실패 ' + fail + '명: ' + failNames.join(', ') : ''));
+    console.log('[역할] 분류: ' + Object.entries(counts).map(([k, v]) => k + ' ' + v).join(', '));
+    if (newGuests.length) console.log('[역할] 새로 손님이 된 사람(시트에 없음): ' + newGuests.join(', '));
+    const daegi = rows2.filter(r => targetOf(r, sheet2.clans).role === '대기').map(r => (r.nickname || r.id) + '(' + (kickReasons(r, sheet2.clans).join('·') || '시트 대기') + ')');
+    if (daegi.length) console.log('[역할] 대기 대상: ' + daegi.join(', '));
     const leftover = allMembers.filter(m => !done.has(m.user.id) && OLD_NAMES.some(n => byName(n) && m.roles.includes(byName(n).id))).map(m => m.nick || m.user.global_name || m.user.username);
     if (leftover.length) console.log('[역할] 아직 1~4군 역할이 남은 사람(시트에서 못 찾음): ' + leftover.join(', '));
   } catch (e) {
