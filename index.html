@@ -118,6 +118,7 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #0891b2; }
   </style>
+<style>.honor-ico{width:18px;height:18px}@media (min-width:640px){.honor-ico{width:var(--hs);height:var(--hs)}}</style>
 </head>
 <body class="antialiased selection:bg-cyan-200 selection:text-cyan-900">
 
@@ -405,7 +406,7 @@
                       <div><b style="color:#f6b20a">6 골드</b> 2,200~2,799</div>
                       <div><b style="color:#8b96a4">7 실버</b> 1,600~2,199</div>
                       <div><b style="color:#c9773c">8 브론즈</b> 1,599 이하</div>
-                      <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 RP는 최대 1,750점(전체의 35%)이에요. 브리핑으로는 플레이 RP 티어보다 1단계까지만 올라갈 수 있고, 심사 전에는 브리핑 0점이에요.</div>
+                      <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 RP는 최대 1,750점(전체의 35%)이에요. 티어는 플레이 RP + 브리핑 RP 최종 합산 점수로 정해져요. 심사 전에는 브리핑 0점이에요.</div>
                     </div>
                   </div>
                   <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 100판 미만은 배치(예상 RP만 표시) · 손님·대기 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
@@ -1669,17 +1670,7 @@
     // 상위 티어 인원 제한: 서바이버 = 정식 랭크 상위 2% + 평딜 500 이상 / 마스터 = 상위 5% 이내 (둘 다 3,400 RP 이상)
     const SURVIVOR_TOP_PCT = 0.01, MASTER_TOP_PCT = 0.05;
     function applyTopTierLimits(members) {
-      // 브리핑으로는 플레이 RP 티어보다 1단계까지만 올라감 (2단계 이상 불가)
-      members.forEach(m => {
-        if (!m.rank || m.playRp === null || m.playRp === undefined) return;
-        const pt = rankFromRP(Math.max(1000, m.playRp));
-        const pi = RANK_ORDER.indexOf(pt.key), ti = RANK_ORDER.indexOf(m.rank.key);
-        if (pi - ti >= 2) {
-          const key = RANK_ORDER[pi - 1];
-          const t = RANK_TIERS.find(x => x.key === key);
-          m.rank = { key, name: t.name, div: (key === 'master' || key === 'survivor') ? '' : 'I', color: t.color, color2: t.color2 };
-        }
-      });
+      // 최종 합산 RP(플레이 + 브리핑)로 티어 결정 — 별도 제한 없음
     }
 
     // 4NOK 오리지널 티어 마크 (방패 + 티어별 문양, 상위 티어는 날개)
@@ -1807,7 +1798,7 @@
       const arrow = (k) => rankSort.key === k ? (rankSort.dir === 'desc' ? ' ▼' : ' ▲') : ' ↕';
       const hcell = (k, label, cls) => '<button type="button" onclick="setRankSort(\'' + k + '\')" class="' + cls + ' hover:text-cyan-700 ' + (rankSort.key === k ? 'text-cyan-700 font-bold' : '') + '">' + label + '<span class="text-[9px] opacity-70">' + arrow(k) + '</span></button>';
       const header = '<div class="hidden md:flex items-center gap-3 px-4 sm:px-5 py-2 border-b border-tactical-border bg-slate-50 text-[11px] text-slate-400 select-none">'
-        + hcell('no', '순위', 'w-7 text-center') + '<div style="width:42px"></div><div class="flex-1">아이디</div><div class="w-16 shrink-0"></div>'
+        + hcell('no', '순위', 'w-7 text-center') + '<div style="width:42px"></div><div class="flex-1">아이디</div><div class="w-10 sm:w-16 shrink-0"></div>'
         + hcell('rp', 'RP', 'w-28 text-left pl-2')
         + '<div class="grid grid-cols-6 gap-4 text-right w-[420px] shrink-0">' + hcell('dmg', '평딜', 'text-right') + hcell('kill', '평균킬', 'text-right') + hcell('assist', '어시', 'text-right') + hcell('win', '치킨', 'text-right') + hcell('top10', 'TOP10', 'text-right') + hcell('games', '판수', 'text-right') + '</div>'
         + '</div>';
@@ -1822,7 +1813,7 @@
           +   '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
           +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
           + '</div>'
-          + '<div class="w-16 shrink-0 flex items-center justify-end gap-1">' + honorIconsHtml(m, 26) + '</div>'
+          + '<div class="w-10 sm:w-16 shrink-0 flex items-center justify-end gap-0.5 sm:gap-1">' + honorIconsHtml(m, 26) + '</div>'
           + '<div class="text-right md:text-left w-24 md:w-28 shrink-0 md:pl-2">'
           +   '<div class="font-hud font-bold text-lg text-slate-900 leading-none">' + m.rp.toLocaleString() + '<span class="text-[11px] text-slate-400"> RP</span></div>'
           +   '<div class="md:hidden text-[11px] text-slate-400 mt-1">평딜 ' + m.avgDamage + ' · 킬 ' + (m.kills / g).toFixed(1) + '</div>'
@@ -2063,10 +2054,11 @@
         + '<text x="16" y="20.4" text-anchor="middle" font-size="12" font-weight="900" font-family="Arial, sans-serif" fill="' + t.color + '">' + grade + '</text></svg>';
     }
     function honorIconsHtml(m, size) {
+      // 브리핑 S·A 등급만 훈장 + AIM 메달 / 모바일은 작게(18px)
       let h = '';
-      if (m.briefGrade && BRIEF_TIER_COLOR[m.briefGrade]) h += briefMedalSvg(m.briefGrade, size);
+      if (m.briefGrade === 'S' || m.briefGrade === 'A') h += briefMedalSvg(m.briefGrade, size);
       if (m.aim) h += aimMedalSvg(size);
-      return h;
+      return h.replace(/<svg width="\d+" height="\d+"/g, '<svg style="--hs:' + size + 'px"').replace(/class="shrink-0 drop-shadow-sm"/g, 'class="honor-ico shrink-0 drop-shadow-sm"');
     }
 
     // ===== 브리핑 심사 =====
