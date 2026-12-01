@@ -124,26 +124,144 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
 }
 
 // ─────────────────────────────────────────────
-// 역할 점검 (읽기 전용 - 아무것도 바꾸지 않음): 역할 목록·인원·채널 권한·봇 권한·부스트 단계를 로그로 남김
+// 사녹티어 디코 역할
+// - 서바이버~브론즈 8개 역할(아이콘: scripts/tier-icons.json)과 '대기' 역할이 없으면 만듦
+// - 채널 권한: 8티어 모두 기존 '3군'과 같게, '대기'는 기존 '4군'과 같게 복사 (처음 만들 때 한 번)
+// - '군 배정 대기' 역할은 이름만 '배치'로 변경
+// - 시트에서 찾은 클랜원에게 맞는 역할 1개만 붙이고, 1~4군·다른 티어 역할은 뺌 (역할 자체는 지우지 않음)
+// - 손님·시트에 없는 사람·중복 닉네임은 건드리지 않음
 // ─────────────────────────────────────────────
-try {
-  const g = await dget('/guilds/' + guild.id);
-  const me = await dget('/users/@me');
-  const meMember = await dget('/guilds/' + guild.id + '/members/' + me.id);
-  const roles = g.roles.slice().sort((a, b) => b.position - a.position);
-  const cnt = {};
-  for (const m of allMembers) for (const id of m.roles) cnt[id] = (cnt[id] || 0) + 1;
-  const chans = await dget('/guilds/' + guild.id + '/channels');
-  const usedIn = {};
-  for (const c of chans) for (const o of (c.permission_overwrites || [])) if (o.type === 0) (usedIn[o.id] = usedIn[o.id] || []).push(c.name);
-  const botTop = Math.max(0, ...meMember.roles.map(id => (g.roles.find(x => x.id === id) || {}).position || 0));
-  let perms = 0n;
-  for (const id of [...meMember.roles, g.id]) { const x = g.roles.find(y => y.id === id); if (x) perms |= BigInt(x.permissions); }
-  console.log('[역할 점검] 서버 부스트 단계: ' + g.premium_tier + ' (역할 아이콘 이미지는 2단계부터 가능)');
-  console.log('[역할 점검] 봇 권한: 관리자=' + ((perms & 8n) ? 'O' : 'X') + ' / 역할관리=' + ((perms & 0x10000000n) ? 'O' : 'X') + ' / 별명관리=' + ((perms & 0x8000000n) ? 'O' : 'X') + ' / 봇 역할 위치=' + botTop);
-  for (const x of roles) {
-    console.log('[역할 점검] ' + x.position + ' | ' + x.name + ' | 인원 ' + (cnt[x.id] || 0) + ' | 색 #' + x.color.toString(16).padStart(6, '0') + ' | 아이콘 ' + (x.icon ? '이미지' : (x.unicode_emoji || '없음')) + (x.managed ? ' | 봇역할' : '') + (usedIn[x.id] ? ' | 채널권한: ' + usedIn[x.id].join(', ') : ''));
+if ((process.env.SYNC_ROLES || 'on') !== 'off') {
+  try {
+    const fs = await import('node:fs');
+    const ICONS = JSON.parse(fs.readFileSync(new URL('./tier-icons.json', import.meta.url), 'utf8'));
+    const TIERS = [
+      { no: '1서', name: '서바이버', key: 'survivor', color: 0xd1400f },
+      { no: '2마', name: '마스터', key: 'master', color: 0xa3245e },
+      { no: '3다', name: '다이아몬드', key: 'diamond', color: 0x1f6fd1 },
+      { no: '4크', name: '크리스탈', key: 'crystal', color: 0x6d4fd1 },
+      { no: '5플', name: '플래티넘', key: 'platinum', color: 0x138a82 },
+      { no: '6골', name: '골드', key: 'gold', color: 0xb8860b },
+      { no: '7실', name: '실버', key: 'silver', color: 0x6b7787 },
+      { no: '8브', name: '브론즈', key: 'bronze', color: 0x9a5b2e }
+    ];
+    const OLD_NAMES = ['1군', '2군', '3군', '4군'];
+
+    async function dreq(method, path, body) {
+      for (let i = 0; i < 6; i++) {
+        const res = await fetch(API + path, { method, headers: { ...headers, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+        if (res.status === 429) {
+          const j = await res.json().catch(() => ({}));
+          await new Promise(r => setTimeout(r, (j.retry_after || 1) * 1000 + 300));
+          continue;
+        }
+        return res;
+      }
+      throw new Error('Discord API 요청 한도 초과');
+    }
+    const loadRoles = async () => (await dget('/guilds/' + guild.id)).roles;
+
+    let roles = await loadRoles();
+    const byName = (n) => roles.find(x => x.name === n);
+    const chans = await dget('/guilds/' + guild.id + '/channels');
+    const copyOverwrites = async (fromId, toId) => {
+      let n = 0;
+      for (const c of chans) {
+        const o = (c.permission_overwrites || []).find(x => x.type === 0 && x.id === fromId);
+        if (!o) continue;
+        await dreq('PUT', '/channels/' + c.id + '/permissions/' + toId, { type: 0, allow: o.allow, deny: o.deny });
+        n++;
+      }
+      return n;
+    };
+    const createRole = async (name, color, icon, template) => {
+      const body = { name, color, hoist: template ? template.hoist : true, mentionable: false, permissions: template ? template.permissions : '0' };
+      let res = await dreq('POST', '/guilds/' + guild.id + '/roles', icon ? { ...body, icon } : body);
+      if (!res.ok && icon) res = await dreq('POST', '/guilds/' + guild.id + '/roles', body); // 아이콘이 거부되면 아이콘 없이
+      if (!res.ok) throw new Error(name + ' 역할 생성 실패 ' + res.status + ' ' + (await res.text()));
+      const role = await res.json();
+      const n = template ? await copyOverwrites(template.id, role.id) : 0;
+      console.log('[역할] 새로 만듦: ' + name + (icon ? ' (아이콘)' : '') + ' / 채널 권한 ' + n + '개 복사');
+      return role;
+    };
+
+    // 1) 역할 준비
+    const t3 = byName('3군'), t4 = byName('4군');
+    let created = false;
+    for (const t of TIERS) {
+      const ex = byName(t.name);
+      if (!ex) { await createRole(t.name, t.color, ICONS[t.key], t3); created = true; }
+      else if (!ex.icon && ICONS[t.key]) { await dreq('PATCH', '/guilds/' + guild.id + '/roles/' + ex.id, { icon: ICONS[t.key] }); }
+    }
+    if (!byName('배치') && byName('군 배정 대기')) {
+      const res = await dreq('PATCH', '/guilds/' + guild.id + '/roles/' + byName('군 배정 대기').id, { name: '배치' });
+      console.log('[역할] 이름 변경: 군 배정 대기 → 배치 ' + (res.ok ? '완료' : '실패 ' + res.status));
+      created = true;
+    }
+    if (!byName('대기')) { await createRole('대기', 0x95a5a6, null, t4); created = true; }
+    roles = await loadRoles();
+
+    // 2) 순서: 새 역할을 기존 1군 바로 위에 서바이버 → 브론즈 → 배치 → 대기 순으로 정렬
+    if (created) {
+      const me = await dget('/users/@me');
+      const meMember = await dget('/guilds/' + guild.id + '/members/' + me.id);
+      const botTop = Math.max(0, ...meMember.roles.map(id => (roles.find(x => x.id === id) || {}).position || 0));
+      const newNames = [...TIERS.map(t => t.name), '배치', '대기'];
+      const below = roles.filter(x => x.id !== guild.id && x.position < botTop).sort((a, b) => b.position - a.position);
+      const rest = below.filter(x => !newNames.includes(x.name));
+      const news = newNames.map(n => byName(n)).filter(Boolean);
+      let at = rest.findIndex(x => x.name === '1군');
+      if (at < 0) at = rest.findIndex(x => x.name === '손님');
+      if (at < 0) at = 0;
+      const ordered = [...rest.slice(0, at), ...news, ...rest.slice(at)];
+      const top = Math.max(...below.map(x => x.position));
+      const payload = ordered.map((x, i) => ({ id: x.id, position: top - i })).filter(p => p.position >= 1);
+      const res = await dreq('PATCH', '/guilds/' + guild.id + '/roles', payload);
+      console.log('[역할] 순서 정리 ' + (res.ok ? '완료' : '실패 ' + res.status + ' ' + (await res.text())));
+      roles = await loadRoles();
+    }
+
+    // 3) 클랜원 역할 붙이기
+    const norm2 = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+    const NO_TO_NAME = Object.fromEntries(TIERS.map(t => [t.name, t.name]));
+    const sheetRes2 = await fetch(BACKEND + '?t=' + Date.now(), { redirect: 'follow' });
+    const rows2 = (JSON.parse(await sheetRes2.text()).data) || [];
+    const want = new Map();
+    for (const r of rows2) {
+      const key = norm2(r.nickname);
+      if (!key) continue;
+      const tierName = String(r.sanhokTier || '').split(' ')[0];
+      const cell = String(r.tier ?? '').trim();
+      let target = NO_TO_NAME[tierName] || '';
+      if (!target && (cell === '배치' || tierName === '배치')) target = '배치';
+      if (!target && (cell === '대기' || tierName === '대기')) target = '대기';
+      want.set(key, want.has(key) ? 'DUP' : target);
+    }
+    const managed = new Set([...TIERS.map(t => t.name), '배치', '대기', ...OLD_NAMES].map(n => (byName(n) || {}).id).filter(Boolean));
+    let added = 0, removed = 0, ok = 0, fail = 0;
+    const failNames = [];
+    for (const m of allMembers) {
+      const display = m.nick || m.user.global_name || m.user.username || '';
+      const target = want.get(norm2(display));
+      if (!target || target === 'DUP') continue;
+      const targetRole = byName(target);
+      if (!targetRole) continue;
+      let bad = false;
+      if (!m.roles.includes(targetRole.id)) {
+        const res = await dreq('PUT', '/guilds/' + guild.id + '/members/' + m.user.id + '/roles/' + targetRole.id);
+        if (res.ok) added++; else bad = true;
+      }
+      for (const rid of m.roles) {
+        if (rid === targetRole.id || !managed.has(rid)) continue;
+        const res = await dreq('DELETE', '/guilds/' + guild.id + '/members/' + m.user.id + '/roles/' + rid);
+        if (res.ok) removed++; else bad = true;
+      }
+      if (bad) { fail++; failNames.push(display); } else ok++;
+    }
+    console.log('[역할] 클랜원 ' + ok + '명 정리 (역할 추가 ' + added + ' / 예전 역할 제거 ' + removed + ')' + (fail ? ' / 실패 ' + fail + '명: ' + failNames.join(', ') : ''));
+    const leftover = allMembers.filter(m => OLD_NAMES.some(n => byName(n) && m.roles.includes(byName(n).id))).map(m => m.nick || m.user.global_name || m.user.username);
+    if (leftover.length) console.log('[역할] 아직 1~4군 역할이 남은 사람(시트에서 못 찾음): ' + leftover.join(', '));
+  } catch (e) {
+    console.log('[역할] 실패: ' + e.message);
   }
-} catch (e) {
-  console.log('[역할 점검] 실패: ' + e.message);
 }
