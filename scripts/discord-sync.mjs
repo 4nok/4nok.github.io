@@ -56,6 +56,44 @@ for (let page = 0; page < 20; page++) {
 }
 console.log('디코 서버: ' + guild.name + ' / 멤버 ' + names.length + '명');
 
+// ── 손님 → 신입 자동 매칭 ──
+// 디코 표시 이름이 시트 닉네임과 딱 맞지 않아도, 아래 중 하나가 한 명에게만 맞으면 같은 사람으로 봄
+//  ① 디코 계정 이름(global_name / username)이 시트 닉네임과 같음
+//  ② 디코 이름에 년생(숫자)이 없고, '/' 뒤 년생을 뺀 시트 이름이 한 명뿐이고 같음 (예: 디코 '멍게' = 시트 '멍게/90')
+// 매칭되면 닉네임을 시트 기준(멍게_90)으로 바꾸고 티어·배치·대기 역할을 붙임
+const normA = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+const stripYear = (k) => k.replace(/\d+$/, '');
+const ALIAS = new Map();
+try {
+  const pre = JSON.parse(await (await fetch(BACKEND + '?t=' + Date.now(), { redirect: 'follow' })).text());
+  const sheetNicks = (pre.data || []).map(r => String(r.nickname || '').trim()).filter(Boolean);
+  const sheetKey = new Map();
+  sheetNicks.forEach(n => { const k = normA(n); if (k) sheetKey.set(k, sheetKey.has(k) ? 'DUP' : n); });
+  const byBase = new Map();
+  sheetNicks.forEach(n => { const b = stripYear(normA(n)); if (b) byBase.set(b, byBase.has(b) ? 'DUP' : n); });
+  const dispKeys = new Set(allMembers.map(m => normA(m.nick || m.user.global_name || m.user.username)));
+  const cand = new Map(); // 시트 닉네임 → 후보 디코 멤버들
+  for (const m of allMembers) {
+    const disp = normA(m.nick || m.user.global_name || m.user.username);
+    if (!disp || sheetKey.has(disp)) continue; // 이미 정확히 맞음
+    let hit = null;
+    for (const alt of [m.user.global_name, m.user.username]) {
+      const k = normA(alt);
+      const n = sheetKey.get(k);
+      if (k && n && n !== 'DUP' && !dispKeys.has(k)) { hit = n; break; }
+    }
+    if (!hit && !/\d/.test(disp)) {
+      const n = byBase.get(disp);
+      if (n && n !== 'DUP' && !dispKeys.has(normA(n))) hit = n;
+    }
+    if (hit) { if (!cand.has(hit)) cand.set(hit, []); cand.get(hit).push(m.user.id); }
+  }
+  for (const [n, ids] of cand) if (ids.length === 1) ALIAS.set(ids[0], n);
+  if (ALIAS.size) console.log('손님→클랜원 자동 매칭 ' + ALIAS.size + '명: ' + [...ALIAS.values()].join(', '));
+  for (const n of ALIAS.values()) names.push(n); // 시트 '디코' 열 O 표시
+} catch (e) { console.log('자동 매칭 실패: ' + e.message); }
+const dispOf = (m) => ALIAS.has(m.user.id) ? ALIAS.get(m.user.id).replace(/\//g, '_') : (m.nick || m.user.global_name || m.user.username || '');
+
 // 구글 시트로 전송 (시트의 '디코' 열에 O / X 기록)
 const res = await fetch(BACKEND, {
   method: 'POST',
@@ -99,7 +137,11 @@ function kickReasons(r, clans) {
   if (list.length && r.ingame) {
     const ours = list.some(c => c.name === r.ingame);
     if (cell === '대기' && ours) out.push('인게임 미추방');
-    if (cell !== '대기' && !ours) out.push('인게임 탈퇴');
+    if (cell !== '대기' && !ours) {
+      // 가입 7일 이내 신입은 인게임 가입 대기 중으로 보고 대기 처리하지 않음 (7일이 지나도 미가입이면 정리 대상)
+      const jd = daysSince(r.joinDate);
+      if (jd === null || jd >= 7) out.push(jd !== null && jd < KICK_DAYS ? '신입 1주 인게임 미가입' : '인게임 탈퇴');
+    }
   }
   if (r.idStatus === '아이디 없음') { out.push('아이디 없음'); return out; }
   const isNew = (daysSince(r.joinDate) ?? 999) < KICK_DAYS;
@@ -164,7 +206,7 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     let changed = 0, same = 0, denied = 0;
     const deniedNames = [];
     for (const m of allMembers) {
-      const display = m.nick || m.user.global_name || m.user.username || '';
+      const display = dispOf(m);
       const key = norm(display);
       let no = byNick.has(key) ? byNick.get(key) : '';
       if (!byNick.has(key) && !m.roles.some(id => STAFF_IDS.has(id))) no = '손님'; // 시트에 없고 디코에만 있는 사람 = 손님
@@ -326,7 +368,7 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     const failNames = [];
     const done = new Set();
     for (const m of allMembers) {
-      const display = m.nick || m.user.global_name || m.user.username || '';
+      const display = dispOf(m);
       let target = want.get(norm2(display));
       if (target === 'DUP') continue;
       if (target === undefined) {
