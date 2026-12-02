@@ -1644,7 +1644,7 @@
     ];
     const RANK_MIN_GAMES = 100;
     // 사녹 RP 배점 (v2 · 실제 경쟁전 티어 분포에 맞춤: 상승폭 축소, 조기 광탈 ×5, 팀킬 감점 삭제)
-    const RP_W = { base: 80, dmg: 5.2, dmgCap: 400, dmgOver: 2.6, kill: 176, dbno: 80, assist: 80, revive: 120, win: 20, top10: 4.8, early: 0.8, prior: 1900, shrinkK: 30, comp: 2, compMax: 100 }; // v4.3 // v4: 플레이 RP(65%) + 브리핑 RP(35%, 최대 1,750)
+    const RP_W = { base: 80, dmg: 5.2, dmgCap: 400, dmgOver: 2.6, kill: 176, dbno: 80, assist: 80, revive: 120, win: 20, top10: 4.8, early: 0.8, prior: 1900, shrinkK: 30, comp: 2, compMax: 100 }; // v4.3 // 플레이 RP + 브리핑 RP(최대 1,400, 미심사는 기본 E등급 700)
     const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
     const BRIEF_CAP = { S: '', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' }; // 등급별 최고 티어
     const BRIEF_UNSCORED = 50; // 미심사 기본 점수 (E등급)
@@ -1659,7 +1659,7 @@
     }
     const BRIEF_TIER_COLOR = { S: 'master', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' };
     const RANK_ORDER = ['survivor', 'master', 'diamond', 'crystal', 'platinum', 'gold', 'silver', 'bronze'];
-    const SURVIVOR_MIN_DAMAGE = 500; // 서바이버: 3,800 RP 이상 + 시즌 평딜 500 이상
+    const SURVIVOR_MIN_DAMAGE = 500; // 서바이버: 6,000 RP 이상 + 시즌 평딜 500 이상
     const RANK_DIVS = ['IV', 'III', 'II', 'I'];
 
     function calcSanhokRP(m, inactiveDays) {
@@ -2446,10 +2446,8 @@
       if (!box || box.dataset.done) return;
       const rows = RANK_TIERS.slice().reverse().map((t, i, arr) => {
         const next = i === 0 ? null : arr[i - 1].min - 1;
-        const range = t.key === 'survivor' ? '정식 랭크 상위 2% + 평딜 500 이상'
-          : t.key === 'master' ? '상위 5% 이내 (3,400 RP 이상)'
-          : t.key === 'diamond' ? '3,000 RP 이상 (마스터 밖이면 다이아 I)'
-          : t.key === 'bronze' ? '1,399 RP 이하'
+        const range = t.key === 'survivor' ? t.min.toLocaleString() + ' RP 이상 + 평딜 500 이상'
+                              : t.key === 'bronze' ? (arr[i - 1].min - 1).toLocaleString() + ' RP 이하'
           : `${t.min.toLocaleString()} ~ ${next.toLocaleString()} RP`;
         const divs = (t.key === 'master' || t.key === 'survivor') ? '단일 등급' : 'IV · III · II · I';
         const ex = { survivor: '클랜 최상위 에이스', master: '최상위 1군', diamond: '1군 중·상위권', crystal: '2군 상위 ~ 1군 문턱', platinum: '2군 평균 ~ 3군 상위', gold: '3군 평균', silver: '4군 상위', bronze: '4군 기초' }[t.key];
