@@ -65,7 +65,9 @@ console.log('운영진방: ' + (staff ? '#' + staff.name : '못 찾음 (' + chan
 
 const results = [];
 for (const it of items) {
-  const l = byNick.get(nickKey(it.nickname)) || [];
+  // '예전닉|새닉' 처럼 여러 이름이 오면 디코에서 한 명으로 찾히는 이름을 씀 (닉변 완료 DM)
+  let l = [];
+  for (const nm of String(it.nickname).split('|')) { l = byNick.get(nickKey(nm)) || []; if (l.length === 1) break; }
   if (l.length !== 1) { results.push({ row: it.row, ok: false, note: l.length ? '디코에 같은 닉네임 ' + l.length + '명' : '디코 닉네임 불일치' }); console.log('건너뜀: ' + it.nickname); continue; }
   const ch = await dreq('POST', '/users/@me/channels', { recipient_id: l[0].user.id });
   if (!ch.ok) { results.push({ row: it.row, ok: false, note: 'DM 채널 실패 ' + ch.status }); continue; }
@@ -103,7 +105,7 @@ for (const it of nitems) {
       '• 닉네임: **' + it.from + ' → ' + it.to + '**',
       '',
       '✅ **본인이 신청한 게 맞다면 이 메시지 아래 ✅ 를 눌러주세요.** (24시간 안에)',
-      '   → 누르면 30분 안에 구글시트에 반영되고, 디코 닉네임도 다음 동기화 때 바뀌어요.',
+      '   → 누르면 보통 1시간 안에 구글시트에 반영되고, 디코 닉네임도 다음 동기화 때 바뀌어요.',
       '',
       '본인이 신청한 게 아니라면 누르지 말고 운영진방에 알려주세요.',
       '  👉 운영진방: <https://open.kakao.com/o/gKTshH8h>'
@@ -117,4 +119,15 @@ for (const it of nitems) {
     await sleep(800);
   } catch (e) { console.log('닉변 확인 오류: ' + e.message); }
 }
-if (nres.length) await post({ action: 'nickAck', results: nres });
+if (nres.length) {
+  const ack = await post({ action: 'nickAck', results: nres });
+  // ✅ 확인된 사람에게 결과 DM (반영 완료 / 보류) — 확인 DM을 보냈던 그 대화방으로
+  for (const a of (ack && ack.applied) || []) {
+    const it = nitems.find(x => x.row === a.row);
+    if (!it || !it.msg || !a.dm) continue;
+    const cid = String(it.msg).split(':')[0];
+    const r = await dreq('POST', '/channels/' + cid + '/messages', { content: String(a.dm).slice(0, 1990) });
+    console.log((r.ok ? '닉변 결과 DM: ' : '닉변 결과 DM 실패: ') + it.from + ' → ' + it.to + (a.ok ? '' : ' (보류)'));
+    await sleep(800);
+  }
+}
