@@ -1,0 +1,69 @@
+// 4NOK 디코 DM 발송 - GitHub Actions(discord-dm.yml)에서 15분마다 실행
+// 홈페이지 관리자 '📨 동반 독려 DM' 버튼으로 쌓인 시트 'DM대기'를 읽어서,
+// 디코 닉네임이 시트 닉네임과 일치하는 사람에게만 DM을 보내고 결과를 기록
+// 필요한 저장소 Secrets: DISCORD_BOT_TOKEN, ADMIN_KEY
+const TOKEN = (process.env.DISCORD_BOT_TOKEN || '').trim();
+const ADMIN_KEY = (process.env.ADMIN_KEY || '').trim();
+const BACKEND = process.env.BACKEND_URL;
+const API = 'https://discord.com/api/v10';
+const headers = { Authorization: 'Bot ' + TOKEN, 'User-Agent': 'DiscordBot (https://4nok.github.io, 1.0)', 'Content-Type': 'application/json' };
+if (!TOKEN || !ADMIN_KEY) { console.error('저장소 Secrets에 DISCORD_BOT_TOKEN, ADMIN_KEY 를 넣어주세요.'); process.exit(1); }
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function post(body) {
+  const res = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ adminKey: ADMIN_KEY }, body)), redirect: 'follow' });
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (e) { throw new Error('시트 응답 오류: ' + text.slice(0, 200)); }
+}
+async function dreq(method, path, body) {
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (res.status === 429) { const j = await res.json().catch(() => ({})); await sleep((j.retry_after || 1) * 1000 + 300); continue; }
+    return res;
+  }
+  throw new Error('Discord API 요청 한도 초과');
+}
+async function dget(path) {
+  const res = await dreq('GET', path);
+  if (!res.ok) throw new Error('Discord API ' + res.status + ': ' + (await res.text()));
+  return res.json();
+}
+// 닉네임 비교는 discord-sync와 같은 규칙 ([..]·(..) 빼고 숫자·영문·한글만, 곰/89 = 곰_89)
+const nickKey = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+
+const pend = await post({ action: 'dmPending' });
+if (pend.status !== 'success') throw new Error('대기 목록 실패: ' + (pend.message || ''));
+const items = pend.items || [];
+if (!items.length) { console.log('보낼 DM 없음'); process.exit(0); }
+
+const guilds = await dget('/users/@me/guilds');
+const guild = guilds[0];
+const byNick = new Map();
+let after = '0';
+for (let page = 0; page < 20; page++) {
+  const list = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after);
+  for (const m of list) {
+    if (m.user && m.user.bot) continue;
+    const key = nickKey(m.nick || m.user.global_name || m.user.username);
+    if (!key) continue;
+    if (!byNick.has(key)) byNick.set(key, []);
+    byNick.get(key).push(m);
+  }
+  if (list.length < 1000) break;
+  after = list[list.length - 1].user.id;
+}
+
+const results = [];
+for (const it of items) {
+  const l = byNick.get(nickKey(it.nickname)) || [];
+  if (l.length !== 1) { results.push({ row: it.row, ok: false, note: l.length ? '디코에 같은 닉네임 ' + l.length + '명' : '디코 닉네임 불일치' }); console.log('건너뜀: ' + it.nickname); continue; }
+  const ch = await dreq('POST', '/users/@me/channels', { recipient_id: l[0].user.id });
+  if (!ch.ok) { results.push({ row: it.row, ok: false, note: 'DM 채널 실패 ' + ch.status }); continue; }
+  const c = await ch.json();
+  const r = await dreq('POST', '/channels/' + c.id + '/messages', { content: String(it.content).slice(0, 1990) });
+  results.push({ row: it.row, ok: r.ok, note: r.ok ? '' : 'DM 차단 등 ' + r.status });
+  console.log((r.ok ? '보냄: ' : '실패: ') + it.nickname);
+  await sleep(800);
+}
+await post({ action: 'dmAck', results });
+console.log('완료: ' + results.filter(x => x.ok).length + '/' + results.length);
