@@ -385,9 +385,11 @@
                     <div class="font-bold text-emerald-400 mb-1">🔺 오르는 점수</div>
                     <table class="w-full"><tbody>
                       <tr><td class="py-0.5 w-20 text-slate-400">기본</td><td class="font-hud text-slate-900">80 RP</td></tr>
-                      <tr><td class="py-0.5 text-slate-400">교전력</td><td><b class="text-slate-900">평딜 × 5.2</b> <span class="text-slate-400">(평딜 250 → +1,300)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 176</b> + <b class="text-slate-900">판당 어시 × 80</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">교전력</td><td><b class="text-slate-900">평딜 × 5.2</b> <span class="text-slate-400">(400 초과분은 × 2.6 · 평딜 250 → +1,300)</span></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 176</b> + <b class="text-slate-900">판당 기절 × 80</b> + <b class="text-slate-900">판당 어시 × 80</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">팀워크</td><td><b class="text-slate-900">판당 팀원 소생 × 120</b> <span class="text-slate-400">(판당 0.5회 → +60)</span></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">클랜 동반</td><td><b class="text-slate-900">2주 클랜원 동반판 × 2</b> <span class="text-slate-400">(최대 +100)</span></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">판수 보정</td><td>판수가 적을수록 클랜 평균(1,900) 쪽으로 당겨요 <span class="text-slate-400">(100판 77% · 300판 91% 반영)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">우승</td><td><b class="text-slate-900">치킨 승률(%) × 20</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">생존</td><td><b class="text-slate-900">TOP10 진입률(%) × 4.8</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">브리핑</td><td><b class="text-slate-900">1,400 × 심사 평균(100점) ÷ 100</b> <span class="text-slate-400">(최대 1,400 · 미심사 0)</span></td></tr>
@@ -396,21 +398,21 @@
                   <div class="rounded-lg bg-red-50 border border-red-200/70 p-2.5 mt-2">
                     <div class="font-bold text-red-400 mb-1">🔻 깎이는 점수</div>
                     <table class="w-full"><tbody>
-                      <tr><td class="py-0.5 w-20 text-slate-400">조기 광탈</td><td><b class="text-slate-900">(100 − TOP10 진입률%) × 1.6</b></td></tr>
+                      <tr><td class="py-0.5 w-20 text-slate-400">조기 광탈</td><td><b class="text-slate-900">(100 − TOP10 진입률%) × 0.8</b></td></tr>
                       
                       <tr><td class="py-0.5 text-slate-400">휴면</td><td>14일 넘게 미접속 시 <b class="text-slate-900">하루 −16 RP</b></td></tr>
                     </tbody></table>
                     <div class="text-[11px] text-slate-400 mt-1">최저 1,000 RP 보호</div>
                   </div>
                   <div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mt-2">
-                    <div class="font-bold text-slate-900 mb-1">🏅 티어 기준 <span class="font-normal text-slate-400">(플레이 RP + 브리핑 RP 합산, 150점마다 IV → I)</span></div>
+                    <div class="font-bold text-slate-900 mb-1">🏅 티어 기준 <span class="font-normal text-slate-400">(플레이 RP + 브리핑 RP 합산, 상위 티어일수록 구간이 넓어요 · 구간을 4등분해 IV → I)</span></div>
                     <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                      <div><b style="color:#f55c28">1 서바이버</b> 5,300↑ + 평딜 500↑</div>
-                      <div><b style="color:#d62e7b">2 마스터</b> 4,600~5,299</div>
-                      <div><b style="color:#458ee8">3 다이아</b> 4,000~4,599</div>
-                      <div><b style="color:#8a6fe6">4 크리스탈</b> 3,400~3,999</div>
-                      <div><b style="color:#16c4b8">5 플래티넘</b> 2,800~3,399</div>
-                      <div><b style="color:#f6b20a">6 골드</b> 2,200~2,799</div>
+                      <div><b style="color:#f55c28">1 서바이버</b> 6,000↑ + 평딜 500↑</div>
+                      <div><b style="color:#d62e7b">2 마스터</b> 5,100~5,999</div>
+                      <div><b style="color:#458ee8">3 다이아</b> 4,300~5,099</div>
+                      <div><b style="color:#8a6fe6">4 크리스탈</b> 3,550~4,299</div>
+                      <div><b style="color:#16c4b8">5 플래티넘</b> 2,850~3,549</div>
+                      <div><b style="color:#f6b20a">6 골드</b> 2,200~2,849</div>
                       <div><b style="color:#8b96a4">7 실버</b> 1,600~2,199</div>
                       <div><b style="color:#c9773c">8 브론즈</b> 1,599 이하</div>
                       <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 RP는 최대 1,400점(전체의 약 35%)이에요. 티어는 플레이 RP + 브리핑 RP 최종 합산 점수로 정해져요. 심사 전에는 브리핑 0점이에요.</div>
@@ -1059,13 +1061,14 @@
       const num = (v) => Number(v) || 0;
       const kills = num(raw.kills), assists = num(raw.assists), wins = num(raw.wins), top10s = num(raw.top10s), teamKills = num(raw.teamKills), suicides = num(raw.suicides);
       const revives = num(raw.revives);
+      const dbnos = num(raw.dbnos);
 
       const ingame = String(raw.ingame ?? '').trim(); // 인게임 클랜 가입 상태 (클랜 이름 / 없음 / 다른클랜)
 
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives,
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -1631,15 +1634,15 @@
       { key: 'bronze',   name: '브론즈',     min: 1000, color: '#c9773c', color2: '#e4b389' },
       { key: 'silver',   name: '실버',       min: 1600, color: '#8b96a4', color2: '#dfe6ee' },
       { key: 'gold',     name: '골드',       min: 2200, color: '#f6b20a', color2: '#ffe59e' },
-      { key: 'platinum', name: '플래티넘',   min: 2800, color: '#16c4b8', color2: '#b1f3e9' },
-      { key: 'crystal',  name: '크리스탈',   min: 3400, color: '#8a6fe6', color2: '#ddd2ff' },
-      { key: 'diamond',  name: '다이아몬드', min: 4000, color: '#458ee8', color2: '#c9e6ff' },
-      { key: 'master',   name: '마스터',     min: 4600, color: '#d62e7b', color2: '#ffc7e0' },
-      { key: 'survivor', name: '서바이버',   min: 5300, color: '#f55c28', color2: '#ffd970' }
+      { key: 'platinum', name: '플래티넘',   min: 2850, color: '#16c4b8', color2: '#b1f3e9' },
+      { key: 'crystal',  name: '크리스탈',   min: 3550, color: '#8a6fe6', color2: '#ddd2ff' },
+      { key: 'diamond',  name: '다이아몬드', min: 4300, color: '#458ee8', color2: '#c9e6ff' },
+      { key: 'master',   name: '마스터',     min: 5100, color: '#d62e7b', color2: '#ffc7e0' },
+      { key: 'survivor', name: '서바이버',   min: 6000, color: '#f55c28', color2: '#ffd970' }
     ];
     const RANK_MIN_GAMES = 100;
     // 사녹 RP 배점 (v2 · 실제 경쟁전 티어 분포에 맞춤: 상승폭 축소, 조기 광탈 ×5, 팀킬 감점 삭제)
-    const RP_W = { base: 80, dmg: 5.2, kill: 176, assist: 80, revive: 120, win: 20, top10: 4.8, early: 1.6 }; // v4.2: 소생 가점 추가, 팀킬·자살 감점 없음 // v4: 플레이 RP(65%) + 브리핑 RP(35%, 최대 1,750)
+    const RP_W = { base: 80, dmg: 5.2, dmgCap: 400, dmgOver: 2.6, kill: 176, dbno: 80, assist: 80, revive: 120, win: 20, top10: 4.8, early: 0.8, prior: 1900, shrinkK: 30, comp: 2, compMax: 100 }; // v4.3 // v4: 플레이 RP(65%) + 브리핑 RP(35%, 최대 1,750)
     const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
     const BRIEF_CAP = { S: '', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' }; // 등급별 최고 티어
     const BRIEF_RP_MAX = 1400; // 브리핑 RP 최대 (심사 평균 100점일 때)
@@ -1662,12 +1665,16 @@
       if (!m.kills && !m.assists && !m.top10s && !m.wins) return null; // 아직 상세 전적 미수집
       const avgKill = m.kills / g, avgAssist = m.assists / g;
       const winPct = m.wins / g * 100, top10Pct = m.top10s / g * 100;
+      const dmgAvg = Number(m.avgDamage) || 0;
       let play = RP_W.base
-        + (Number(m.avgDamage) || 0) * RP_W.dmg
+        + Math.min(dmgAvg, RP_W.dmgCap) * RP_W.dmg + Math.max(0, dmgAvg - RP_W.dmgCap) * RP_W.dmgOver // 평딜 400 초과분은 절반
+        + (Number(m.dbnos) || 0) / g * RP_W.dbno // 기절시킨 수
         + avgKill * RP_W.kill + avgAssist * RP_W.assist
         + winPct * RP_W.win + top10Pct * RP_W.top10
         + (Number(m.revives) || 0) / g * RP_W.revive
         - (100 - top10Pct) * RP_W.early;
+      play = RP_W.prior + (play - RP_W.prior) * g / (g + RP_W.shrinkK); // 판수 신뢰도 보정 (적을수록 클랜 평균 쪽으로)
+      play += Math.min(RP_W.compMax, (Number(m.companions) || 0) * RP_W.comp); // 2주 클랜 동반 보너스
       if (inactiveDays !== null && inactiveDays > 14) play -= (inactiveDays - 14) * 16; // 휴면 감점
       m.playRp = Math.round(play);
       m.briefRp = (m.briefing !== null && m.briefing !== undefined) ? Math.round(BRIEF_RP_MAX * Math.min(100, Math.max(0, m.briefing)) / 100) : 0; // 미심사 0
@@ -1679,7 +1686,8 @@
       RANK_TIERS.forEach(x => { if (rp >= x.min) t = x; });
       let div = '';
       if (t.key !== 'master' && t.key !== 'survivor') {
-        div = RANK_DIVS[Math.min(3, Math.max(0, Math.floor((rp - t.min) / 150)))];
+        const nx = RANK_TIERS[RANK_TIERS.indexOf(t) + 1]; // 상위 티어일수록 구간이 넓음 → 구간을 4등분
+        div = RANK_DIVS[Math.min(3, Math.max(0, Math.floor((rp - t.min) / ((nx.min - t.min) / 4))))];
       }
       return { key: t.key, name: t.name, div, color: t.color, color2: t.color2 };
     }
