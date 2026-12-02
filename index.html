@@ -1491,12 +1491,12 @@
       if (ccBox) {
         const ig = state.ingameClans || [];
         if (isAdmin() && ig.length) {
-          const inGameTotal = ig.reduce((a, c) => a + (Number(c.memberCount) || 0), 0);
+          const mainClan = ig[0] || {}; const inGameTotal = Number(mainClan.memberCount) || 0; // 누락 계산은 1녹(4NOK) 기준 — 2녹은 시트에서 관리하지 않음
           const sheetActive = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기').length;
           const notJoined = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기' && m.ingame && !ig.some(c => c.name === m.ingame) && !isPendingNewbie(m)).map(m => m.id);
           const pending = state.members.filter(isPendingNewbie);
           const notKicked = state.members.filter(m => m.tier === '대기' && ig.some(c => c.name === m.ingame)).map(m => m.id);
-          const inClanOnSheet = state.members.filter(m => ig.some(c => c.name === m.ingame)).length;
+          const inClanOnSheet = state.members.filter(m => m.ingame === mainClan.name).length;
           const missing = inGameTotal - inClanOnSheet;
           ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-cyan-600';
           ccBox.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-sm font-bold text-slate-900">🎮 인게임 클랜 체크 <span class="text-xs font-normal text-slate-400">(운영자 전용 · ' + (ig[0].checkedAt || '') + ' 확인)</span></div></div>'
