@@ -181,6 +181,7 @@
             <button onclick="switchTab('records')" data-tab="records" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏆 내전·영상</button>
             <button onclick="switchTab('notice')" data-tab="notice" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📢 공지</button>
             <a href="https://forms.gle/CXPodLSyTzLqEaow8" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">📝 가입신청 ↗</a>
+          <a href="https://docs.google.com/forms/d/e/1FAIpQLSdETdE5180dHj3_niAiAfyPUIWe0j3wC_hCGwQvXNZMCTIVeA/viewform" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">🪪 닉변신청 ↗</a>
           </nav>
         </div>
     </div>
@@ -1071,7 +1072,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -1643,7 +1644,7 @@
               <td class="py-3 px-4 whitespace-nowrap">${rankBadgeHtml(m)}</td>
             <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-400">${m.clan}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
-              <a href="${opggUrl}" target="_blank" rel="noopener noreferrer"
+              <a href="#" data-id="${escHtml(m.id)}" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록"
                 class="group inline-flex items-center gap-1.5 font-semibold text-slate-900 hover:text-cyan-700 transition">
                 <span>${m.id}</span>
                 <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
@@ -1902,7 +1903,7 @@
           + '<div class="w-7 text-center font-hud font-bold text-base ' + noCls + '">' + no + '</div>'
           + rankMarkSvg(m.rank.key, 42)
           + '<div class="min-w-0 flex-1">'
-          +   '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
+          +   '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
           + (briefCellHtml(m) ? '<div class="mt-0.5">' + briefCellHtml(m) + '</div>' : '')
           +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
           + '</div>'
@@ -2277,6 +2278,79 @@
     }
     let briefPick = {};
     let briefTarget = null;
+    // ── 아이디 클릭 → 점수 개요 + 닉변 기록 ──
+    const NICK_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdETdE5180dHj3_niAiAfyPUIWe0j3wC_hCGwQvXNZMCTIVeA/viewform';
+    function openPlayerModal(id) {
+      const m = (state.members || []).find(x => x.id === id);
+      if (!m) return;
+      const g = Number(m.games) || 0;
+      const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
+      const sg = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)).toLocaleString();
+      const cell = (label, val) => '<div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2"><div class="text-[11px] text-slate-500">' + label + '</div><div class="font-bold text-slate-900">' + val + '</div></div>';
+      let html = '';
+      const r = m.rank;
+      const tierTxt = r ? r.name + (r.div ? ' ' + r.div : '') : (['손님', '대기'].includes(String(m.tier || '').trim()) ? String(m.tier) : '배치');
+      html += '<div class="flex items-center gap-3 mb-4">' + (r ? rankMarkSvg(r.key, 44) : '')
+        + '<div class="min-w-0"><div class="text-xl font-black truncate">' + escHtml(m.id) + '</div>'
+        + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + (m.prevNick ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div></div>'
+        + '<div class="ml-auto text-right"><div class="text-lg font-black" style="color:' + (r ? r.color : '#64748b') + '">' + escHtml(tierTxt) + '</div>'
+        + '<div class="text-sm text-slate-500">' + (m.rp != null ? m.rp.toLocaleString() + ' RP' : '-') + (m.rankUnranked && m.rp != null ? ' · 예상' : '') + '</div></div></div>';
+      const pct = v => g ? (v / g * 100).toFixed(1) + '%' : '-';
+      html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">'
+        + cell('이번 시즌 판수', g + '판' + (g < RANK_MIN_GAMES ? ' <span class="text-xs text-amber-600">(' + RANK_MIN_GAMES + '판부터 티어)</span>' : ''))
+        + cell('평균 딜량', Math.round(Number(m.avgDamage) || 0))
+        + cell('킬 / 판', g ? (m.kills / g).toFixed(2) : '-')
+        + cell('어시 / 판', g ? (m.assists / g).toFixed(2) : '-')
+        + cell('치킨률', pct(m.wins || 0))
+        + cell('TOP10률', pct(m.top10s || 0))
+        + cell('2주 클랜 동반', (m.companions || 0) + '판')
+        + cell('최근 접속', m.lastLogin ? escHtml(m.lastLogin) + (days ? ' <span class="text-xs text-slate-400">(' + days + '일 전)</span>' : '') : '-')
+        + '</div>';
+      if (g > 0 && (m.kills || m.assists || m.top10s || m.wins)) {
+        const dmg = Number(m.avgDamage) || 0, top = m.top10s / g * 100, win = m.wins / g * 100;
+        const parts = [
+          ['기본 점수', '', RP_W.base],
+          ['평균 딜량', Math.round(dmg) + (dmg > RP_W.dmgCap ? ' (' + RP_W.dmgCap + ' 초과분 절반)' : ''), Math.min(dmg, RP_W.dmgCap) * RP_W.dmg + Math.max(0, dmg - RP_W.dmgCap) * RP_W.dmgOver],
+          ['기절시킨 수', ((Number(m.dbnos) || 0) / g).toFixed(2) + ' / 판', (Number(m.dbnos) || 0) / g * RP_W.dbno],
+          ['킬', (m.kills / g).toFixed(2) + ' / 판', m.kills / g * RP_W.kill],
+          ['어시스트', (m.assists / g).toFixed(2) + ' / 판', m.assists / g * RP_W.assist],
+          ['팀원 소생', ((Number(m.revives) || 0) / g).toFixed(2) + ' / 판', (Number(m.revives) || 0) / g * RP_W.revive],
+          ['치킨률', win.toFixed(1) + '%', win * RP_W.win],
+          ['TOP10률', top.toFixed(1) + '%', top * RP_W.top10],
+          ['조기 탈락', (100 - top).toFixed(1) + '%', -(100 - top) * RP_W.early]
+        ];
+        const raw = parts.reduce((a, p) => a + p[2], 0);
+        const shrunk = RP_W.prior + (raw - RP_W.prior) * g / (g + RP_W.shrinkK);
+        parts.push(['판수 보정', g + '판 · 적을수록 ' + RP_W.prior + ' 쪽으로', shrunk - raw]);
+        parts.push(['클랜 동반 보너스', (m.companions || 0) + '판 × ' + RP_W.comp + ' (최대 ' + RP_W.compMax + ')', Math.min(RP_W.compMax, (Number(m.companions) || 0) * RP_W.comp)]);
+        if (days !== null && days > 14) parts.push(['휴면 감점', days + '일 미접속 (14일 초과분)', -(days - 14) * 16]);
+        const brief = m.briefRp != null ? m.briefRp : Math.round(BRIEF_RP_MAX * BRIEF_UNSCORED / 100);
+        parts.push(['브리핑 점수', (m.briefing != null ? (m.briefGrade || '') + ' · ' + Math.round(m.briefing) + '점' : '미심사 (기본 E)'), brief]);
+        html += '<div class="mb-4"><div class="font-bold mb-1.5">📊 점수 개요</div><div class="rounded-lg border border-slate-200 overflow-hidden"><table class="w-full text-sm">'
+          + parts.map(p => '<tr class="border-b border-slate-100"><td class="px-3 py-1.5 text-slate-700">' + p[0] + '</td><td class="px-3 py-1.5 text-xs text-slate-400">' + escHtml(String(p[1])) + '</td><td class="px-3 py-1.5 text-right font-semibold ' + (p[2] < 0 ? 'text-red-500' : 'text-slate-900') + '">' + sg(p[2]) + '</td></tr>').join('')
+          + '<tr class="bg-slate-50"><td class="px-3 py-2 font-bold">합계</td><td class="px-3 py-2 text-xs text-slate-400">최소 1,000</td><td class="px-3 py-2 text-right font-black">' + (m.rp != null ? m.rp.toLocaleString() : '-') + ' RP</td></tr>'
+          + '</table></div>';
+        if (m.rp != null) {
+          const nx = RANK_TIERS.find(t => t.min > m.rp);
+          if (nx) html += '<div class="text-xs text-slate-500 mt-1.5">다음 티어 <b style="color:' + nx.color + '">' + nx.name + '</b>까지 <b>' + (nx.min - m.rp).toLocaleString() + ' RP</b>' + (nx.key === 'survivor' ? ' (서바이버는 평딜 500 이상)' : '') + '</div>';
+        }
+        html += '</div>';
+      } else {
+        html += '<div class="mb-4 text-sm text-slate-500">📊 아직 이번 시즌 상세 전적이 없어 점수를 계산하지 못했어요.</div>';
+      }
+      const hist = (m.nickHist || []).slice().reverse();
+      html += '<div><div class="font-bold mb-1.5">🪪 닉변 기록</div>'
+        + (hist.length
+          ? '<div class="rounded-lg border border-slate-200 divide-y divide-slate-100 text-sm">' + hist.map(x => '<div class="px-3 py-1.5 flex items-center gap-2"><span class="text-xs text-slate-400 w-20 flex-none">' + escHtml(x.date) + '</span><span class="text-[11px] px-1.5 py-0.5 rounded ' + (x.kind === '아이디' ? 'bg-cyan-50 text-cyan-700' : 'bg-amber-50 text-amber-700') + '">' + (x.kind === '아이디' ? '인게임 아이디' : '닉네임') + '</span><span class="truncate"><span class="text-slate-400 line-through">' + escHtml(x.from) + '</span> → <b>' + escHtml(x.to) + '</b></span></div>').join('') + '</div>'
+          : '<div class="text-sm text-slate-400">닉변 기록이 없어요.</div>')
+        + '</div>';
+      html += '<div class="flex flex-wrap gap-2 mt-4">'
+        + '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">OP.GG 전적 ↗</a>'
+        + '<a href="' + NICK_FORM_URL + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">🪪 닉변신청서 ↗</a>'
+        + '</div>';
+      briefModal().innerHTML = briefShell('👤 클랜원 정보', html);
+    }
+
     async function openBriefModal(id) {
       const m = (state.members || []).find(x => x.id === id);
       if (!m || !(isJudge() || isAdmin())) return;
@@ -2630,7 +2704,7 @@
           + '<div class="flex items-start justify-between gap-3">'
           +   '<div class="min-w-0">'
           +     '<div class="flex items-center gap-2"><span class="text-[11px] text-slate-400">' + m.clan + '</span></div>'
-          +     '<a href="' + opggUrl + '" target="_blank" rel="noopener noreferrer" class="mt-1.5 block font-semibold text-[15px] text-slate-900 truncate">' + m.id + ' <span class="text-slate-500 text-xs">↗</span></a>'
+          +     '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" class="mt-1.5 block font-semibold text-[15px] text-slate-900 truncate">' + m.id + ' <span class="text-slate-400 text-xs">›</span></a>'
           +     '<div class="text-xs text-slate-400 mt-0.5 truncate">' + (m.nickname || '-') + '</div>'
           +     (briefCellHtml(m) ? '<div class="mt-1">' + briefCellHtml(m) + '</div>' : '')
           +     '<div class="mt-2">' + rankBadgeHtml(m) + '</div>'
