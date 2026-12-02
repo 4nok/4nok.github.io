@@ -62,7 +62,7 @@ const norm = (s) => String(s || '').normalize('NFKC').replace(/\s+/g, '').toLowe
 const nickKey = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
 const baseNick = (s) => String(s || '').replace(/^\s*(?:\[[^\]]*\]\s*)+/, '').replace(/\[\s*AIM\s*\]/gi, '').trim();
 const TIERS = ['서바이버', '마스터', '다이아몬드', '크리스탈', '플래티넘', '골드', '실버', '브론즈'];
-const MINS = [6000, 5100, 4300, 3550, 2850, 2200, 1600, 0]; // 홈페이지·시트 티어 기준과 같게 (v4.3)
+const MINS = [6000, 5100, 4300, 3550, 3000, 2700, 2400, 0]; // 홈페이지·시트 티어 기준과 같게 (v4.3)
 const LETTER = { '서바이버': 'S', '마스터': 'S', '다이아몬드': 'A', '크리스탈': 'B', '플래티넘': 'C', '골드': 'D', '실버': 'E', '브론즈': 'F' };
 const tierName = (t) => String(t || '').trim().split(' ')[0];
 const tierIdx = (t) => TIERS.indexOf(tierName(t));
