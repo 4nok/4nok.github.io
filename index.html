@@ -387,6 +387,7 @@
                       <tr><td class="py-0.5 w-20 text-slate-400">기본</td><td class="font-hud text-slate-900">80 RP</td></tr>
                       <tr><td class="py-0.5 text-slate-400">교전력</td><td><b class="text-slate-900">평딜 × 5.2</b> <span class="text-slate-400">(평딜 250 → +1,300)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 176</b> + <b class="text-slate-900">판당 어시 × 80</b></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">팀워크</td><td><b class="text-slate-900">판당 팀원 소생 × 120</b> <span class="text-slate-400">(판당 0.5회 → +60)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">우승</td><td><b class="text-slate-900">치킨 승률(%) × 20</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">생존</td><td><b class="text-slate-900">TOP10 진입률(%) × 4.8</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">브리핑</td><td><b class="text-slate-900">1,400 × 심사 평균(100점) ÷ 100</b> <span class="text-slate-400">(최대 1,400 · 미심사 0)</span></td></tr>
@@ -396,7 +397,7 @@
                     <div class="font-bold text-red-400 mb-1">🔻 깎이는 점수</div>
                     <table class="w-full"><tbody>
                       <tr><td class="py-0.5 w-20 text-slate-400">조기 광탈</td><td><b class="text-slate-900">(100 − TOP10 진입률%) × 1.6</b></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">자멸</td><td><b class="text-slate-900">판당 팀킬·자살 × 80</b></td></tr>
+                      
                       <tr><td class="py-0.5 text-slate-400">휴면</td><td>14일 넘게 미접속 시 <b class="text-slate-900">하루 −16 RP</b></td></tr>
                     </tbody></table>
                     <div class="text-[11px] text-slate-400 mt-1">최저 1,000 RP 보호</div>
@@ -1057,13 +1058,14 @@
 
       const num = (v) => Number(v) || 0;
       const kills = num(raw.kills), assists = num(raw.assists), wins = num(raw.wins), top10s = num(raw.top10s), teamKills = num(raw.teamKills), suicides = num(raw.suicides);
+      const revives = num(raw.revives);
 
       const ingame = String(raw.ingame ?? '').trim(); // 인게임 클랜 가입 상태 (클랜 이름 / 없음 / 다른클랜)
 
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade,
+      return { id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -1637,7 +1639,7 @@
     ];
     const RANK_MIN_GAMES = 100;
     // 사녹 RP 배점 (v2 · 실제 경쟁전 티어 분포에 맞춤: 상승폭 축소, 조기 광탈 ×5, 팀킬 감점 삭제)
-    const RP_W = { base: 80, dmg: 5.2, kill: 176, assist: 80, win: 20, top10: 4.8, early: 1.6, suicide: 80 }; // v4.1: 전체 배점 20% 하향 // v4: 플레이 RP(65%) + 브리핑 RP(35%, 최대 1,750)
+    const RP_W = { base: 80, dmg: 5.2, kill: 176, assist: 80, revive: 120, win: 20, top10: 4.8, early: 1.6 }; // v4.2: 소생 가점 추가, 팀킬·자살 감점 없음 // v4: 플레이 RP(65%) + 브리핑 RP(35%, 최대 1,750)
     const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
     const BRIEF_CAP = { S: '', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' }; // 등급별 최고 티어
     const BRIEF_RP_MAX = 1400; // 브리핑 RP 최대 (심사 평균 100점일 때)
@@ -1664,8 +1666,8 @@
         + (Number(m.avgDamage) || 0) * RP_W.dmg
         + avgKill * RP_W.kill + avgAssist * RP_W.assist
         + winPct * RP_W.win + top10Pct * RP_W.top10
-        - (100 - top10Pct) * RP_W.early
-        - ((m.teamKills || 0) + (m.suicides || 0)) / g * RP_W.suicide;
+        + (Number(m.revives) || 0) / g * RP_W.revive
+        - (100 - top10Pct) * RP_W.early;
       if (inactiveDays !== null && inactiveDays > 14) play -= (inactiveDays - 14) * 16; // 휴면 감점
       m.playRp = Math.round(play);
       m.briefRp = (m.briefing !== null && m.briefing !== undefined) ? Math.round(BRIEF_RP_MAX * Math.min(100, Math.max(0, m.briefing)) / 100) : 0; // 미심사 0
