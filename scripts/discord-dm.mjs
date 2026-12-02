@@ -53,6 +53,13 @@ for (let page = 0; page < 20; page++) {
   after = list[list.length - 1].user.id;
 }
 
+// 운영진방 링크: 이름에 '운영진'이 들어간 채널 (텍스트 우선)
+const chans = await dget('/guilds/' + guild.id + '/channels');
+const staffCands = chans.filter(c => [0, 5, 15, 2].includes(c.type) && String(c.name).includes('운영진')).sort((a, b) => (a.type === 0 ? 0 : 1) - (b.type === 0 ? 0 : 1));
+const staff = staffCands[0];
+const staffLink = staff ? 'https://discord.com/channels/' + guild.id + '/' + staff.id : '디코 운영진방';
+console.log('운영진방: ' + (staff ? '#' + staff.name : '못 찾음 (' + chans.map(c => c.name).join(', ') + ')'));
+
 const results = [];
 for (const it of items) {
   const l = byNick.get(nickKey(it.nickname)) || [];
@@ -60,7 +67,7 @@ for (const it of items) {
   const ch = await dreq('POST', '/users/@me/channels', { recipient_id: l[0].user.id });
   if (!ch.ok) { results.push({ row: it.row, ok: false, note: 'DM 채널 실패 ' + ch.status }); continue; }
   const c = await ch.json();
-  const r = await dreq('POST', '/channels/' + c.id + '/messages', { content: String(it.content).slice(0, 1990) });
+  const r = await dreq('POST', '/channels/' + c.id + '/messages', { content: String(it.content).split('{{STAFF_LINK}}').join(staffLink).slice(0, 1990) });
   results.push({ row: it.row, ok: r.ok, note: r.ok ? '' : 'DM 차단 등 ' + r.status });
   console.log((r.ok ? '보냄: ' : '실패: ') + it.nickname);
   await sleep(800);
