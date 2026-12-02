@@ -71,13 +71,22 @@ try {
   sheetNicks.forEach(n => { const k = normA(n); if (k) sheetKey.set(k, sheetKey.has(k) ? 'DUP' : n); });
   const byBase = new Map();
   sheetNicks.forEach(n => { const b = stripYear(normA(n)); if (b) byBase.set(b, byBase.has(b) ? 'DUP' : n); });
-  const dispKeys = new Set(allMembers.map(m => normA(m.nick || m.user.global_name || m.user.username)));
+  const prevKey = new Map(); // 닉변신청서로 바뀐 과거 닉네임 → 현재 시트 닉네임
+    (pre.data || []).forEach(r => (r.nickHist || []).forEach(h => {
+      if (h.kind !== '닉네임') return;
+      const k = normA(h.from), cur = String(r.nickname || '').trim();
+      if (!k || !cur || sheetKey.has(k)) return;
+      prevKey.set(k, prevKey.has(k) && prevKey.get(k) !== cur ? 'DUP' : cur);
+    }));
+    const dispKeys = new Set(allMembers.map(m => normA(m.nick || m.user.global_name || m.user.username)));
   const cand = new Map(); // 시트 닉네임 → 후보 디코 멤버들
   for (const m of allMembers) {
     const disp = normA(m.nick || m.user.global_name || m.user.username);
     if (!disp || sheetKey.has(disp)) continue; // 이미 정확히 맞음
     let hit = null;
-    for (const alt of [m.user.global_name, m.user.username]) {
+    const pv = prevKey.get(disp); // 디코에 아직 과거 닉네임이 남아 있는 닉변자
+      if (pv && pv !== 'DUP' && !dispKeys.has(normA(pv))) hit = pv;
+      if (!hit) for (const alt of [m.user.global_name, m.user.username]) {
       const k = normA(alt);
       const n = sheetKey.get(k);
       if (k && n && n !== 'DUP' && !dispKeys.has(k)) { hit = n; break; }
@@ -173,13 +182,16 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
   } else {
     const TREES = /[\u{1F333}\u{1F384}\u{1F332}\u{1F334}\u{1F331}\u{1FAB4}\u{1F38B}\u{1F33F}]\uFE0F?/gu; // 나무 이모지 🌳🎄🌲🌴🌱🪴🎋🌿
     const byNick = new Map();
-    const aimByNick = new Map(); // 에임스코어 기준 [AIM] (C열 55↑ + E열 40↑)
+    const aimByNick = new Map();
+      const prevByKey = new Map(), oldByKey = new Map(); // 닉변 30일 (과거닉) 표시용 // 에임스코어 기준 [AIM] (C열 55↑ + E열 40↑)
     for (const r of rows) {
       const key = norm(r.nickname);
       if (!key) continue;
       const t0 = targetOf(r, sheet.clans).code;
             const no = t0; // 브리핑 등급은 닉네임에 붙이지 않음 (티어만)
       byNick.set(key, byNick.has(key) ? 'DUP' : no);
+        prevByKey.set(key, r.prevNick ? String(r.prevNick).replace(/\//g, '_') : '');
+        oldByKey.set(key, new Set((r.nickHist || []).filter(h => h.kind === '닉네임').map(h => norm(h.from))));
       aimByNick.set(key, !!r.aim); // 같은 닉네임이 2명 이상이면 건너뜀
     }
 
@@ -216,8 +228,11 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
         const head = '[' + no + '] '; // 대괄호 안 공백 없음
         const tail = aimByNick.get(key) ? ' [AIM]' : '';
         let base = display.replace(PREFIX, '').replace(TREES, '').replace(/\[\s*AIM\s*\]/gi, '').replace(/\s{2,}/g, ' ').trim();
-        if ((head + base + tail).length > 32) base = base.slice(0, 32 - head.length - tail.length).trim();
-        next = head + base + tail;
+        const olds = oldByKey.get(key);
+        base = base.replace(/\s*\(([^)]*)\)\s*$/, (s0, inner) => (olds && olds.has(norm(inner))) ? '' : s0).trim(); // 지난 (과거닉) 표시 떼기
+        const pvTag = prevByKey.get(key) ? ' (' + prevByKey.get(key) + ')' : ''; // 닉변 후 30일은 (과거닉)
+        if ((head + base + pvTag + tail).length > 32) base = base.slice(0, Math.max(1, 32 - head.length - pvTag.length - tail.length)).trim();
+        next = head + base + pvTag + tail;
       } else {
         // 손님·중복 닉네임 등: 나무 이모지만 정리
         if (!TREES.test(display)) continue;
