@@ -1506,7 +1506,8 @@
             + (pending.length ? '<div class="mt-1 text-xs text-sky-600">⏳ 인게임 가입 대기 중인 신입 ' + pending.length + '명 (시트엔 있는데 아직 클랜 가입 안 함): ' + pending.map(m => escHtml(m.nickname || m.id) + ' (가입 ' + getInactiveDays(m.joinDate) + '일째)').join(', ') + ' · 가입 48시간 뒤에도 미가입이면 가입 안내 DM이 자동으로 가요</div>' : '')
             + (notJoined.length ? '<div class="mt-1 text-xs text-red-400">🚪 인게임 탈퇴됨 (시트 정리 필요): ' + notJoined.join(', ') + '</div>' : '')
             + (notKicked.length ? '<div class="mt-1 text-xs text-amber-400">⚠️ 인게임 미추방 (대기인데 아직 클랜에 있음): ' + notKicked.join(', ') + '</div>' : '');
-        } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
+        ccBox.insertAdjacentHTML('beforeend', '<div id="nickAdminBox"></div>'); loadNickAdmin(); // 닉변 신청 승인
+          } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       renderRankGuide();
 
@@ -1538,7 +1539,8 @@
             + (igHtml ? '<div>' + igHtml + '</div>' : '')
             + (warnHtml ? '<div class="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 space-y-1">' + warnHtml + '</div>' : '')
             + '<div><div class="text-sm font-bold text-slate-900 mb-1">📨 동반 독려 대상 ' + nudge.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 접속 · 2주 클랜원 동반 5판 이하)</span></div>' + nudgeHtml + '</div>';
-        } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
+        ccBox.insertAdjacentHTML('beforeend', '<div id="nickAdminBox"></div>'); loadNickAdmin(); // 닉변 신청 승인
+          } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       const idWarn = document.getElementById('idWarnBanner');
       if (idWarn) {
@@ -2349,6 +2351,38 @@
         + '<a href="' + NICK_FORM_URL + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">🪪 닉변신청서 ↗</a>'
         + '</div>';
       briefModal().innerHTML = briefShell('👤 클랜원 정보', html);
+    }
+
+    // ── 운영자: 닉변 신청 승인 (디코 ✅ 대기 / 승인 필요 / 확인 필요) ──
+    let nickAdminCache = null, nickAdminAt = 0;
+    async function loadNickAdmin(force) {
+      if (!isAdmin() || !document.getElementById('nickAdminBox')) return;
+      if (force || !nickAdminCache || Date.now() - nickAdminAt > 60000) {
+        try { const j = await briefPost({ action: 'nickAdminList', adminKey: getAdminKey() }); nickAdminCache = (j && j.items) || []; } catch (e) { nickAdminCache = []; }
+        nickAdminAt = Date.now();
+      }
+      const box = document.getElementById('nickAdminBox');
+      if (!box) return;
+      const items = nickAdminCache || [];
+      if (!items.length) { box.innerHTML = ''; return; }
+      const badge = s => s === '확인대기' ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">디코 ✅ 대기</span>'
+        : s === '승인필요' ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">승인 필요</span>'
+        : '<span class="px-1.5 py-0.5 rounded bg-red-50 text-red-600">확인 필요</span>';
+      box.innerHTML = '<div class="mt-2 text-xs font-bold text-slate-700">🪪 닉변 신청 ' + items.length + '건</div>'
+        + items.map(x => '<div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">' + badge(x.status)
+          + '<span class="text-slate-400">' + escHtml(x.date) + '</span>'
+          + '<span>' + escHtml(x.id) + ' · ' + (x.kind === '아이디' ? '아이디 ' : '') + '<s class="text-slate-400">' + escHtml(x.from) + '</s> → <b>' + escHtml(x.to) + '</b></span>'
+          + (x.memo ? '<span class="text-slate-400">(' + escHtml(x.memo) + ')</span>' : '')
+          + (x.kind === '닉네임' && x.status !== '확인필요' ? '<button type="button" onclick="nickDecide(' + x.row + ', true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>' : '')
+          + '<button type="button" onclick="nickDecide(' + x.row + ', false)" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">' + (x.status === '확인필요' ? '닫기' : '거절') + '</button></div>').join('');
+    }
+    async function nickDecide(row, ok) {
+      if (!window.confirm(ok ? '이 닉변을 승인할까요? 시트 닉네임이 바로 바뀌어요.' : '이 신청을 거절(닫기)할까요?')) return;
+      try {
+        const j = await briefPost({ action: ok ? 'nickApprove' : 'nickReject', adminKey: getAdminKey(), row: row });
+        showToast(j && j.status === 'success' ? (ok ? '✅ 닉변 승인: ' + (j.message || '') : '닫았어요') : '⚠️ ' + ((j && j.message) || '처리 실패'));
+      } catch (e) { showToast('⚠️ 처리 실패'); }
+      loadNickAdmin(true);
     }
 
     async function openBriefModal(id) {
