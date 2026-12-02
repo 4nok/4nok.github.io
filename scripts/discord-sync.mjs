@@ -190,8 +190,8 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const t0 = targetOf(r, sheet.clans).code;
             const no = t0; // 브리핑 등급은 닉네임에 붙이지 않음 (티어만)
       byNick.set(key, byNick.has(key) ? 'DUP' : no);
-        prevByKey.set(key, r.prevNick ? String(r.prevNick).replace(/\//g, '_') : '');
-        oldByKey.set(key, new Set((r.nickHist || []).filter(h => h.kind === '닉네임').map(h => norm(h.from))));
+        prevByKey.set(key, r.prevNick ? String(r.prevNick).split('/')[0].replace(/[_\s]*\d+$/, '').trim() : ''); // 과거닉은 년생 빼고 닉만
+        oldByKey.set(key, new Set((r.nickHist || []).filter(h => h.kind === '닉네임').flatMap(h => [norm(h.from), norm(String(h.from).split('/')[0].replace(/[_\s]*\d+$/, ''))])));
       aimByNick.set(key, !!r.aim); // 같은 닉네임이 2명 이상이면 건너뜀
     }
 
