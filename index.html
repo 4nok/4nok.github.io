@@ -1536,7 +1536,7 @@
             + '<button type="button" onclick="openNudgeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button></div>'
             + (igHtml ? '<div>' + igHtml + '</div>' : '')
             + (warnHtml ? '<div class="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 space-y-1">' + warnHtml + '</div>' : '')
-            + '<div><div class="text-sm font-bold text-slate-900 mb-1">📨 동반 독려 대상 ' + nudge.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 접속 · 50판 이상 · 2주 클랜원 동반 5판 이하)</span></div>' + nudgeHtml + '</div>';
+            + '<div><div class="text-sm font-bold text-slate-900 mb-1">📨 동반 독려 대상 ' + nudge.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 접속 · 2주 클랜원 동반 5판 이하)</span></div>' + nudgeHtml + '</div>';
         } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       const idWarn = document.getElementById('idWarnBanner');
@@ -2505,7 +2505,7 @@
         const t = String(m.tier || '');
         if (t === '손님' || t === '대기' || t.startsWith('탈퇴') || !m.nickname) return false;
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
-        return days !== null && days <= 7 && (Number(m.games) || 0) >= 50 && (Number(m.companions) || 0) <= 5;
+        return days !== null && days <= 7 && (Number(m.companions) || 0) <= 5; // 판수와 상관없이 최근 접속했는데 클랜원과 안 하는 사람
       }).sort((a, b) => (Number(b.games) || 0) - (Number(a.games) || 0));
     }
     async function openNudgeModal() {
@@ -2538,7 +2538,7 @@
       }).join('');
       const n = list.filter(m => nudgeSel[m.id]).length;
       briefModal().innerHTML = briefShell('📨 동반 독려 DM',
-        '<div class="text-[11px] text-slate-500 mb-2">대상: 최근 7일 안에 접속 · 이번 시즌 50판 이상 · 최근 2주 클랜원 동반 5판 이하. 디코 봇이 본인에게 "사녹 디코방을 안 쓴 지 며칠 됐는지 + 디코방·카톡방 구인구직 팁"을 DM으로 보내요. 보내기를 누르면 15분 안에 발송돼요 (디코 닉네임이 일치하는 사람만).</div>'
+        '<div class="text-[11px] text-slate-500 mb-2">대상: 최근 7일 안에 접속 · 최근 2주 클랜원 동반 5판 이하 (판수 상관없음, 대기·손님 제외). 디코 봇이 본인에게 "사녹 디코방을 안 쓴 지 며칠 됐는지 + 디코방·카톡방 구인구직 팁"을 DM으로 보내요. 보내기를 누르면 15분 안에 발송돼요 (디코 닉네임이 일치하는 사람만).</div>'
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
         + '<div class="overflow-x-auto max-h-[55vh]"><table class="w-full text-left"><tbody>' + (rows || '<tr><td class="py-3 text-sm text-slate-400">지금은 대상자가 없어요.</td></tr>') + '</tbody></table></div>'
         + '<div class="flex flex-wrap items-center gap-2 mt-3"><input id="nudgeAddInput" placeholder="아이디 또는 닉네임으로 추가 (예: 곰)" class="border border-tactical-border rounded px-2 py-1.5 text-sm flex-1 min-w-[160px]"><button type="button" onclick="nudgeAdd()" class="px-3 py-1.5 rounded border border-tactical-border text-sm">＋ 추가</button></div>'
