@@ -29,6 +29,17 @@ const guilds = await dget('/users/@me/guilds');
 if (!guilds.length) throw new Error('봇이 들어간 디코 서버가 없습니다.');
 const guild = guilds[0];
 
+// 봇의 서버 닉네임을 '4NOK 안내봇'으로 맞춤 (다르면 변경)
+const BOT_NICK = '4NOK 안내봇';
+try {
+  const meU = await dget('/users/@me');
+  const meG = await dget('/guilds/' + guild.id + '/members/' + meU.id);
+  if ((meG.nick || '') !== BOT_NICK) {
+    const r = await fetch(API + '/guilds/' + guild.id + '/members/@me', { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify({ nick: BOT_NICK }) });
+    console.log('봇 닉네임 변경: ' + (meG.nick || meU.username) + ' → ' + BOT_NICK + ' (' + r.status + ')');
+  }
+} catch (e) { console.log('봇 닉네임 변경 실패: ' + e.message); }
+
 // 서버 멤버의 표시 이름 (서버 닉네임 우선, 봇 제외)
 const names = [];
 const allMembers = [];
