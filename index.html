@@ -161,6 +161,7 @@
 
           <!-- 원클릭 업데이트 버튼 -->
           <button id="judgeRecordBtn" onclick="openJudgeRecord()" style="display:none" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-cyan-300 bg-white text-xs font-bold text-cyan-700 hover:bg-cyan-50">📋 내 채점기록</button>
+          <button id="nudgeBtn" onclick="openNudgeModal()" style="display:none" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-700 hover:bg-amber-50">📨 동반 독려 DM</button>
           <button id="judgeAdminBtn" onclick="openJudgeAdmin()" style="display:none" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-tactical-border bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">👥 심사위원 관리</button>
           <button id="oneClickUpdateBtn" onclick="runOneClickUpdate()" style="display:none"
             class="px-4 py-2 rounded bg-cyan-700 hover:bg-cyan-800 shadow-sm disabled:opacity-70 disabled:cursor-wait text-white text-xs sm:text-sm font-bold transition flex items-center gap-2 whitespace-nowrap shrink-0">
@@ -290,7 +291,7 @@
               <option value="gold">골드</option>
               <option value="silver">실버</option>
               <option value="bronze">브론즈</option>
-              <option value="unranked">배치 (100판 미만)</option>
+              <option value="unranked">배치 (50판 미만)</option>
               <option value="손님">손님</option>
               <option value="대기">대기</option>
           </select>
@@ -389,7 +390,7 @@
                       <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 176</b> + <b class="text-slate-900">판당 기절 × 80</b> + <b class="text-slate-900">판당 어시 × 80</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">팀워크</td><td><b class="text-slate-900">판당 팀원 소생 × 120</b> <span class="text-slate-400">(판당 0.5회 → +60)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">클랜 동반</td><td><b class="text-slate-900">2주 클랜원 동반판 × 2</b> <span class="text-slate-400">(최대 +100)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">판수 보정</td><td>판수가 적을수록 클랜 평균(1,900) 쪽으로 당겨요 <span class="text-slate-400">(100판 77% · 300판 91% 반영)</span></td></tr>
+                      <tr><td class="py-0.5 text-slate-400">판수 보정</td><td>판수가 적을수록 클랜 평균(1,900) 쪽으로 당겨요 <span class="text-slate-400">(50판 62% · 100판 77% · 300판 91% 반영)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">우승</td><td><b class="text-slate-900">치킨 승률(%) × 20</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">생존</td><td><b class="text-slate-900">TOP10 진입률(%) × 4.8</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">브리핑</td><td><b class="text-slate-900">1,400 × 심사 평균(100점) ÷ 100</b> <span class="text-slate-400">(최대 1,400 · 미심사는 기본 E등급 50점 → 700)</span></td></tr>
@@ -418,7 +419,7 @@
                       <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 RP는 최대 1,400점(전체의 약 35%)이에요. 티어는 플레이 RP + 브리핑 RP 최종 합산 점수로 정해져요. 심사 전에는 기본 E등급(50점, 700 RP)으로 계산해요.</div>
                     </div>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 100판 미만은 배치(예상 RP만 표시) · 손님·대기 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
+                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 50판 미만은 배치(예상 RP만 표시) · 손님·대기 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
                 </div>
               </span></h3>
             </div>
@@ -538,7 +539,7 @@
         <details class="hud-box rounded-lg group" open>
           <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🏝️ 4NOK 사녹티어 시스템 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2.5">
-            <p>사녹티어는 <b class="text-slate-900">현재 시즌 카카오 <b class="text-slate-900">사녹 일반전 스쿼드</b> 전적(최소 100판, 다른 맵·캐주얼·이벤트전 제외)</b>으로 매일 자동 산정합니다. 평딜을 중심으로 킬·어시·치킨·TOP10을 더한 플레이 RP에 브리핑 심사 점수까지 합친 <b class="text-slate-900">사녹 RP</b>로 계산하고, 점수 계산법은 사녹티어 탭의 <b class="text-slate-900">ⓘ 점수기준</b>에 정리돼 있어요.</p>
+            <p>사녹티어는 <b class="text-slate-900">현재 시즌 카카오 <b class="text-slate-900">사녹 일반전 스쿼드</b> 전적(최소 50판, 다른 맵·캐주얼·이벤트전 제외)</b>으로 매일 자동 산정합니다. 평딜을 중심으로 킬·어시·치킨·TOP10을 더한 플레이 RP에 브리핑 심사 점수까지 합친 <b class="text-slate-900">사녹 RP</b>로 계산하고, 점수 계산법은 사녹티어 탭의 <b class="text-slate-900">ⓘ 점수기준</b>에 정리돼 있어요.</p>
             <p>티어는 절대 계급이나 서열이 아니며, 각자의 플레이 성향과 템포에 맞는 분들끼리 편하게 즐기기 위한 <b class="text-slate-900">'역할 및 가이드'</b>입니다. 배그는 피지컬만큼 브리핑·오더·소통이 중요한 게임이라, 수준이 비슷한 분들끼리 함께해야 소통도 잘 되고 모두가 즐겁게 할 수 있습니다. "보이지 않는 계급이 생긴다"는 이야기가 있을 수 있다는 점도 운영진은 알고 있지만, "내가 더 잘해, 네가 더 못해"를 가르려는 제도가 아니라는 점은 꼭 말씀드립니다.</p>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#f55c28">1서</b> 서바이버</div>
@@ -551,7 +552,7 @@
               <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#c9773c">8브</b> 브론즈</div>
             </div>
             <ul class="list-disc pl-5 space-y-1">
-              <li><b class="text-slate-900">[9배치]</b> 현재 시즌 100판 미만, 전적 확인 중, 신규/복귀 멤버 (예상 RP만 표시)</li>
+              <li><b class="text-slate-900">[9배치]</b> 현재 시즌 50판 미만, 전적 확인 중, 신규/복귀 멤버 (예상 RP만 표시)</li>
               <li><b class="text-slate-900">[대기]</b> 활동 미달 및 규정 미준수로 인한 강퇴 대기자 (비매너, 디코/클랜 미활동)</li>
               <li><b class="text-slate-900">[손님]</b> 클랜 미가입자 및 지인 게스트</li>
             </ul>
@@ -563,7 +564,7 @@
             <ol class="list-decimal pl-5 space-y-1">
               <li><b class="text-slate-900">기준 변동 가능성</b>: RP 배점과 티어 기준은 맞춰 가는 과정이며, 클랜 인원 비율과 활성화 상태에 따라 변경될 수 있습니다.</li>
               <li><b class="text-slate-900">시간대·매칭 차이</b>: 아래 'MMR 안내'를 참고해 주세요.</li>
-              <li><b class="text-slate-900">판수 부족 시</b>: 현재 시즌 100판을 채우기 전까지는 [9배치]로 표시되고, 100판을 채우면 자동으로 정식 티어가 부여됩니다.</li>
+              <li><b class="text-slate-900">판수 부족 시</b>: 현재 시즌 50판을 채우기 전까지는 [9배치]로 표시되고, 50판을 채우면 자동으로 정식 티어가 부여됩니다.</li>
             </ol>
             <div class="rounded-lg bg-red-50 border border-red-200/70 p-3">
               <div class="font-bold text-red-400 mb-1">🚫 운영 규정</div>
@@ -1035,7 +1036,7 @@
       const games = Number(raw.games ?? raw['판수'] ?? raw['게임수'] ?? 0) || 0;
       const avgDamage = Number(raw.avgDamage ?? raw['시즌평균딜량'] ?? raw['평균딜량'] ?? raw['평딜'] ?? 0) || 0;
       const rawTier = String(raw.tier ?? raw['군'] ?? '').trim();
-      // 군 시스템 안내 기준으로 배정: 손님/대기는 수동 유지, 판수 데이터가 있으면 100판·평딜 기준 자동 판정
+      // 군 시스템 안내 기준으로 배정: 손님/대기는 수동 유지, 판수 데이터가 있으면 50판·평딜 기준 자동 판정
       const tier = (rawTier === '손님' || rawTier === '대기' || rawTier.startsWith('탈퇴'))
         ? rawTier
         : games > 0
@@ -1361,6 +1362,8 @@
       if (rBtn) rBtn.style.display = (isAdmin() || isJudge()) ? '' : 'none';
       const jBtn = document.getElementById('judgeAdminBtn');
       if (jBtn) jBtn.style.display = isAdmin() ? '' : 'none';
+      const nBtn = document.getElementById('nudgeBtn');
+      if (nBtn) nBtn.style.display = isAdmin() ? '' : 'none';
     }
 
     async function toggleAdmin() {
@@ -1642,7 +1645,7 @@
       { key: 'master',   name: '마스터',     min: 5100, color: '#d62e7b', color2: '#ffc7e0' },
       { key: 'survivor', name: '서바이버',   min: 6000, color: '#f55c28', color2: '#ffd970' }
     ];
-    const RANK_MIN_GAMES = 100;
+    const RANK_MIN_GAMES = 50; // 이 판수 미만은 배치
     // 사녹 RP 배점 (v2 · 실제 경쟁전 티어 분포에 맞춤: 상승폭 축소, 조기 광탈 ×5, 팀킬 감점 삭제)
     const RP_W = { base: 80, dmg: 5.2, dmgCap: 400, dmgOver: 2.6, kill: 176, dbno: 80, assist: 80, revive: 120, win: 20, top10: 4.8, early: 0.8, prior: 1900, shrinkK: 30, comp: 2, compMax: 100 }; // v4.3 // 플레이 RP + 브리핑 RP(최대 1,400, 미심사는 기본 E등급 700)
     const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
@@ -1695,7 +1698,7 @@
       return { key: t.key, name: t.name, div, color: t.color, color2: t.color2 };
     }
 
-    // 클랜원 전체의 RP·티어 계산 (손님·대기는 산정 제외, 100판 미만은 예상 RP만)
+    // 클랜원 전체의 RP·티어 계산 (손님·대기는 산정 제외, 50판 미만은 예상 RP만)
     function computeSanhokRanks(members) {
       members.forEach(m => {
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
@@ -1837,8 +1840,8 @@
         const avgRp = ranked.length ? Math.round(ranked.reduce((t, m) => t + m.rp, 0) / ranked.length) : 0;
         const dist = RANK_TIERS.slice().reverse().map(t => ({ t, n: ranked.filter(m => m.rank.key === t.key).length }));
         const card = (label, value, sub) => '<div class="hud-box p-3.5 sm:p-5 rounded-lg"><div class="text-xs font-semibold text-slate-400">' + label + '</div><div class="text-2xl sm:text-3xl font-hud font-bold text-slate-900 mt-1">' + value + '</div><div class="text-xs text-slate-400 mt-1">' + sub + '</div></div>';
-        sumEl.innerHTML = card('정식 랭크 인원', ranked.length + '<span class="text-sm font-normal text-slate-400"> 명</span>', '100판 이상 · 손님/대기 제외')
-          + card('배치중', unranked.length + '<span class="text-sm font-normal text-slate-400"> 명</span>', '현재 시즌 100판 미만')
+        sumEl.innerHTML = card('정식 랭크 인원', ranked.length + '<span class="text-sm font-normal text-slate-400"> 명</span>', '50판 이상 · 손님/대기 제외')
+          + card('배치중', unranked.length + '<span class="text-sm font-normal text-slate-400"> 명</span>', '현재 시즌 50판 미만')
           + card('클랜 평균 RP', avgRp.toLocaleString(), avgRp ? rankFromRP(avgRp).name + ' ' + rankFromRP(avgRp).div + ' 수준' : '-')
           + '<div class="hud-box p-3.5 sm:p-5 rounded-lg"><div class="text-xs font-semibold text-slate-400 mb-2">티어 분포</div><div class="flex flex-wrap gap-x-2.5 gap-y-1.5">'
           + dist.map(d => '<span class="inline-flex items-center gap-1 text-xs">' + rankMarkSvg(d.t.key, 22) + '<b style="color:' + d.t.color + '">' + d.n + '</b></span>').join('')
@@ -1850,7 +1853,7 @@
       const sv = (x) => { const m = x.m, g = m.games || 1; return { no: x.no, rp: m.rp, dmg: m.avgDamage, kill: m.kills / g, assist: m.assists / g, win: m.wins / g, top10: m.top10s / g, games: m.games }[rankSort.key]; };
       rows.sort((a, b) => (sv(a) - sv(b)) * (rankSort.dir === 'asc' ? 1 : -1) || a.no - b.no);
       const updEl = document.getElementById('rankUpdatedAt');
-      if (updEl) { updEl.className = 'text-[11px] text-slate-400 mb-0.5'; updEl.textContent = '현재 시즌 카카오 사녹 스쿼드 · 100판 이상 · 업데이트 ' + (state.dataUpdatedAt || '-'); }
+      if (updEl) { updEl.className = 'text-[11px] text-slate-400 mb-0.5'; updEl.textContent = '현재 시즌 카카오 사녹 스쿼드 · 50판 이상 · 업데이트 ' + (state.dataUpdatedAt || '-'); }
       const arrow = (k) => rankSort.key === k ? (rankSort.dir === 'desc' ? ' ▼' : ' ▲') : ' ↕';
       const hcell = (k, label, cls) => '<button type="button" onclick="setRankSort(\'' + k + '\')" class="' + cls + ' hover:text-cyan-700 ' + (rankSort.key === k ? 'text-cyan-700 font-bold' : '') + '">' + label + '<span class="text-[9px] opacity-70">' + arrow(k) + '</span></button>';
       const header = '<div class="hidden md:flex items-center gap-3 px-4 sm:px-5 py-2 border-b border-tactical-border bg-slate-50 text-[11px] text-slate-400 select-none">'
@@ -1884,7 +1887,7 @@
 
       const unEl = document.getElementById('rankUnrankedBox');
       if (unEl) {
-        unEl.innerHTML = '<div class="flex items-center gap-2 mb-3">' + rankMarkSvg('unranked', 24) + '<h3 class="text-base font-bold text-slate-900">배치중 (100판 미만)</h3><span class="text-xs text-slate-400">예상 RP는 참고용</span></div>'
+        unEl.innerHTML = '<div class="flex items-center gap-2 mb-3">' + rankMarkSvg('unranked', 24) + '<h3 class="text-base font-bold text-slate-900">배치중 (50판 미만)</h3><span class="text-xs text-slate-400">예상 RP는 참고용</span></div>'
           + (unranked.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">' + unranked.map(m => {
               const est = rankFromRP(m.rp);
               return '<div class="flex items-center justify-between gap-2 rounded-lg border border-tactical-border bg-slate-50 px-3 py-2">'
@@ -2441,6 +2444,66 @@
         if (jj.status === 'success' && jj.judge) { setJudgeRange(jj.judge); judgeMine = jj.mine || judgeMine; renderDashboard(); }
       } catch (e) {}
     }, 1500);
+    // ── 동반 독려 DM (관리자 전용): 플레이는 많은데 클랜원과 같이 안 하는 클랜원에게 디코 DM ──
+    let nudgeSel = {}, nudgeHist = {}, nudgeExtra = [];
+    function nudgeCandidates() {
+      return (state.members || []).filter(m => {
+        const t = String(m.tier || '');
+        if (t === '손님' || t === '대기' || t.startsWith('탈퇴') || !m.nickname) return false;
+        const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
+        return days !== null && days <= 7 && (Number(m.games) || 0) >= 50 && (Number(m.companions) || 0) <= 5;
+      }).sort((a, b) => (Number(b.games) || 0) - (Number(a.games) || 0));
+    }
+    async function openNudgeModal() {
+      if (!isAdmin()) return;
+      nudgeSel = {}; nudgeExtra = [];
+      nudgeCandidates().forEach(m => { nudgeSel[m.id] = true; });
+      briefModal().innerHTML = briefShell('📨 동반 독려 DM', '<div class="text-sm text-slate-500">불러오는 중...</div>');
+      try { const j = await briefPost({ action: 'dmHistory', adminKey: getAdminKey() }); nudgeHist = (j && j.history) || {}; } catch (e) { nudgeHist = {}; }
+      renderNudgeModal();
+    }
+    function nudgeAdd() {
+      const q = String((document.getElementById('nudgeAddInput') || {}).value || '').trim().toLowerCase();
+      if (!q) return;
+      const m = (state.members || []).find(x => x.id.toLowerCase() === q || String(x.nickname || '').toLowerCase().split('/')[0] === q.split('/')[0]);
+      if (!m) { renderNudgeModal('"' + q + '" 클랜원을 찾지 못했어요.'); return; }
+      if (!nudgeCandidates().includes(m) && !nudgeExtra.includes(m)) nudgeExtra.push(m);
+      nudgeSel[m.id] = true;
+      renderNudgeModal();
+    }
+    function renderNudgeModal(msg) {
+      const list = nudgeCandidates().concat(nudgeExtra);
+      const ago = (d) => { if (!d) return '기록 없음'; const n = getInactiveDays(d); return n === null ? d : (n === 0 ? '오늘' : n + '일 전'); };
+      const rows = list.map(m => {
+        const h = nudgeHist[String(m.id).toLowerCase()];
+        return '<tr class="border-b border-tactical-border"><td class="py-1.5 pr-2"><input type="checkbox" class="w-4 h-4 accent-amber-500" ' + (nudgeSel[m.id] ? 'checked' : '') + ' onchange="nudgeSel[\'' + escHtml(m.id) + '\']=this.checked;renderNudgeModal()"></td>'
+          + '<td class="py-1.5 pr-2 text-sm"><b>' + escHtml(m.nickname || '-') + '</b><div class="text-[11px] text-slate-400">' + escHtml(m.id) + '</div></td>'
+          + '<td class="py-1.5 pr-2 text-xs whitespace-nowrap">' + (m.games || 0) + '판 · 접속 ' + ago(m.lastLogin) + '</td>'
+          + '<td class="py-1.5 pr-2 text-xs whitespace-nowrap">2주 동반 ' + (m.companions || 0) + '판<div class="text-[11px] text-slate-400">마지막 동반 ' + ago(m.lastCompanion) + '</div></td>'
+          + '<td class="py-1.5 text-[11px] text-slate-400 whitespace-nowrap">' + (h ? '최근 DM ' + escHtml(String(h.at).slice(5, 16)) + ' (' + escHtml(h.state) + ')' : '') + '</td></tr>';
+      }).join('');
+      const n = list.filter(m => nudgeSel[m.id]).length;
+      briefModal().innerHTML = briefShell('📨 동반 독려 DM',
+        '<div class="text-[11px] text-slate-500 mb-2">대상: 최근 7일 안에 접속 · 이번 시즌 50판 이상 · 최근 2주 클랜원 동반 5판 이하. 디코 봇이 본인에게 "사녹 디코방을 안 쓴 지 며칠 됐는지 + 디코방·카톡방 구인구직 팁"을 DM으로 보내요. 보내기를 누르면 15분 안에 발송돼요 (디코 닉네임이 일치하는 사람만).</div>'
+        + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
+        + '<div class="overflow-x-auto max-h-[55vh]"><table class="w-full text-left"><tbody>' + (rows || '<tr><td class="py-3 text-sm text-slate-400">지금은 대상자가 없어요.</td></tr>') + '</tbody></table></div>'
+        + '<div class="flex flex-wrap items-center gap-2 mt-3"><input id="nudgeAddInput" placeholder="아이디 또는 닉네임으로 추가 (예: 곰)" class="border border-tactical-border rounded px-2 py-1.5 text-sm flex-1 min-w-[160px]"><button type="button" onclick="nudgeAdd()" class="px-3 py-1.5 rounded border border-tactical-border text-sm">＋ 추가</button></div>'
+        + '<div class="flex justify-end mt-3"><button type="button" id="nudgeSendBtn" onclick="sendNudges()" ' + (n ? '' : 'disabled') + ' class="px-4 py-2 rounded bg-amber-500 text-white text-sm font-bold disabled:opacity-40">📨 ' + n + '명에게 DM 보내기</button></div>');
+    }
+    async function sendNudges() {
+      const list = nudgeCandidates().concat(nudgeExtra).filter(m => nudgeSel[m.id]);
+      if (!list.length) return;
+      if (!confirm(list.length + '명에게 디코 DM을 보낼까요?\n' + list.map(m => m.nickname).join(', '))) return;
+      const btn = document.getElementById('nudgeSendBtn'); if (btn) { btn.disabled = true; btn.textContent = '보내는 중...'; }
+      try {
+        const j = await briefPost({ action: 'dmQueue', adminKey: getAdminKey(), ids: list.map(m => m.id) });
+        if (j.status !== 'success') { renderNudgeModal(j.message || '실패했어요.'); return; }
+        list.forEach(m => { nudgeHist[String(m.id).toLowerCase()] = { at: new Date().toISOString().replace('T', ' ').slice(0, 16), state: '대기' }; });
+        renderNudgeModal(j.queued + '명 발송 대기열에 넣었어요. 15분 안에 디코 DM으로 보내져요.');
+      } catch (e) {
+        renderNudgeModal('서버 연결에 실패했어요.');
+      }
+    }
     async function saveJudgeAdmin() {
       judgeAdminSync();
       try {
@@ -2473,7 +2536,7 @@
         <th class="py-2 px-3">티어</th><th class="py-2 px-3">RP 기준 (승급·강등 동일)</th><th class="py-2 px-3">세부 단계 (100점 단위)</th></tr></thead>
         <tbody class="divide-y divide-tactical-border">${rows}
         <tr><td class="py-2.5 px-3"><span class="inline-flex items-center gap-2">${rankMarkSvg('unranked', 30)}<span class="font-bold text-slate-400">배치중</span></span></td>
-        <td class="py-2.5 px-3 text-slate-400" colspan="2">현재 시즌 100판 미만 · 예상 RP만 참고 표시</td></tr></tbody></table>`;
+        <td class="py-2.5 px-3 text-slate-400" colspan="2">현재 시즌 50판 미만 · 예상 RP만 참고 표시</td></tr></tbody></table>`;
       box.dataset.done = '1';
     }
 
