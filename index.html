@@ -611,7 +611,9 @@
             <p><b class="text-slate-900">[평가 방식]</b></p>
             <ul class="list-disc pl-5 space-y-1">
               <li>심사위원과 2~3판 이상 함께 플레이하며, 한두 번 잘한 장면보다 <b class="text-slate-900">가장 자주 보인 평소 모습</b>으로 평가해요.</li>
-              <li>문항 4개를 S~F로 골라 <b class="text-slate-900">100점 만점</b>으로 매겨요: ① 팀 방향 이해·역할 콜 ② 위치·상태 공유 ③ 맵·자기장 인지 ④ 플래티넘 이상은 오더·판단·예측 / 골드 이하는 응답·확인 콜</li>
+              <li>문항 4개를 S~F로 골라 <b class="text-slate-900">100점 만점</b>으로 매겨요: ① 팀 방향·역할 ② 위치·상태 공유 ③ 맵·자기장 ④ 응답·소통 (각 25점, 전 티어 공통)</li>
+              <li><b class="text-slate-900">이기적 플레이 감점</b>: 말없이 팀원 미끼·혼자 돌격·빨먹 고집·템 독식·한숨/팀 탓 등 하나당 −10점 (최대 −30점). 팀이 알고 한 플레이나 부득이한 상황은 제외해요.</li>
+              <li>심사위원 본인의 브리핑 등급은 운영진(관리자)이 정해요.</li>
               <li>등급: 평균 95↑ S · 85↑ A · 75↑ B · 65↑ C · 55↑ D · 45↑ E · 그 아래 F</li>
               <li>브리핑 RP = 1,400 × 평균 ÷ 100. 아직 심사를 받지 않으면 브리핑 RP는 <b class="text-slate-900">0점</b>이라 티어가 낮게 나올 수 있어요. 운영진·심사위원에게 심사를 요청해 주세요.</li>
               <li>결과는 잘한 점 1개 + 고칠 점 1~2개 피드백으로 드리고, "이거 되면 한 단계 올라감"을 기준으로 알려드려요.</li>
@@ -1646,7 +1648,7 @@
     const BRIEF_DEFAULT = 600; // 심사 전 브리핑 점수 (티어 제한 없음)
     const BRIEF_CAP = { S: '', A: 'diamond', B: 'crystal', C: 'platinum', D: 'gold', E: 'silver', F: 'bronze' }; // 등급별 최고 티어
     const BRIEF_RP_MAX = 1400; // 브리핑 RP 최대 (심사 평균 100점일 때)
-    let briefFb = { good: '', fix: '' }; // 브리핑 피드백 입력값
+    let briefFb = { good: '', fix: '', memo: '' }; // 브리핑 피드백 입력값
     // RP 변동: 05시 정기 업데이트 직전 RP(기준RP) 대비
     function rpDeltaHtml(m) {
       if (m.baseRp === null || m.baseRp === undefined || m.sanhokRp === null || m.sanhokRp === undefined) return '';
@@ -2165,75 +2167,58 @@
     }
 
     // 심사 항목 (티어에 따라 4번 항목이 달라짐)
-    const BRIEF_CORE = {
-      key: 'core', title: '🎯 팀 방향 이해 · 역할 콜',
-      q: '오더나 의견이 나왔을 때, 팀 방향을 알고 그 안에서 내가 뭘 해줄 수 있는지 말하나?',
-      g: {
-        S: '팀 오더 + 역할 분배 + 예측. 팀원마다 할 일을 정해 주고, 적 움직임을 예측해 상황이 바뀌면 바로 다른 계획으로 전환 · 예) "2번 능선 위 봐, 3번 차 빼서 뒤에 대, 4번이랑 나는 집 우측으로"',
-        A: '오더 전에 먼저 읽고 제안. 결정은 오더에게 맡기지만 선택지를 먼저 꺼냄 · 예) "자기장 북쪽 잡힐 것 같은데 능선 먼저 먹을까?"',
-        B: '내 역할 + 추가 정보·위험한 각. 내가 해줄 것에 팀이 몰랐던 정보까지 붙임 · 예) "나 우측 창문 볼게. 근데 뒤에 하얀 집도 비어 있는지 모르니까 조심"',
-        C: '팀 방향 알고 해줄 것을 짧게 말함. "확인" 뒤에 내 역할이 붙음 · 예) "확인, 거기 봐줄게" / "나 거긴 못 봐줘, 지금 힐 중"',
-        D: '방향은 알지만 내 기준 행동만 (상황인지 부족) · 예) "난 안 붙어요", "여기 있다, 여기 있다" 반복',
-        E: '따라가지만 디테일 부족. 핑 없이 위치를 말하거나 상태 공유가 빠짐 · 예) "내 앞에 있어요"(핑 없음), "잠깐만요, 저 지금 어디죠?"',
-        F: '반응 거의 없음 (화이팅 단계). 브리핑·오더에 대답이 거의 없고 말없이 교전하거나 혼자 움직임'
-      }
-    };
-    const BRIEF_INFO = {
-      key: 'info', title: '📍 위치 · 상태 공유',
-      q: '핑·방향과 함께 위치를 말하고, 기절·탄·힐 상태를 팀이 알 수 있게 하나?',
-      g: {
-        S: '핑+방위+거리로 적·팀 위치를 바로 공유하고, 내 상태(기절·탄·힐)를 묻기 전에 먼저 알림',
-        A: '적 발견·이동 때마다 핑과 함께 정확히 공유하고 상태 공유도 빠짐없음',
-        B: '핑 찍고 위치를 말하고, 필요한 상태(탄·힐)도 같이 말함',
-        C: '물어보면 핑과 위치를 바로 말함',
-        D: '말은 하지만 핑·방향이 없어 상황이 안 그려짐 ("여기 있다" 반복)',
-        E: '핑 없이 말하거나 기절했는데 위치·탄·힐 상황을 말 안 함',
-        F: '위치·상태를 거의 말하지 않아 팀원이 이 사람 상황을 모름'
-      }
-    };
-    const BRIEF_MAP = {
-      key: 'map', title: '🗺️ 맵 · 자기장 인지',
-      q: '맵을 자주 보고 자기장·팀원 위치를 알고 움직이나?',
-      g: {
-        S: '자기장·지형·적 동선을 보고 다음 자리까지 미리 잡아줌',
-        A: '자기장을 먼저 보고 이동 타이밍·루트를 제안함',
-        B: '맵을 자주 봐서 내 위치·팀원 위치를 바로 말함',
-        C: '자기장·팀 이동을 따라가며 크게 놓치지 않음',
-        D: '맵은 보지만 늦어서 이동이 한 박자 늦음',
-        E: 'M을 늦게 눌러 내 위치 파악이 느림, 말만 하고 혼자 먼저 이동',
-        F: '맵을 거의 안 봐서 자기장·팀원 위치를 모르고 혼자 반대쪽에 남음'
-      }
-    };
-    const BRIEF_ORDER = {
-      key: 'order', title: '🧠 오더 · 판단 · 예측 (플래티넘 이상)',
-      q: '팀이 어디로 갈지 판단하고, 적 움직임을 읽어 먼저 말하나?',
-      g: {
-        S: '팀 방향 결정 + 역할 분배 + 적 움직임 예측, 상황 바뀌면 바로 플랜 B ("계획 바꿔, 차 팀 먼저 정리하고 이동은 그다음")',
-        A: '오더보다 한 발 앞서 상황을 읽고 선택지를 제안 ("킬로그 보니까 서쪽에서 계속 싸워. 동쪽으로 돌면 안전할 듯?")',
-        B: '위험한 각·놓치기 쉬운 곳을 짚어 줌',
-        C: '오더를 이해하고 내 역할을 정확히 수행',
-        D: '방향은 알지만 내 기준으로만 움직임',
-        E: '오더를 따라가지만 늦음',
-        F: '오더와 상관없이 혼자 움직임'
-      }
-    };
-    const BRIEF_REPLY = {
-      key: 'reply', title: '🗣️ 응답 · 확인 콜 (골드 이하)',
-      q: '오더·질문에 바로 대답하고, 대답 뒤에 내가 할 일을 붙이나?',
-      g: {
-        S: '콜마다 "확인 + 내 역할 + 추가 정보"까지 붙이고 먼저 질문도 함',
-        A: '오더에 바로 확인하고 할 일을 말하며, 필요한 걸 먼저 물어봄',
-        B: '확인 + 내 역할을 말하고 팀이 모르는 정보도 가끔 붙임',
-        C: '"확인, 거기 봐줄게"처럼 확인 뒤에 할 일이 붙음',
-        D: '대답은 하지만 "네/알겠어요"로 끝남',
-        E: '대답이 늦거나 가끔 빠짐',
-        F: '"어디야?" 물어도 대답이 거의 없음'
-      }
-    };
-    function briefItemsFor(m) {
-      const key = m.rank ? m.rank.key : (m.rp ? rankFromRP(m.rp).key : 'bronze');
-      const upper = ['survivor', 'master', 'diamond', 'crystal', 'platinum'].indexOf(key) >= 0;
-      return [BRIEF_CORE, BRIEF_INFO, BRIEF_MAP, upper ? BRIEF_ORDER : BRIEF_REPLY];
+    // 브리핑 심사 문항: 전 티어 공통 4문항(각 25점) + 이기적 플레이 감점
+    const BRIEF_ITEMS = [
+      { key: 'role', title: '🎯 팀 방향 · 역할', q: '팀 방향을 알고 내 역할을 잡나?', g: {
+        S: '팀 방향 정하고 역할까지 나눔 · "2번 능선, 3번 차 빼, 나는 우측"',
+        A: '오더 전에 먼저 제안 · "자기장 북쪽일 듯, 능선 먼저?"',
+        B: '내 역할 + 위험한 각까지 · "우측 볼게, 뒤 하얀 집 조심"',
+        C: '내가 해줄 것을 말함 · "봐줄게" / "못 봐줘, 힐 중"',
+        D: '내 기준 행동만 · "난 안 붙어요"',
+        E: '따라가지만 역할 말 없음',
+        F: '팀 방향과 상관없이 움직임' } },
+      { key: 'info', title: '📍 위치 · 상태 공유', q: '팀원이 적 위치와 내 상태를 바로 아나?', g: {
+        S: '핑+방향+거리, 상태는 묻기 전에 먼저',
+        A: '적 볼 때마다 핑으로 정확히, 상태 공유 빠짐없음',
+        B: '핑 찍고 위치, 상태를 말하려 함',
+        C: '물어보면 바로 핑과 위치',
+        D: '핑·방향 없이 "여기 있다" 반복',
+        E: '핑 없이 "내 앞", 기절해도 상태 말 안 함',
+        F: '위치·상태 거의 말 안 함' } },
+      { key: 'map', title: '🗺️ 맵 · 자기장', q: '맵 보고 다음 자리를 알고 움직이나?', g: {
+        S: '자기장·적 동선 보고 다음 자리 미리 잡아줌',
+        A: '이동 타이밍·루트를 먼저 제안',
+        B: '맵 자주 봐서 위치 바로 말함',
+        C: '팀 이동 따라가며 자기장 안 놓침',
+        D: '맵은 보는데 이동이 한 박자 늦음',
+        E: '"저 어디죠?"가 자주 나옴',
+        F: '맵을 거의 안 봄' } },
+      { key: 'reply', title: '🗣️ 응답 · 소통', q: '질문과 오더에 빠르고 분명하게 반응하나?', g: {
+        S: '바로 대답 + 먼저 물어보며 대화를 이끔',
+        A: '바로 대답 + 헷갈리면 확인 질문',
+        B: '바로 대답 + 짧게 의견',
+        C: '"확인" 대답이 빠짐없음',
+        D: '늦거나 "네"로만 끝남',
+        E: '대답이 자주 빠짐',
+        F: '물어도 대답 거의 없음' } }
+    ];
+    const BRIEF_PENALTIES = [
+      '말없이 팀원을 미끼로 세우고 딜만 챙김',
+      '말없이 먼저 뛰어나가거나, 오더 무시',
+      '합류 가능한데 말없이 빨먹 자리만 고집',
+      '힐템·탄·투척 안 나눔, 팀원 찍은 템 가져감',
+      '한숨, 팀 탓, 짜증, 비꼬기'
+    ];
+    const BRIEF_PENALTY_EACH = 10, BRIEF_PENALTY_MAX = 30;
+    let briefPen = {}; // 체크한 감점 항목
+    function briefItemsFor(m) { return BRIEF_ITEMS; }
+    function briefItemPts(L) { return 25 * BRIEF_POINTS[L] / 100; } // S 25 · A 22.5 · B 20 · C 17.5 · D 15 · E 12.5 · F 10
+    function briefScoreNow() {
+      const done = BRIEF_ITEMS.every(it => briefPick[it.key]);
+      const base = BRIEF_ITEMS.reduce((t, it) => t + (briefPick[it.key] ? briefItemPts(briefPick[it.key]) : 0), 0);
+      const n = Object.keys(briefPen).filter(k => briefPen[k]).length;
+      const pen = Math.min(BRIEF_PENALTY_MAX, n * BRIEF_PENALTY_EACH);
+      return { done, base, pen, total: Math.max(0, Math.round((base - pen) * 10) / 10) };
     }
     function briefModal() {
       let el = document.getElementById('briefModal');
@@ -2258,7 +2243,8 @@
       const m = (state.members || []).find(x => x.id === id);
       if (!m || !(isJudge() || isAdmin())) return;
       briefTarget = m;
-      briefFb = { good: '', fix: '' };
+      briefFb = { good: '', fix: '', memo: '' };
+      briefPen = {};
       briefPick = {};
       if (!judgeMine) {
         briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-slate-500">불러오는 중...</div>');
@@ -2274,13 +2260,11 @@
     }
     function renderBriefModal(msg) {
       const m = briefTarget;
-      const items = briefItemsFor(m);
       const mine = judgeMine ? judgeMine[String(m.id).toLowerCase()] : undefined;
-      const picked = items.filter(it => briefPick[it.key]);
-      const total = picked.length === items.length ? Math.round(items.reduce((t, it) => t + BRIEF_POINTS[briefPick[it.key]], 0) / items.length * 10) / 10 : null;
+      const sc = briefScoreNow();
       const tierTxt = m.rank ? m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') : (String(m.tier || '') || '배치');
-      const itemHtml = items.map((it, n) => '<div class="border border-tactical-border rounded-lg p-3 mb-2.5">'
-        + '<div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">' + (n + 1) + '. ' + it.title + '</div><div class="text-xs font-hud text-slate-500 shrink-0">' + (briefPick[it.key] ? '<b class="text-cyan-700">' + (Math.round(100 / items.length * BRIEF_POINTS[briefPick[it.key]] / 100 * 10) / 10) + '</b>' : '-') + ' / ' + (Math.round(100 / items.length * 10) / 10) + '점</div></div>'
+      const itemHtml = BRIEF_ITEMS.map((it, n) => '<div class="border border-tactical-border rounded-lg p-3 mb-2.5">'
+        + '<div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">' + (n + 1) + '. ' + it.title + '</div><div class="text-xs font-hud text-slate-500 shrink-0">' + (briefPick[it.key] ? '<b class="text-cyan-700">' + briefItemPts(briefPick[it.key]) + '</b>' : '-') + ' / 25점</div></div>'
         + '<div class="text-xs text-slate-500 mb-2">' + escHtml(it.q) + '</div>'
         + '<div class="space-y-1">' + BRIEF_LETTERS.split('').map(L => {
             const on = briefPick[it.key] === L;
@@ -2288,33 +2272,41 @@
               + '<b class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] ' + (on ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-700') + '">' + L + '</b>'
               + '<span class="pt-0.5 text-slate-700">' + escHtml(it.g[L]) + '</span></button>';
           }).join('') + '</div></div>').join('');
+      const penHtml = '<div class="border border-red-200 bg-red-50/50 rounded-lg p-3 mb-2.5">'
+        + '<div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">5. 🚫 이기적 플레이 <span class="text-xs font-normal text-red-500">(하나당 -10점, 최대 -30점)</span></div><div class="text-xs font-hud text-red-500 shrink-0">' + (sc.pen ? '-' + sc.pen : '0') + '점</div></div>'
+        + '<div class="space-y-1.5 mt-2">' + BRIEF_PENALTIES.map((p, i) => '<label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer"><input type="checkbox" class="mt-0.5 w-4 h-4 accent-red-500 shrink-0" ' + (briefPen[i] ? 'checked' : '') + ' onchange="briefPen[' + i + ']=this.checked;renderBriefModal()"><span>' + escHtml(p) + '</span></label>').join('') + '</div>'
+        + '<div class="text-[11px] text-slate-400 mt-2">※ 팀이 알고 한 미끼·빨먹, 부득이한 상황은 체크 X</div></div>';
+      const fbHtml = '<div class="border border-tactical-border rounded-lg p-3 mb-2.5 space-y-2">'
+        + '<div class="font-bold text-sm">📝 메모 <span class="text-xs font-normal text-slate-400">(선택)</span></div>'
+        + '<textarea rows="2" maxlength="500" oninput="briefFb.memo=this.value" placeholder="잘한 장면, 고칠 점, 심사하면서 느낀 점 자유롭게" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.memo || '') + '</textarea>'
+        + '<div class="font-bold text-sm pt-1">💬 피드백 <span class="text-xs font-normal text-slate-400">(잘한 점 1 + 고칠 점 1~2, 다음 등급 기준으로)</span></div>'
+        + '<textarea rows="2" maxlength="200" oninput="briefFb.good=this.value" placeholder="잘한 점 1개 (예: 적 위치 핑이 빠르고 정확함)" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.good || '') + '</textarea>'
+        + '<textarea rows="2" maxlength="300" oninput="briefFb.fix=this.value" placeholder="고칠 점 1~2개 (예: 확인 뒤에 봐줄게/못 봐줘만 붙여도 C)" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.fix || '') + '</textarea>'
+        + '<div class="text-[11px] text-slate-500 bg-slate-50 rounded p-2">※ 평가 취합 후 당사자별로 결과와 피드백이 안내될 수 있습니다. 당사자가 볼 수 있다는 점 생각해서 기록해 주세요.</div></div>';
       briefModal().innerHTML = briefShell('🎙️ 브리핑 심사 · ' + escHtml(m.id),
         '<div class="text-sm mb-2"><b>' + escHtml(m.nickname || '-') + '</b> · ' + escHtml(tierTxt) + (mine !== undefined ? ' · <span class="text-cyan-700">내가 준 점수 ' + mine + '점</span>' : '') + '</div>'
-        + '<details class="mb-3 rounded-lg bg-slate-50 border border-tactical-border p-2.5 text-xs text-slate-600"><summary class="cursor-pointer font-bold text-slate-800">■ 심사 원칙 · 피드백 작성법</summary>'
-        + '<div class="mt-2 space-y-1"><div>· 2~3판 같이 하면서 <b>가장 자주 보인 모습</b> 기준</div><div>· 한두 번 잘한 장면보다 <b>평소 모습</b></div><div>· 애매하면 <b>아래 등급</b>을 주고, "이거 되면 한 단계 올라감"을 피드백으로</div>'
-        + '<div class="pt-1">· 피드백은 <b>잘한 점 1개 + 고칠 점 1~2개</b>, 고칠 점은 다음 등급 체크 문장 기준으로 (예: D→C "확인 다음에 \'봐줄게, 못 봐줘\'만 붙여도 C", E→D "핑 찍고 말하기만 해도 한 단계 올라감", F→E "M 자주 누르고, 물어보면 대답만 해도 한 단계 올라감")</div></div></details>'
-        + itemHtml
-        + '<div class="border border-tactical-border rounded-lg p-3 mb-2.5 space-y-2"><div class="font-bold text-sm">💬 피드백 <span class="text-xs font-normal text-slate-400">(선택 · 디코 봇이 본인에게 DM으로 전달, 심사위원 이름은 알리지 않음)</span></div>'
-        + '<textarea rows="2" maxlength="200" oninput="briefFb.good=this.value" placeholder="잘한 점 1개 (예: 적 위치 콜이 빠르고 정확함)" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.good) + '</textarea>'
-        + '<textarea rows="2" maxlength="300" oninput="briefFb.fix=this.value" placeholder="고칠 점 1~2개 (예: 확인 다음에 봐줄게/못 봐줘만 붙여도 한 단계 올라감)" class="w-full border border-tactical-border rounded p-2 text-sm">' + escHtml(briefFb.fix) + '</textarea></div>'
+        + '<div class="mb-3 rounded-lg bg-slate-50 border border-tactical-border p-2.5 text-xs text-slate-600 space-y-1"><div class="font-bold text-slate-800">■ 안내</div>'
+        + '<div>· 1~4번은 잘하는 것 위주, 감정 빼고 <b>보인 행동만</b></div><div>· 2~3판 <b>평소 모습</b> 기준 / 애매하면 <b>아래 등급</b></div><div>· 마지막 5번에 <b>이기적 플레이 감점</b> 있음</div></div>'
+        + itemHtml + penHtml + fbHtml
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
         + '<div class="flex flex-wrap items-center justify-between gap-2 mt-2 pt-3 border-t border-tactical-border">'
-        + '<div class="text-sm">총점 <b class="text-lg font-hud">' + (total === null ? '-' : total) + '</b> / 100 <span class="text-[11px] text-slate-400">(문항별 만점의 S 100% · A 90% · B 80% · C 70% · D 60% · E 50% · F 40%를 합산)</span></div>'
-        + '<button type="button" id="briefSubmitBtn" onclick="submitBrief()" ' + (total === null ? 'disabled' : '') + ' class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold disabled:opacity-40">💾 점수 저장</button></div>');
+        + '<div class="text-sm">총점 <b class="text-lg font-hud">' + (sc.done ? sc.total : '-') + '</b> / 100' + (sc.pen ? ' · <span class="text-red-500 font-semibold">감점 -' + sc.pen + '</span>' : '') + ' <span class="text-[11px] text-slate-400">(1~4번 합계 − 감점, 0점 아래로는 안 내려감)</span></div>'
+        + '<button type="button" id="briefSubmitBtn" onclick="submitBrief()" ' + (sc.done ? '' : 'disabled') + ' class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold disabled:opacity-40">💾 점수 저장</button></div>');
     }
     async function submitBrief() {
       const m = briefTarget;
-      const items = briefItemsFor(m);
-      if (items.some(it => !briefPick[it.key])) return;
-      const score = Math.round(items.reduce((t, it) => t + BRIEF_POINTS[briefPick[it.key]], 0) / items.length * 10) / 10;
+      const sc = briefScoreNow();
+      if (!sc.done) return;
+      const score = sc.total;
+      const penList = BRIEF_PENALTIES.filter((p, i) => briefPen[i]);
       const btn = document.getElementById('briefSubmitBtn'); if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
       try {
-        const j = await briefPost(judgeAuth({ action: 'judgeScore', id: m.id, score: score, good: briefFb.good, fix: briefFb.fix }));
+        const j = await briefPost(judgeAuth({ action: 'judgeScore', id: m.id, score: score, good: briefFb.good, fix: briefFb.fix, memo: briefFb.memo, penalties: penList, grades: BRIEF_ITEMS.map(it => briefPick[it.key]).join('') }));
         if (j.status !== 'success') { renderBriefModal(j.message || '저장에 실패했어요.'); return; }
         if (judgeMine) judgeMine[String(m.id).toLowerCase()] = score;
         if (j.avg !== undefined && j.avg !== null) { m.briefing = j.avg; m.briefGrade = j.grade || ''; }
         closeBriefModal();
-        showToast('✅ ' + m.id + ' 브리핑 ' + score + '점 저장 · RP·티어는 다음 업데이트 때 반영돼요');
+        showToast('✅ ' + m.id + ' 브리핑 ' + score + '점 저장' + (sc.pen ? ' (감점 -' + sc.pen + ')' : '') + ' · RP·티어는 다음 업데이트 때 반영돼요');
         renderDashboard();
       } catch (e) {
         renderBriefModal('서버 연결에 실패했어요.');
@@ -2349,7 +2341,7 @@
         const needHtml = '<div class="rounded-lg border border-red-200 bg-red-50/50 p-2.5 mb-3"><div class="text-sm font-bold text-red-600 mb-1.5">🚨 심사요망 ' + needList.length + '명 <span class="text-[11px] font-normal text-slate-500">(내 심사 범위 안)</span></div>'
           + (needList.length ? '<div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">' + needList.map(m => '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="text-xs px-2 py-1 rounded border bg-white hover:bg-cyan-50 ' + (judgeMine[String(m.id).toLowerCase()] !== undefined ? 'border-cyan-300' : 'border-red-200') + '">' + (judgeMine[String(m.id).toLowerCase()] !== undefined ? '✅ ' : '☐ ') + escHtml(m.id) + ' <span class="text-[10px] text-slate-400">' + (needsBriefReview(m) === 'none' ? '심사 없음' : '등급 낮음') + '</span></button>').join('') + '</div><div class="text-[11px] text-slate-500 mt-1.5">✅ 내가 채점함 · ☐ 아직 안 함 · 누르면 바로 심사</div>' : '<div class="text-xs text-slate-500">심사요망 인원이 없어요 👍</div>') + '</div>';
         briefModal().innerHTML = briefShell('📋 내 채점기록 · ' + escHtml(me.nick || ''),
-          '<div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mb-3 text-sm">내 브리핑 점수 <b class="font-hud">' + (me.self !== undefined && me.self !== null ? me.self : 50) + '점</b> <span class="text-[11px] text-slate-400">심사위원 점수는 설/89 심사 기준 (심사 전 기본 50점)</span></div>'
+          '<div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mb-3 text-sm">내 브리핑 점수 <b class="font-hud">' + (me.self !== undefined && me.self !== null ? me.self : 50) + '점</b> <span class="text-[11px] text-slate-400">심사위원 브리핑 점수는 관리자가 정한 등급 기준</span></div>'
           + needHtml
           + '<div class="text-xs text-slate-500 mb-2">내가 채점한 클랜원 <b>' + list.length + '명</b>' + (avg !== null ? ' · 내 평균 점수 <b>' + avg + '점</b>' : '') + ' (100점 만점, 높은 점수 순)</div>'
           + '<div class="max-h-[60vh] overflow-y-auto border border-tactical-border rounded"><table class="w-full text-left"><thead class="bg-slate-50 text-[11px] text-slate-400 sticky top-0"><tr><th class="py-1.5 px-2">아이디</th><th class="py-1.5 pr-2">티어</th><th class="py-1.5 pr-2 text-right">내 점수</th><th class="py-1.5 pr-2 text-right">전체 평균</th><th></th></tr></thead><tbody>'
@@ -2382,13 +2374,15 @@
         + '<td class="py-1.5 pr-2">' + inp('code', i, j.code, '코드', 'w-28') + '</td>'
         + '<td class="py-1.5 pr-1">' + sel('top', i, j.top || '서바이버') + '</td>'
         + '<td class="py-1.5 pr-2">' + sel('bottom', i, j.bottom || '브론즈') + '</td>'
+        + '<td class="py-1.5 pr-2"><select data-k="grade" data-i="' + i + '" class="ja border border-tactical-border rounded px-1 py-1 text-sm">' + ['', 'S', 'A', 'B', 'C', 'D', 'E', 'F'].map(g => '<option value="' + g + '"' + ((j.grade || '') === g ? ' selected' : '') + '>' + (g || '-') + '</option>').join('') + '</select></td>'
         + '<td class="py-1.5 text-right whitespace-nowrap"><button type="button" onclick="changeJudgeCode(' + i + ')" class="text-xs text-cyan-700 mr-2">🔄 코드 변경</button><button type="button" onclick="judgeAdminSync();judgeAdminList.splice(' + i + ',1);renderJudgeAdmin()" class="text-xs text-red-500">삭제</button></td></tr>').join('');
       briefModal().innerHTML = briefShell('👥 심사위원 관리',
         '<div class="text-[11px] text-slate-500 mb-2">심사위원이 관리자 로그인 창에 <b>코드</b>를 넣으면 심사위원 모드가 돼요. 닉네임은 브리핑보드 시트의 심사위원 열 이름으로 쓰여요('/' 앞부분, 없으면 새 열이 생겨요). 심사 범위는 그 심사위원이 평가할 수 있는 티어예요 (예: 고기 플래티넊~브론즈, 설 마스터~플래티넊). 배치는 RP로 예상한 티어로 따져요. 이 목록은 시트에 저장되지 않고 관리자만 볼 수 있어요.</div>'
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
-        + '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[11px] text-slate-400"><tr><th class="py-1 pr-2">아이디</th><th class="py-1 pr-2">닉네임</th><th class="py-1 pr-2">코드</th><th class="py-1 pr-1">심사 범위 (최고)</th><th class="py-1 pr-2">~ (최저)</th><th></th></tr></thead><tbody>'
-        + (rows || '<tr><td colspan="6" class="py-3 text-sm text-slate-400">아직 심사위원이 없어요.</td></tr>') + '</tbody></table></div>'
-        + '<div class="flex flex-wrap justify-between gap-2 mt-3"><button type="button" onclick="judgeAdminSync();judgeAdminList.push({id:\'\',nick:\'\',code:\'\',top:\'서바이버\',bottom:\'브론즈\'});renderJudgeAdmin()" class="px-3 py-2 rounded border border-tactical-border text-sm">＋ 심사위원 추가</button>'
+        + '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[11px] text-slate-400"><tr><th class="py-1 pr-2">아이디</th><th class="py-1 pr-2">닉네임</th><th class="py-1 pr-2">코드</th><th class="py-1 pr-1">심사 범위 (최고)</th><th class="py-1 pr-2">~ (최저)</th><th class="py-1 pr-2">본인 브리핑 등급</th><th></th></tr></thead><tbody>'
+        + (rows || '<tr><td colspan="7" class="py-3 text-sm text-slate-400">아직 심사위원이 없어요.</td></tr>') + '</tbody></table></div>'
+        + '<details class="mt-3 rounded-lg border border-tactical-border p-2.5"><summary class="cursor-pointer text-sm font-bold">📋 일괄 등록 (붙여넣기)</summary><div class="text-[11px] text-slate-500 my-1.5">한 줄에 한 명씩 <b>닉네임 코드 등급</b> 순서로 붙여넣으세요 (탭·띄어쓰기 구분). 닉네임은 클랜원 목록의 \'/\' 앞부분으로 찾고, 괄호 안 이름도 같이 찾아요. 예) 진현호 (아수와) hh6593 B</div><textarea id="judgeBulk" rows="6" class="w-full border border-tactical-border rounded p-2 text-sm font-mono"></textarea><button type="button" onclick="bulkImportJudges()" class="mt-1.5 px-3 py-1.5 rounded border border-cyan-300 text-cyan-700 text-sm font-bold">목록에 반영</button> <span class="text-[11px] text-slate-400">반영 후 💾 저장을 눌러야 적용돼요</span></div></details>'
+        + '<div class="flex flex-wrap justify-between gap-2 mt-3"><button type="button" onclick="judgeAdminSync();judgeAdminList.push({id:\'\',nick:\'\',code:\'\',top:\'서바이버\',bottom:\'브론즈\',grade:\'\'});renderJudgeAdmin()" class="px-3 py-2 rounded border border-tactical-border text-sm">＋ 심사위원 추가</button>'
         + '<button type="button" onclick="saveJudgeAdmin()" class="px-4 py-2 rounded bg-cyan-600 text-white text-sm font-bold">💾 저장</button></div>');
     }
     // 코드 변경: 새 코드를 넣거나(비우면 자동 생성) 바로 저장 → 예전 코드로는 더 로그인 안 됨
@@ -2410,6 +2404,29 @@
     }
     function judgeAdminSync() {
       document.querySelectorAll('#briefModal .ja').forEach(el => { const i = Number(el.dataset.i); if (judgeAdminList[i]) judgeAdminList[i][el.dataset.k] = el.value.trim(); });
+    }
+    // 일괄 등록: "닉네임 코드 등급" 줄 목록 → 클랜원 닉네임으로 아이디를 찾아 목록에 추가/갱신
+    function bulkImportJudges() {
+      judgeAdminSync();
+      const box = document.getElementById('judgeBulk');
+      const lines = String(box ? box.value : '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const base = (nk) => String(nk || '').split('/')[0].replace(/[\s_]/g, '').toLowerCase();
+      const added = [], missing = [];
+      for (const line of lines) {
+        const tk = line.split(/\s+/);
+        let grade = '';
+        if (/^[SABCDEF]$/i.test(tk[tk.length - 1])) grade = tk.pop().toUpperCase();
+        const code = tk.pop() || '';
+        const name = tk.join(' ');
+        const cands = [name.replace(/\(.*?\)/g, ''), ...(name.match(/\(([^)]*)\)/g) || []).map(x => x.slice(1, -1))].map(x => x.replace(/[\s_]/g, '').toLowerCase()).filter(Boolean);
+        const m = (state.members || []).find(x => !String(x.tier || '').startsWith('탈퇴') && cands.includes(base(x.nickname)));
+        if (!m || !code) { missing.push(name || line); continue; }
+        let j = judgeAdminList.find(x => String(x.id).toLowerCase() === String(m.id).toLowerCase());
+        if (!j) { j = { id: m.id, nick: m.nickname, code: '', top: '서바이버', bottom: '브론즈', grade: '' }; judgeAdminList.push(j); }
+        j.nick = m.nickname || j.nick; j.code = code; if (grade) j.grade = grade;
+        added.push(m.nickname || m.id);
+      }
+      renderJudgeAdmin('목록에 반영 ' + added.length + '명' + (missing.length ? ' · 못 찾음: ' + missing.join(', ') : '') + ' → 💾 저장을 눌러주세요');
     }
     async function saveJudgeAdmin() {
       judgeAdminSync();
