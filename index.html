@@ -1867,6 +1867,7 @@
           + rankMarkSvg(m.rank.key, 42)
           + '<div class="min-w-0 flex-1">'
           +   '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
+          + (briefCellHtml(m) ? '<div class="mt-0.5">' + briefCellHtml(m) + '</div>' : '')
           +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
           + '</div>'
           + '<div class="w-10 sm:w-16 shrink-0 flex items-center justify-end gap-0.5 sm:gap-1">' + honorIconsHtml(m, 26) + '</div>'
@@ -2367,6 +2368,9 @@
       }
     }
     function renderJudgeAdmin(msg) {
+      (judgeAdminList || []).forEach(j => { // 닉네임이 비어 있으면 클랜원 목록에서 채움
+        if (!j.nick && j.id) { const mm = (state.members || []).find(x => String(x.id).toLowerCase() === String(j.id).toLowerCase()); if (mm && mm.nickname) j.nick = mm.nickname; }
+      });
       const sel = (k, i, v) => '<select data-k="' + k + '" data-i="' + i + '" class="ja border border-tactical-border rounded px-1 py-1 text-sm">' + JUDGE_TIERS.map(t => '<option' + (t === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
       const inp = (k, i, v, ph, w) => '<input data-k="' + k + '" data-i="' + i + '" value="' + escHtml(v) + '" class="ja ' + w + ' border border-tactical-border rounded px-2 py-1 text-sm" placeholder="' + ph + '">';
       const rows = judgeAdminList.map((j, i) => '<tr class="border-b border-tactical-border">'
@@ -2378,7 +2382,7 @@
         + '<td class="py-1.5 pr-2"><select data-k="grade" data-i="' + i + '" class="ja border border-tactical-border rounded px-1 py-1 text-sm">' + ['', 'S', 'A', 'B', 'C', 'D', 'E', 'F'].map(g => '<option value="' + g + '"' + ((j.grade || '') === g ? ' selected' : '') + '>' + (g || '-') + '</option>').join('') + '</select></td>'
         + '<td class="py-1.5 text-right whitespace-nowrap"><button type="button" onclick="changeJudgeCode(' + i + ')" class="text-xs text-cyan-700 mr-2">🔄 코드 변경</button><button type="button" onclick="judgeAdminSync();judgeAdminList.splice(' + i + ',1);renderJudgeAdmin()" class="text-xs text-red-500">삭제</button></td></tr>').join('');
       briefModal().innerHTML = briefShell('👥 심사위원 관리',
-        '<div class="text-[11px] text-slate-500 mb-2">심사위원이 관리자 로그인 창에 <b>코드</b>를 넣으면 심사위원 모드가 돼요. 닉네임은 브리핑보드 시트의 심사위원 열 이름으로 쓰여요('/' 앞부분, 없으면 새 열이 생겨요). 심사 범위는 그 심사위원이 평가할 수 있는 티어예요 (예: 고기 플래티넘~브론즈, 설 마스터~플래티넘). 배치는 RP로 예상한 티어로 따져요. 이 목록은 시트에 저장되지 않고 관리자만 볼 수 있어요.</div>'
+        '<div class="text-[11px] text-slate-500 mb-2">심사위원이 관리자 로그인 창에 <b>코드</b>를 넣으면 심사위원 모드가 돼요. 닉네임은 브리핑보드 시트의 심사위원 열 이름으로 쓰여요(\'/\' 앞부분, 없으면 새 열이 생겨요). 심사 범위는 그 심사위원이 평가할 수 있는 티어예요 (예: 고기 플래티넘~브론즈, 설 마스터~플래티넘). 배치는 RP로 예상한 티어로 따져요. 이 목록은 시트에 저장되지 않고 관리자만 볼 수 있어요.</div>'
         + (msg ? '<div class="text-sm font-semibold text-cyan-700 mb-2">' + escHtml(msg) + '</div>' : '')
         + '<div class="overflow-x-auto"><table class="w-full text-left"><thead class="text-[11px] text-slate-400"><tr><th class="py-1 pr-2">아이디</th><th class="py-1 pr-2">닉네임</th><th class="py-1 pr-2">코드</th><th class="py-1 pr-1">심사 범위 (최고)</th><th class="py-1 pr-2">~ (최저)</th><th class="py-1 pr-2">본인 브리핑 등급</th><th></th></tr></thead><tbody>'
         + (rows || '<tr><td colspan="7" class="py-3 text-sm text-slate-400">아직 심사위원이 없어요.</td></tr>') + '</tbody></table></div>'
@@ -2429,6 +2433,14 @@
       }
       renderJudgeAdmin('목록에 반영 ' + added.length + '명' + (missing.length ? ' · 못 찾음: ' + missing.join(', ') : '') + ' → 💾 저장을 눌러주세요');
     }
+    // 심사위원 모드: 페이지를 열 때 심사 범위를 서버에서 다시 받아옴 (범위가 바뀌어도 다시 로그인할 필요 없음)
+    setTimeout(async () => {
+      try {
+        if (!isJudge() || isAdmin()) return;
+        const jj = await briefPost(judgeAuth({ action: 'judgeLogin' }));
+        if (jj.status === 'success' && jj.judge) { setJudgeRange(jj.judge); judgeMine = jj.mine || judgeMine; renderDashboard(); }
+      } catch (e) {}
+    }, 1500);
     async function saveJudgeAdmin() {
       judgeAdminSync();
       try {
@@ -2503,6 +2515,7 @@
           +     '<div class="flex items-center gap-2"><span class="text-[11px] text-slate-400">' + m.clan + '</span></div>'
           +     '<a href="' + opggUrl + '" target="_blank" rel="noopener noreferrer" class="mt-1.5 block font-semibold text-[15px] text-slate-900 truncate">' + m.id + ' <span class="text-slate-500 text-xs">↗</span></a>'
           +     '<div class="text-xs text-slate-400 mt-0.5 truncate">' + (m.nickname || '-') + '</div>'
+          +     (briefCellHtml(m) ? '<div class="mt-1">' + briefCellHtml(m) + '</div>' : '')
           +     '<div class="mt-2">' + rankBadgeHtml(m) + '</div>'
           +   '</div>'
           +   '<div class="text-right shrink-0">'
