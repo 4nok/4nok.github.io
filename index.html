@@ -1363,7 +1363,7 @@
       const jBtn = document.getElementById('judgeAdminBtn');
       if (jBtn) jBtn.style.display = isAdmin() ? '' : 'none';
       const nBtn = document.getElementById('nudgeBtn');
-      if (nBtn) nBtn.style.display = isAdmin() ? '' : 'none';
+      if (nBtn) nBtn.style.display = 'none'; // 동반 독려 DM 버튼은 '운영자 확인' 카드 안으로 이동
     }
 
     async function toggleAdmin() {
@@ -1505,6 +1505,25 @@
         document.getElementById('adminWarnList').innerHTML = noDiscord.length
           ? '<div><span class="font-semibold text-amber-300">🎧 디코 서버에서 확인 안 됨 ' + noDiscord.length + '명</span> — 디코 닉네임이 시트 닉네임(E열)과 같은지 확인 후, 다르면 둘 중 하나를 맞춰주세요:</div><div class="text-amber-100">' + noDiscord.join(', ') + '</div>'
           : '';
+      }
+      // 운영자 확인 카드 하나로 합치기: 인게임 클랜 체크 + 디코 확인 필요 + 동반 독려 대상 (관리자만)
+      if (ccBox) {
+        if (admin) {
+          const igHtml = ccBox.className === 'hidden' ? '' : ccBox.innerHTML;
+          const warnList = document.getElementById('adminWarnList');
+          const warnHtml = warnList ? warnList.innerHTML.trim() : '';
+          if (adminWarn) adminWarn.className = 'hidden';
+          const nudge = typeof nudgeCandidates === 'function' ? nudgeCandidates() : [];
+          const nudgeHtml = nudge.length
+            ? nudge.map(m => '<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded bg-white border border-amber-200 text-xs text-slate-700"><b>' + escHtml(m.nickname || m.id) + '</b> <span class="text-slate-400">' + (m.games || 0) + '판 · 2주 동반 ' + (m.companions || 0) + '판</span></span>').join('')
+            : '<span class="text-xs text-slate-400">지금은 대상자가 없어요.</span>';
+          ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-amber-500 space-y-3';
+          ccBox.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-slate-900">🛡️ 운영자 확인 <span class="text-xs font-normal text-slate-400">(운영자 전용)</span></div>'
+            + '<button type="button" onclick="openNudgeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button></div>'
+            + (igHtml ? '<div>' + igHtml + '</div>' : '')
+            + (warnHtml ? '<div class="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 space-y-1">' + warnHtml + '</div>' : '')
+            + '<div><div class="text-sm font-bold text-slate-900 mb-1">📨 동반 독려 대상 ' + nudge.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 접속 · 50판 이상 · 2주 클랜원 동반 5판 이하)</span></div>' + nudgeHtml + '</div>';
+        } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       const idWarn = document.getElementById('idWarnBanner');
       if (idWarn) {
