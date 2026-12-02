@@ -554,8 +554,8 @@
             </ul>
             <div class="rounded-lg bg-slate-50 border border-tactical-border p-3">
               <div class="font-bold text-slate-900 mb-1">🪪 닉네임 읽는 법</div>
-              <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-slate-400">예) 4nok_Gom</span><span class="text-slate-400">➔</span><span class="font-hud text-base text-slate-900 bg-white border border-tactical-border rounded px-2 py-0.5">[7실E] 곰_89</span></div>
-              <p class="text-xs text-slate-400 mt-1.5"><b class="text-slate-900">7실</b> = 사녹티어 7단계(실버) · <b class="text-slate-900">E</b> = 브리핑·팀플레이 등급 · <b class="text-slate-900">곰</b> = 닉네임 · <b class="text-slate-900">89</b> = 년생. 티어 표시는 매일 새벽 자동으로 바뀌어요.</p>
+              <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-slate-400">예) 4nok_Gom</span><span class="text-slate-400">➔</span><span class="font-hud text-base text-slate-900 bg-white border border-tactical-border rounded px-2 py-0.5">[7실] 곰_89</span></div>
+              <p class="text-xs text-slate-400 mt-1.5"><b class="text-slate-900">7실</b> = 사녹티어 7단계(실버) · <b class="text-slate-900">곰</b> = 닉네임 · <b class="text-slate-900">89</b> = 년생. 티어 표시는 매일 새벽 자동으로 바뀌어요.</p>
             </div>
             <ol class="list-decimal pl-5 space-y-1">
               <li><b class="text-slate-900">기준 변동 가능성</b>: RP 배점과 티어 기준은 맞춰 가는 과정이며, 클랜 인원 비율과 활성화 상태에 따라 변경될 수 있습니다.</li>
@@ -599,7 +599,7 @@
         <details class="hud-box rounded-lg group">
           <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🎙️ 브리핑·팀플레이 심사 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2">
-            <p>브리핑·오더·소통·팀플레이는 심사위원이 매긴 <b class="text-slate-900">브리핑 점수</b>로 평가하고, 이 점수가 <b class="text-slate-900">사녹 RP의 약 35%(최대 1,400 RP)</b>를 차지해요. 브리핑 등급(S~F)은 티어 뒤에 붙어요. 표기: <span class="font-hud text-slate-900">[3다S] 닉네임 / [5플A] 닉네임 / [7실E] 닉네임</span></p>
+            <p>브리핑·오더·소통·팀플레이는 심사위원이 매긴 <b class="text-slate-900">브리핑 점수</b>로 평가하고, 이 점수가 <b class="text-slate-900">사녹 RP의 약 35%(최대 1,400 RP)</b>를 차지해요. 브리핑 등급(S~F)은 홈페이지에서 확인할 수 있어요.</p>
             <p><b class="text-slate-900">[심사위원 선정 기준]</b></p>
             <ul class="list-disc pl-5 space-y-1">
               <li>게임을 보는 눈이 있어야 판단할 수 있기 때문에 상위 티어 위주로 선정합니다. 상위 티어가 아니더라도 브리핑·오더·소통 능력이 뛰어난 분은 함께할 수 있어요.</li>
@@ -1791,11 +1791,7 @@
           <div class="font-hud font-bold text-lg text-slate-900 mt-1">${m.rp.toLocaleString()} <span class="text-xs text-slate-400">RP</span></div>
           <div class="text-[11px] text-slate-400 mt-1 leading-relaxed">평딜 ${m.avgDamage} · 킬 ${(m.kills / m.games).toFixed(2)}<br>치킨 ${pct(m.wins, m.games)}%</div>
         </div>`).join('');
-      // 오늘의 MVP: RP 상승(05시 정기 업데이트 기준) · 브리핑 심사 · 2주 동반판
-      const rpUp = pool.filter(m => m.baseRp !== null && m.baseRp !== undefined && m.sanhokRp !== null && m.sanhokRp !== undefined).map(m => ({ m, d: Math.round(m.sanhokRp - m.baseRp) })).filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0];
-      const briefKing = pool.filter(m => m.briefing !== null && m.briefing !== undefined).sort((a, b) => (b.briefing - a.briefing) || (b.rp - a.rp))[0];
-      const teamKing = pool.slice().sort((a, b) => (Number(b.companions) || 0) - (Number(a.companions) || 0)).filter(m => Number(m.companions) > 0)[0];
-      const title = (icon, name, m, val) => m ? `
+            const title = (icon, name, m, val) => m ? `
         <div class="flex items-center gap-2.5 rounded-lg border border-tactical-border bg-slate-50 px-3 py-2.5">
           <span class="text-xl">${icon}</span>
           <div class="min-w-0">
@@ -1812,11 +1808,7 @@
           <span class="text-[11px] text-slate-400">현재 시즌 카카오 사녹 스쿼드 · ${RANK_MIN_GAMES}판 이상 · 4NOK 사녹 RP 기준 · 업데이트 ${state.dataUpdatedAt || "-"}</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">${cards}</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
-          ${title('📈', '상승왕 · 오늘 RP 상승 1위', rpUp ? rpUp.m : null, rpUp ? '▲' + rpUp.d.toLocaleString() + ' RP' : '')}
-          ${title('🎙️', '브리핑왕 · 심사 점수 1위', briefKing, briefKing ? (briefKing.briefGrade ? briefKing.briefGrade + ' · ' : '') + briefKing.briefing + '점' : '')}
-          ${title('🤝', '팀플왕 · 2주 클랜 동반 1위', teamKing, teamKing ? teamKing.companions + '판' : '')}
-        </div>`;
+        `;
     }
 
     // 랭킹 탭: 요약 + 전체 순위 + 배치중 목록
