@@ -34,7 +34,10 @@ const nickKey = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLo
 const pend = await post({ action: 'dmPending' });
 if (pend.status !== 'success') throw new Error('대기 목록 실패: ' + (pend.message || ''));
 const items = pend.items || [];
-if (!items.length) { console.log('보낼 DM 없음'); process.exit(0); }
+// 닉변신청서 본인 확인 대기 (디코 DM ✅)
+let nitems = [];
+try { const np = await post({ action: 'nickPending' }); nitems = (np && np.items) || []; } catch (e) { console.log('닉변 확인 목록 실패: ' + e.message); }
+if (!items.length && !nitems.length) { console.log('보낼 DM 없음'); process.exit(0); }
 
 const guilds = await dget('/users/@me/guilds');
 const guild = guilds[0];
@@ -72,5 +75,46 @@ for (const it of items) {
   console.log((r.ok ? '보냄: ' : '실패: ') + it.nickname);
   await sleep(800);
 }
-await post({ action: 'dmAck', results });
+if (results.length) await post({ action: 'dmAck', results });
 console.log('완료: ' + results.filter(x => x.ok).length + '/' + results.length);
+
+// ── 닉변 본인 확인: 신청자의 지금 디코 계정으로 DM → ✅ 누르면 반영 (24시간 지나면 만료) ──
+const OK = encodeURIComponent('✅');
+const nres = [];
+for (const it of nitems) {
+  try {
+    if (it.msg) {
+      const [cid, mid] = String(it.msg).split(':');
+      const rr = await dreq('GET', '/channels/' + cid + '/messages/' + mid + '/reactions/' + OK + '?limit=100');
+      const users = rr.ok ? await rr.json() : [];
+      if (users.some(u => u.id === it.userId)) { nres.push({ row: it.row, result: 'confirmed' }); console.log('닉변 본인 확인: ' + it.from + ' → ' + it.to); }
+      else if (it.ageHours >= 24) { nres.push({ row: it.row, result: 'expired' }); console.log('닉변 확인 만료: ' + it.from); }
+      continue;
+    }
+    const l = byNick.get(nickKey(it.from)) || [];
+    if (l.length !== 1) { nres.push({ row: it.row, result: 'nodiscord', note: l.length ? '디코에 같은 닉네임 ' + l.length + '명' : '디코에서 기존 닉네임을 못 찾음' }); console.log('닉변 운영진 승인 필요: ' + it.from); continue; }
+    const ch = await dreq('POST', '/users/@me/channels', { recipient_id: l[0].user.id });
+    if (!ch.ok) { nres.push({ row: it.row, result: 'nodiscord', note: 'DM 채널 실패 ' + ch.status }); continue; }
+    const c = await ch.json();
+    const content = [
+      '🪪 **[4NOK] 닉변 신청 확인**',
+      '',
+      '닉변신청서로 아래 신청이 들어왔어요.',
+      '• 닉네임: **' + it.from + ' → ' + it.to + '**',
+      '',
+      '✅ **본인이 신청한 게 맞다면 이 메시지 아래 ✅ 를 눌러주세요.** (24시간 안에)',
+      '   → 누르면 30분 안에 구글시트에 반영되고, 디코 닉네임도 다음 동기화 때 바뀌어요.',
+      '',
+      '본인이 신청한 게 아니라면 누르지 말고 운영진방에 알려주세요.',
+      '  👉 운영진방: <https://open.kakao.com/o/gKTshH8h>'
+    ].join('\n');
+    const r = await dreq('POST', '/channels/' + c.id + '/messages', { content });
+    if (!r.ok) { nres.push({ row: it.row, result: 'nodiscord', note: 'DM 차단 등 ' + r.status }); continue; }
+    const msg = await r.json();
+    await dreq('PUT', '/channels/' + c.id + '/messages/' + msg.id + '/reactions/' + OK + '/@me');
+    nres.push({ row: it.row, result: 'sent', msg: c.id + ':' + msg.id, userId: l[0].user.id });
+    console.log('닉변 확인 DM 보냄: ' + it.from + ' → ' + it.to);
+    await sleep(800);
+  } catch (e) { console.log('닉변 확인 오류: ' + e.message); }
+}
+if (nres.length) await post({ action: 'nickAck', results: nres });
