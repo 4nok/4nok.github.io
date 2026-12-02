@@ -2318,6 +2318,23 @@
       }
     }
 
+    // 내 채점 삭제: 브리핑보드(구글 시트)의 내 점수 칸을 비우고 평균 다시 계산
+    async function deleteBriefScore(id) {
+      const m = (state.members || []).find(x => x.id === id);
+      if (!confirm((m ? (m.nickname || m.id) : id) + '님에게 준 내 채점을 삭제할까요?\n구글 시트(브리핑보드)의 내 점수와 피드백도 함께 지워져요.')) return;
+      try {
+        const j = await briefPost(judgeAuth({ action: 'judgeDelete', id: id }));
+        if (j.status !== 'success') { showToast('❌ ' + (j.message || '삭제에 실패했어요.')); return; }
+        if (judgeMine) delete judgeMine[String(id).toLowerCase()];
+        if (m) { m.briefing = (j.avg === null || j.avg === undefined || j.avg === '') ? null : j.avg; m.briefGrade = j.grade || ''; }
+        showToast('🗑️ ' + (m ? (m.nickname || m.id) : id) + ' 채점을 삭제했어요 · RP·티어는 다음 업데이트 때 반영돼요');
+        renderDashboard();
+        openJudgeRecord();
+      } catch (e) {
+        showToast('❌ 서버 연결에 실패했어요.');
+      }
+    }
+
     // 내 채점기록 (심사위원·관리자 본인이 준 100점 만점 점수)
     async function openJudgeRecord() {
       if (!(isJudge() || isAdmin())) return;
@@ -2338,7 +2355,8 @@
             + '<td class="py-1.5 pr-2 text-xs">' + escHtml(tier) + '</td>'
             + '<td class="py-1.5 pr-2 text-right font-hud font-bold">' + x.score + '</td>'
             + '<td class="py-1.5 pr-2 text-right text-xs">' + (m.briefing !== null && m.briefing !== undefined ? m.briefing + ' <b>' + escHtml(m.briefGrade || '') + '</b>' : '-') + '</td>'
-            + '<td class="py-1.5 pr-2 text-right">' + (m.id ? '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="text-[11px] text-cyan-700 underline">다시 심사</button>' : '') + '</td></tr>';
+            + '<td class="py-1.5 pr-2 text-right">' + (m.id ? '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="text-[11px] text-cyan-700 underline">다시 심사</button>'
+              + ' <button type="button" data-id="' + escHtml(m.id) + '" onclick="deleteBriefScore(this.dataset.id)" class="ml-1.5 text-[11px] text-red-500 underline">채점 삭제</button>' : '') + '</td></tr>';
         }).join('');
         const me = judgeInfo || {};
         // 내 심사 범위 안의 심사요망 인원 (심사 기록 없음 / 브리핑 등급이 지금 티어보다 낮음)
