@@ -37,16 +37,20 @@ const items = pend.items || [];
 // 닉변신청서 본인 확인 대기 (디코 DM ✅)
 let nitems = [];
 try { const np = await post({ action: 'nickPending' }); nitems = (np && np.items) || []; } catch (e) { console.log('닉변 확인 목록 실패: ' + e.message); }
-if (!items.length && !nitems.length) { console.log('보낼 DM 없음'); process.exit(0); }
+if (!items.length && !nitems.length) console.log('보낼 DM 없음 (신규 손님 확인은 계속)');
 
 const guilds = await dget('/users/@me/guilds');
 const guild = guilds[0];
 const byNick = new Map();
+const recent = [];
 let after = '0';
 for (let page = 0; page < 20; page++) {
   const list = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after);
   for (const m of list) {
     if (m.user && m.user.bot) continue;
+    // 디코에 들어온 지 1~24시간 된 사람 (가입신청 권유 후보)
+    const ago = Date.now() - Date.parse(m.joined_at || '');
+    if (ago >= 3600000 && ago <= 24 * 3600000) recent.push({ userId: m.user.id, nick: m.nick || '', global: m.user.global_name || '', username: m.user.username || '' });
     const key = nickKey(m.nick || m.user.global_name || m.user.username);
     if (!key) continue;
     if (!byNick.has(key)) byNick.set(key, []);
@@ -131,3 +135,20 @@ if (nres.length) {
     await sleep(800);
   }
 }
+
+// ── 신규 손님 가입신청 권유: 디코엔 들어왔는데 가입신청서·클랜원 목록에 없는 사람 (들어온 지 1시간 뒤, 한 번만) ──
+try {
+  const gi = await post({ action: 'guestInvite', members: recent });
+  const gres = [];
+  for (const it of (gi && gi.items) || []) {
+    const ch = await dreq('POST', '/users/@me/channels', { recipient_id: it.userId });
+    if (!ch.ok) { gres.push({ userId: it.userId, name: it.name, ok: false, note: 'DM 채널 실패 ' + ch.status }); continue; }
+    const c = await ch.json();
+    const r = await dreq('POST', '/channels/' + c.id + '/messages', { content: String(it.content).slice(0, 1990) });
+    gres.push({ userId: it.userId, name: it.name, ok: r.ok, note: r.ok ? '' : 'DM 차단 등 ' + r.status });
+    console.log((r.ok ? '가입신청 권유 보냄: ' : '가입신청 권유 실패: ') + it.name);
+    await sleep(800);
+  }
+  if (gres.length) await post({ action: 'guestInviteAck', results: gres });
+  console.log('신규 손님 확인: 후보 ' + recent.length + '명 / 권유 ' + gres.length + '명');
+} catch (e) { console.log('가입신청 권유 오류: ' + e.message); }
