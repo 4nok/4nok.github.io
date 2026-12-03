@@ -1,9 +1,8 @@
-# 홈페이지 관리자가 넣은 디코 DM(동반 독려)을 15분마다 보냄 (보낼 게 없으면 바로 끝남)
+# (예비용) 디코 DM 수동 발송 — 평소엔 Apps Script dmBotRun 이 5분마다 보냄
 name: discord-dm
 
+# DM 봇은 Apps Script(dmBotRun, 5분마다)로 옮김 → 예약 실행 끔. 필요하면 수동 실행만 가능
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch: {}
 
 concurrency:
