@@ -1012,7 +1012,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), discordId: String(raw.discordId || '').trim(), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -1066,6 +1066,7 @@
         state.ingameClans = Array.isArray(payload.clans) ? payload.clans : [];
         state.scrims = Array.isArray(payload.scrims) ? payload.scrims : []; // 내전 기록
         state.matchScores = (payload.matchScores && typeof payload.matchScores === 'object') ? payload.matchScores : {}; // 판별 배점
+        state.altIssues = Array.isArray(payload.altIssues) ? payload.altIssues : []; // 부캐 확인 필요
         if (payload.matchScoreCfg) state.matchScoreCfg = payload.matchScoreCfg;
         state.scrimNames = (payload.scrimNames && typeof payload.scrimNames === 'object') ? payload.scrimNames : {}; // 탈퇴자 포함 아이디→닉네임
         try { renderScrimTable(); renderVideos(); } catch (scErr) { console.warn(scErr); }
@@ -1463,10 +1464,17 @@
       const adminWarn = document.getElementById('adminWarnBanner');
       if (adminWarn) {
         const noDiscord = admin ? state.members.filter(m => m.discord === 'X' && String(m.tier || '') !== '손님').map(m => (m.nickname || '-') + ' (' + m.id + ')') : [];
-        adminWarn.classList.toggle('hidden', noDiscord.length === 0);
-        document.getElementById('adminWarnList').innerHTML = noDiscord.length
-          ? '<div><span class="font-semibold text-amber-300">🎧 디코 서버에서 확인 안 됨 ' + noDiscord.length + '명</span> — 디코 닉네임이 시트 닉네임(E열)과 같은지 확인 후, 다르면 둘 중 하나를 맞춰주세요:</div><div class="text-amber-100">' + noDiscord.join(', ') + '</div>'
-          : '';
+        // 가입신청서에 디스코드 아이디를 적었는데 디코에서 못 찾은 사람 (아이디 오타 가능성)
+        const dcFail = admin ? state.members.filter(m => m.discordId && m.discord === 'X').map(m => (m.nickname || m.id) + ' → 디코 "' + m.discordId + '"') : [];
+        const noDiscord2 = noDiscord.filter(s => !dcFail.some(d => s.startsWith(d.split(' → ')[0])));
+        // 부캐: PUBG에서 못 찾음(오타) · 4NOK/4NOK2에 없음
+        const altIss = admin ? (state.altIssues || []).map(x => x.id + ' → 부캐 "' + x.alt + '" (' + x.kind + ')') : [];
+        const warnParts = [];
+        if (noDiscord2.length) warnParts.push('<div><span class="font-semibold text-amber-300">🎧 디코 서버에서 확인 안 됨 ' + noDiscord2.length + '명</span> — 디코 닉네임이 시트 닉네임과 같은지 확인 후, 다르면 둘 중 하나를 맞춰주세요:</div><div class="text-amber-100">' + escHtml(noDiscord2.join(', ')) + '</div>');
+        if (dcFail.length) warnParts.push('<div><span class="font-semibold text-amber-300">🆔 가입신청서 디스코드 아이디로 못 찾음 ' + dcFail.length + '명</span> — 아이디 오타인지 확인 후 시트 \'디코아이디\' 열을 고쳐 주세요:</div><div class="text-amber-100">' + escHtml(dcFail.join(', ')) + '</div>');
+        if (altIss.length) warnParts.push('<div><span class="font-semibold text-amber-300">👥 부캐 확인 필요 ' + altIss.length + '명</span> — 아이디 없음은 오타 확인 후 시트 \'부캐아이디\' 열 수정, 클랜 미가입은 4NOK2 초대:</div><div class="text-amber-100">' + escHtml(altIss.join(', ')) + '</div>');
+        adminWarn.classList.toggle('hidden', warnParts.length === 0);
+        document.getElementById('adminWarnList').innerHTML = warnParts.join('');
       }
       // 운영자 확인 카드 하나로 합치기: 인게임 클랜 체크 + 디코 확인 필요 + 동반 독려 대상 (관리자만)
       if (ccBox) {
