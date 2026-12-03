@@ -1058,6 +1058,7 @@
         state.lastSeasonLabel = payload.lastSeasonLabel || '';
         state.ingameClans = Array.isArray(payload.clans) ? payload.clans : [];
         state.scrims = Array.isArray(payload.scrims) ? payload.scrims : []; // 내전 기록
+        state.scrimNames = (payload.scrimNames && typeof payload.scrimNames === 'object') ? payload.scrimNames : {}; // 탈퇴자 포함 아이디→닉네임
         try { renderScrimTable(); renderVideos(); } catch (scErr) { console.warn(scErr); }
         saveState();
         renderClanSelects();
@@ -2368,7 +2369,10 @@
     function scrimMemberById(gid) {
       const k = String(gid || '').trim().toLowerCase();
       if (!k) return null;
-      return (state.members || []).find(x => String(x.id || '').toLowerCase() === k) || null;
+      const hit = (state.members || []).find(x => String(x.id || '').toLowerCase() === k);
+      if (hit) return hit;
+      const alt = (state.scrimNames || {})[k];
+      return alt ? { id: alt.id, nickname: alt.nick } : null;
     }
     function scrimName(s) {
       s = String(s || '').trim();
