@@ -2363,16 +2363,26 @@
     }
 
     // ── 내전 기록: 명예의 전당 · 회차별 기록 · 영상 · 관리자 입력 (데이터: doGet scrims) ──
+    // 내전 이름 표시: 아이디가 클랜원리스트에 있으면 그 사람의 닉네임(년생 뺀)으로 통일
+    const scrimBase = n => String(n || '').split('/')[0].replace(/\(.*?\)/g, '').replace(/(\D)[_\s]*\d{2}$/, '$1').trim();
+    function scrimMemberById(gid) {
+      const k = String(gid || '').trim().toLowerCase();
+      if (!k) return null;
+      return (state.members || []).find(x => String(x.id || '').toLowerCase() === k) || null;
+    }
     function scrimName(s) {
       s = String(s || '').trim();
       const parts = s.split('/').map(x => x.trim()).filter(Boolean);
-      let n = parts.length >= 2 && /^[\x00-\x7F]+$/.test(parts[0]) ? parts[1] : (parts[0] || '');
+      const ascii = /^[\x00-\x7F]+$/;
+      if (parts.length && ascii.test(parts[0])) { const m = scrimMemberById(parts[0]); if (m && m.nickname) return scrimBase(m.nickname); }
+      let n = parts.length >= 2 && ascii.test(parts[0]) ? parts[1] : (parts[0] || '');
       n = n.replace(/\(.*?\)/g, '').replace(/(\D)[_\s]*\d{2}$/, '$1').trim(); // 끝 두 자리 년생만 뗌 (PAPAzz6 은 그대로)
       return n || s;
     }
     function scrimGameId(s) {
-      const p = String(s || '').split('/').map(x => x.trim());
-      return p.length >= 2 && /^[\x00-\x7F]+$/.test(p[0]) && p[0] !== scrimName(s) ? p[0] : '';
+      const p = String(s || '').split('/').map(x => x.trim()).filter(Boolean);
+      const id = p.length && /^[\x00-\x7F]+$/.test(p[0]) ? p[0] : '';
+      return id && id !== scrimName(s) ? id : '';
     }
     function ytId(url) { const m = String(url || '').match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
     function scrimList() { return (state.scrims || []).filter(s => s.official !== false).sort((a, b) => b.no - a.no); } // 공식 내전만 (비공식은 시트에만)
