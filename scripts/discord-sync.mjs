@@ -59,6 +59,7 @@ console.log('디코 서버: ' + guild.name + ' / 멤버 ' + names.length + '명'
 // ── 손님 → 신입 자동 매칭 ──
 // 디코 표시 이름이 시트 닉네임과 딱 맞지 않아도, 아래 중 하나가 한 명에게만 맞으면 같은 사람으로 봄
 //  ① 디코 계정 이름(global_name / username)이 시트 닉네임과 같음
+//  ③ 디코 닉네임·계정 이름이 시트의 인게임 아이디와 같음 (예: 디코 'VSSMGS' = 아이디 VSSMGS → 브스스/89)
 //  ② 디코 이름에 년생(숫자)이 없고, '/' 뒤 년생을 뺀 시트 이름이 한 명뿐이고 같음 (예: 디코 '멍게' = 시트 '멍게/90')
 // 매칭되면 닉네임을 시트 기준(멍게_90)으로 바꾸고 티어·배치·대기 역할을 붙임
 const normA = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
@@ -71,6 +72,8 @@ try {
   sheetNicks.forEach(n => { const k = normA(n); if (k) sheetKey.set(k, sheetKey.has(k) ? 'DUP' : n); });
   const byBase = new Map();
   sheetNicks.forEach(n => { const b = stripYear(normA(n)); if (b) byBase.set(b, byBase.has(b) ? 'DUP' : n); });
+  const idKey = new Map(); // 인게임 아이디 → 시트 닉네임 (디코 이름을 게임 아이디로 쓰는 신입)
+  (pre.data || []).forEach(r => { const k = normA(r.id), n = String(r.nickname || '').trim(); if (k && n) idKey.set(k, idKey.has(k) ? 'DUP' : n); });
   const prevKey = new Map(); // 닉변신청서로 바뀐 과거 닉네임 → 현재 시트 닉네임
     (pre.data || []).forEach(r => (r.nickHist || []).forEach(h => {
       if (h.kind !== '닉네임') return;
@@ -90,6 +93,11 @@ try {
       const k = normA(alt);
       const n = sheetKey.get(k);
       if (k && n && n !== 'DUP' && !dispKeys.has(k)) { hit = n; break; }
+    }
+    if (!hit) for (const alt of [m.nick, m.user.global_name, m.user.username]) { // ③ 디코 이름 = 인게임 아이디
+      const k = normA(alt);
+      const n = k ? idKey.get(k) : null;
+      if (n && n !== 'DUP' && !dispKeys.has(normA(n))) { hit = n; break; }
     }
     if (!hit && !/\d/.test(disp)) {
       const n = byBase.get(disp);
