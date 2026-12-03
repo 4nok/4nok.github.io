@@ -1,8 +1,9 @@
-# (예비용) 디코 DM 수동 발송 — 평소엔 Apps Script dmBotRun 이 5분마다 보냄
+# 디코 DM 봇: DM대기 발송 · 닉변 ✅ 확인 · 신규 손님 가입신청 권유 (10분마다, GitHub 사정으로 늦어질 수 있음)
 name: discord-dm
 
-# DM 봇은 Apps Script(dmBotRun, 5분마다)로 옮김 → 예약 실행 끔. 필요하면 수동 실행만 가능
 on:
+  schedule:
+    - cron: "*/10 * * * *"
   workflow_dispatch: {}
 
 concurrency:
