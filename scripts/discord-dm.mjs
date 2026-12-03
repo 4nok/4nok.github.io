@@ -43,6 +43,7 @@ const guilds = await dget('/users/@me/guilds');
 const guild = guilds[0];
 const byNick = new Map();
 const recent = [];
+const allMembers = []; // [손님] 전체 권유용
 let after = '0';
 for (let page = 0; page < 20; page++) {
   const list = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after);
@@ -51,6 +52,7 @@ for (let page = 0; page < 20; page++) {
     // 디코에 들어온 지 1~24시간 된 사람 (가입신청 권유 후보)
     const ago = Date.now() - Date.parse(m.joined_at || '');
     if (ago >= 3600000 && ago <= 24 * 3600000) recent.push({ userId: m.user.id, nick: m.nick || '', global: m.user.global_name || '', username: m.user.username || '' });
+    allMembers.push({ userId: m.user.id, nick: m.nick || '', global: m.user.global_name || '', username: m.user.username || '', roles: m.roles || [] });
     const key = nickKey(m.nick || m.user.global_name || m.user.username);
     if (!key) continue;
     if (!byNick.has(key)) byNick.set(key, []);
@@ -152,3 +154,23 @@ try {
   if (gres.length) await post({ action: 'guestInviteAck', results: gres });
   console.log('신규 손님 확인: 후보 ' + recent.length + '명 / 권유 ' + gres.length + '명');
 } catch (e) { console.log('가입신청 권유 오류: ' + e.message); }
+
+// ── [손님] 전체 사녹클랜 권유: 운영자가 홈페이지에서 켰을 때만, 한 번에 20명씩 (한 사람에게 한 번만) ──
+try {
+  const groles = await dget('/guilds/' + guild.id + '/roles');
+  const staffIds = new Set(groles.filter(r => /관리|운영/.test(r.name)).map(r => r.id));
+  const guests = allMembers.filter(m => /\[\s*손님\s*\]/.test(m.nick)).map(m => ({ userId: m.userId, nick: m.nick, global: m.global, username: m.username, staff: m.roles.some(id => staffIds.has(id)) }));
+  const gb = await post({ action: 'guestBroadcastTargets', members: guests });
+  const bres = [];
+  for (const it of (gb && gb.active && gb.items) || []) {
+    const ch = await dreq('POST', '/users/@me/channels', { recipient_id: it.userId });
+    if (!ch.ok) { bres.push({ userId: it.userId, name: it.name, ok: false, note: 'DM 채널 실패 ' + ch.status }); continue; }
+    const c = await ch.json();
+    const r = await dreq('POST', '/channels/' + c.id + '/messages', { content: String(it.content).slice(0, 1990) });
+    bres.push({ userId: it.userId, name: it.name, ok: r.ok, note: r.ok ? '' : 'DM 차단 등 ' + r.status });
+    console.log((r.ok ? '손님 권유 보냄: ' : '손님 권유 실패: ') + it.name);
+    await sleep(1500);
+  }
+  if (bres.length) await post({ action: 'guestBroadcastAck', results: bres });
+  console.log('손님 전체 권유: [손님] ' + guests.length + '명 / 이번에 ' + bres.length + '명' + (gb && gb.active ? '' : ' (꺼짐)'));
+} catch (e) { console.log('손님 전체 권유 오류: ' + e.message); }
