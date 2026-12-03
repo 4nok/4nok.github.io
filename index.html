@@ -2406,7 +2406,7 @@
       try {
         const j = await briefPost({ action: 'feedbackSummaryDm', adminKey: getAdminKey(), ids: id ? [id] : [], all: !id });
         if (!j || j.status !== 'success') throw new Error((j && j.message) || '발송 실패');
-        if (box) box.innerHTML = '<div class="text-sm text-emerald-600">✅ ' + j.queued + '명 DM 대기열에 넣었어요. 보통 1시간 안에 발송돼요.' + (j.skipped ? ' (이미 대기 중·디코 미확인 ' + j.skipped + '명 제외)' : '') + '</div>';
+        if (box) box.innerHTML = '<div class="text-sm text-emerald-600">✅ ' + j.queued + '명 DM 대기열에 넣었어요. 보통 10분 안에 발송돼요.' + (j.skipped ? ' (이미 대기 중·디코 미확인 ' + j.skipped + '명 제외)' : '') + '</div>';
         showToast('📮 피드백 총정리 DM ' + j.queued + '건 예약');
       } catch (e) { if (box) box.innerHTML = '<div class="text-sm text-red-500">⚠️ ' + escHtml(e.message) + '</div>'; }
     }
@@ -2422,7 +2422,7 @@
       btn.disabled = true; btn.classList.add('opacity-60');
       try {
         const j = await briefPost({ action: 'feedbackSelfDm', id: id });
-        if (j && j.status === 'success') msg.innerHTML = '<span class="text-emerald-700">✅ 신청됐어요! 보통 1시간 안에 <b>' + escHtml(id) + '</b>님 디코 DM으로 도착해요.' + (j.count ? '' : ' (아직 받은 피드백은 없어요)') + '</span>';
+        if (j && j.status === 'success') msg.innerHTML = '<span class="text-emerald-700">✅ 신청됐어요! 보통 10분 안에 <b>' + escHtml(id) + '</b>님 디코 DM으로 도착해요.' + (j.count ? '' : ' (아직 받은 피드백은 없어요)') + '</span>';
         else { msg.innerHTML = '<span class="text-amber-700">⚠️ ' + escHtml((j && j.message) || '신청 실패') + '</span>'; btn.disabled = false; btn.classList.remove('opacity-60'); }
       } catch (e) { msg.innerHTML = '<span class="text-red-600">⚠️ 신청 실패, 잠시 뒤 다시 눌러주세요</span>'; btn.disabled = false; btn.classList.remove('opacity-60'); }
     }
