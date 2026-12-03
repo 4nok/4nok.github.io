@@ -178,7 +178,7 @@
             <button onclick="switchTab('ranking')" data-tab="ranking" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏝️ 사녹티어</button>
             <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📊 <span class="hidden sm:inline">클랜원 </span>대시보드</button>
             <button onclick="switchTab('team')" data-tab="team" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">⚔️ <span class="hidden sm:inline">밸런스 </span>팀짜기</button>
-            <button onclick="switchTab('records')" data-tab="records" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏆 내전·영상</button>
+            <button onclick="switchTab('records')" data-tab="records" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏆 명예의 전당(내전)</button>
             <button onclick="switchTab('notice')" data-tab="notice" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📢 공지</button>
             <a href="https://forms.gle/CXPodLSyTzLqEaow8" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">📝 가입신청 ↗</a>
           <a href="https://docs.google.com/forms/d/e/1FAIpQLSdETdE5180dHj3_niAiAfyPUIWe0j3wC_hCGwQvXNZMCTIVeA/viewform" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">🪪 닉변신청 ↗</a>
@@ -710,7 +710,7 @@
       
 
         <section id="tab-records" class="hidden space-y-6">
-          <!-- 내전: 데이터는 Apps Script '_내전데이터' (doGet scrims) -->
+          <!-- 명예의 전당(내전): 데이터는 Apps Script '_내전데이터' (doGet scrims) -->
           <div class="hud-box p-4 sm:p-6 rounded-lg">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
@@ -722,15 +722,15 @@
             <div id="scrimHall" class="text-sm text-slate-500">내전 기록을 불러오는 중…</div>
           </div>
           <div class="hud-box p-4 sm:p-6 rounded-lg">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">🎬 내전 영상</h3>
+            <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+          <div class="hud-box p-4 sm:p-6 rounded-lg">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 class="text-lg font-bold text-slate-900">📋 회차별 내전 기록</h3>
               <select id="scrimRoundSelect" onchange="renderScrimTable()" class="bg-white border border-slate-300 rounded px-3 py-1.5 text-sm"></select>
             </div>
             <div id="scrimRoundBox"></div>
-          </div>
-          <div class="hud-box p-4 sm:p-6 rounded-lg">
-            <h3 class="text-lg font-bold text-slate-900 mb-4">🎬 내전 영상</h3>
-            <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           </div>
         </section>
 
@@ -2384,6 +2384,15 @@
       if (!box) return;
       const list = scrimList();
       if (!list.length) { box.innerHTML = '<div class="text-sm text-slate-500">아직 내전 기록이 없어요.</div>'; return; }
+      // 트로피: 가장 최근 내전의 1·2·3등 팀
+      const latest = list.find(sc => (sc.teams || []).some(t => t.rank)) || list[0];
+      const ranked = [1, 2, 3].map(r => (latest.teams || []).find(t => t.rank === r)).filter(Boolean);
+      const sty = { 1: { c: 'border-amber-400 bg-amber-50', m: '🥇', n: '우승', o: 'md:order-2 md:pb-8' }, 2: { c: 'border-slate-300 bg-slate-50', m: '🥈', n: '준우승', o: 'md:order-1 md:pb-4' }, 3: { c: 'border-orange-300 bg-orange-50', m: '🥉', n: '3위', o: 'md:order-3 md:pb-2' } };
+      let html = '<div class="text-center mb-3"><div class="text-sm font-bold text-slate-900">' + escHtml(latest.title) + (latest.date ? ' <span class="text-slate-400 font-normal">· ' + escHtml(latest.date) + '</span>' : '') + '</div><div class="text-xs text-slate-500">가장 최근 내전 수상팀</div></div>';
+      html += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-3xl mx-auto mb-6">'
+        + ranked.map(t => { const s = sty[t.rank]; return '<div class="rounded-xl border-2 ' + s.c + ' p-4 text-center ' + s.o + '"><div class="text-3xl">' + s.m + '</div><div class="text-xs font-bold text-slate-500 mt-1">' + s.n + ' · ' + t.no + '팀</div><div class="font-black text-base text-slate-900 mt-1 leading-snug">' + (t.members || []).map(m => escHtml(scrimName(m))).join('<br>') + '</div>' + ((t.wins || []).length ? '<div class="text-[11px] text-emerald-700 mt-1">🏆 라운드 ' + t.wins.length + '승</div>' : '') + '</div>'; }).join('')
+        + (ranked.length ? '' : '<div class="md:col-span-3 text-center text-sm text-slate-500">이번 회차 최종 순위가 아직 없어요.</div>') + '</div>';
+      // 누적 기록 (닉네임 기준)
       const P = {};
       list.forEach(sc => (sc.teams || []).forEach(t => (t.members || []).forEach(m => {
         const k = scrimName(m); if (!k) return;
@@ -2392,16 +2401,9 @@
         if (t.rank === 1) p.r1++; if (t.rank === 2) p.r2++; if (t.rank === 3) p.r3++;
       })));
       const top = Object.values(P).sort((a, b) => b.r1 - a.r1 || b.r2 - a.r2 || b.r3 - a.r3 || b.rw - a.rw || b.n - a.n).filter(p => p.r1 || p.r2 || p.r3 || p.rw).slice(0, 10);
-      const stat = p => [p.r1 ? '우승 ' + p.r1 : '', p.r2 ? '준우승 ' + p.r2 : '', p.r3 ? '3위 ' + p.r3 : '', p.rw ? '라운드 ' + p.rw + '승' : ''].filter(Boolean).join(' · ');
-      const sty = [
-        { c: 'border-amber-400 bg-amber-50', m: '🥇', o: 'md:order-2 md:pb-8' },
-        { c: 'border-slate-300 bg-slate-50', m: '🥈', o: 'md:order-1 md:pb-4' },
-        { c: 'border-orange-300 bg-orange-50', m: '🥉', o: 'md:order-3 md:pb-2' }];
-      let html = '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-3xl mx-auto mb-5">'
-        + top.slice(0, 3).map((p, i) => '<div class="rounded-xl border-2 ' + sty[i].c + ' p-4 text-center ' + sty[i].o + '"><div class="text-3xl">' + sty[i].m + '</div><div class="font-black text-lg text-slate-900 mt-1">' + escHtml(p.name) + '</div><div class="text-xs text-slate-600 mt-1">' + stat(p) + '</div><div class="text-[11px] text-slate-400">참가 ' + p.n + '회</div></div>').join('') + '</div>';
-      html += '<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500 border-b border-slate-200"><th class="py-2 px-2 text-left">#</th><th class="py-2 px-2 text-left">클랜원</th><th class="py-2 px-2 text-center">🥇 우승</th><th class="py-2 px-2 text-center">🥈 준우승</th><th class="py-2 px-2 text-center">🥉 3위</th><th class="py-2 px-2 text-center">🏆 라운드 승</th><th class="py-2 px-2 text-center">참가</th></tr></thead><tbody>'
+      html += '<div class="text-sm font-bold text-slate-900 mb-1">📈 누적 기록 TOP 10</div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500 border-b border-slate-200"><th class="py-2 px-2 text-left">#</th><th class="py-2 px-2 text-left">클랜원</th><th class="py-2 px-2 text-center">🥇 우승</th><th class="py-2 px-2 text-center">🥈 준우승</th><th class="py-2 px-2 text-center">🥉 3위</th><th class="py-2 px-2 text-center">🏆 라운드 승</th><th class="py-2 px-2 text-center">참가</th></tr></thead><tbody>'
         + top.map((p, i) => '<tr class="border-b border-slate-100"><td class="py-1.5 px-2 text-slate-400">' + (i + 1) + '</td><td class="py-1.5 px-2 font-semibold text-slate-900">' + escHtml(p.name) + '</td><td class="py-1.5 px-2 text-center">' + (p.r1 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.r2 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.r3 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.rw || '') + '</td><td class="py-1.5 px-2 text-center text-slate-400">' + p.n + '회</td></tr>').join('')
-        + '</tbody></table></div><div class="text-[11px] text-slate-400 mt-2">순위: 우승 → 준우승 → 3위 → 라운드 승 · 내전 ' + list.length + '회 기록 기준 · 닉네임 기준으로 합산</div>';
+        + '</tbody></table></div><div class="text-[11px] text-slate-400 mt-2">누적 순위: 우승 → 준우승 → 3위 → 라운드 승 · 내전 ' + list.length + '회 · 닉네임 기준 합산</div>';
       box.innerHTML = html;
     }
     function renderScrimTable() {
@@ -2509,7 +2511,7 @@
     }
 
     // ── 밸런스 팀짜기 → 내전용 기록 (관리자): 공식 제 N회 / 비공식, 라운드 수, 순위 기록 팀 수, 라운드 승리·최종 순위 ──
-    const scrimRec = { on: false, official: true, rounds: 3, places: 1, no: null, wins: {}, ranks: {}, resRef: null, msg: '' };
+    const scrimRec = { on: false, test: false, official: true, rounds: 3, places: 1, no: null, wins: {}, ranks: {}, resRef: null, msg: '' };
     function scrimRecMember(p) {
       const id = p.id || p.name || '', nick = p.nick || '';
       return nick && id && nick !== id ? id + ' / ' + nick : (nick || id);
@@ -2522,11 +2524,14 @@
       const box = document.getElementById('scrimRecordPanel');
       if (!box) return;
       const res = teamState.result;
-      if (!res || !res.teams || !res.teams.length || !isAdmin()) { box.innerHTML = ''; return; }
+      if (!res || !res.teams || !res.teams.length) { box.innerHTML = ''; return; }
+      if (!isAdmin()) scrimRec.test = true; // 관리자가 아니면 테스트만
       if (scrimRec.resRef !== res) { scrimRec.resRef = res; scrimRec.wins = {}; scrimRec.ranks = {}; scrimRec.no = null; scrimRec.msg = ''; }
       const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       let html = '<div class="hud-box rounded-lg p-4 border-l-4" style="border-left-color:#f59e0b">'
-        + '<label class="flex items-center gap-2 font-bold text-slate-900 cursor-pointer"><input type="checkbox" ' + (scrimRec.on ? 'checked' : '') + ' onchange="scrimRec.on=this.checked;renderScrimRecorder()" class="w-4 h-4"> 🏆 내전용 — 이 팀으로 내전 결과 기록하기</label>';
+        + '<div class="flex flex-wrap items-center justify-between gap-2"><label class="flex items-center gap-2 font-bold text-slate-900 cursor-pointer"><input type="checkbox" ' + (scrimRec.on ? 'checked' : '') + ' onchange="scrimRec.on=this.checked;renderScrimRecorder()" class="w-4 h-4"> 🏆 내전용 결과기록</label>'
+        + '<button type="button" onclick="scrimRec.on=true;scrimRec.test=' + (isAdmin() ? '!scrimRec.test' : 'true') + ';scrimRec.msg=\'\';renderScrimRecorder()" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ' + (scrimRec.test ? 'bg-violet-600 text-white border-violet-600' : 'border-violet-300 text-violet-700 hover:bg-violet-50') + '">🧪 테스트 버전' + (scrimRec.test ? ' 켜짐' : '') + '</button></div>'
+        + (scrimRec.on && scrimRec.test ? '<div class="mt-2 text-xs rounded px-2 py-1.5" style="background:#ede9fe;color:#5b21b6">🧪 <b>테스트 모드</b> — 눌러보고 저장까지 해봐도 <b>기록에는 들어가지 않아요</b>.' + (isAdmin() ? ' 실제로 기록하려면 테스트 버전을 끄세요.' : '') + '</div>' : '');
       if (scrimRec.on) {
         const on = scrimRec.no ? scrimRec.no : scrimNextNo(scrimRec.official);
         const lock = scrimRec.no ? 'disabled' : '';
@@ -2535,13 +2540,13 @@
           + '<label class="flex items-center gap-1"><input type="radio" name="scrimRecKind" ' + lock + ' ' + (!scrimRec.official ? 'checked' : '') + ' onchange="scrimRec.official=false;renderScrimRecorder()"> 비공식 내전 <b>#' + (!scrimRec.official ? on : scrimNextNo(false)) + '</b></label>'
           + '<label class="flex items-center gap-1">라운드 <select onchange="scrimRec.rounds=Number(this.value);Object.keys(scrimRec.wins).forEach(k=>{if(Number(k)>scrimRec.rounds)delete scrimRec.wins[k]});renderScrimRecorder()" class="border border-slate-300 rounded px-1 py-0.5">' + [1, 2, 3, 4, 5].map(n => '<option' + (n === scrimRec.rounds ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>'
           + '<label class="flex items-center gap-1">순위 기록 <select onchange="scrimRec.places=Number(this.value);Object.keys(scrimRec.ranks).forEach(k=>{if(scrimRec.ranks[k]>scrimRec.places)delete scrimRec.ranks[k]});renderScrimRecorder()" class="border border-slate-300 rounded px-1 py-0.5"><option value="1"' + (scrimRec.places === 1 ? ' selected' : '') + '>우승팀만</option><option value="2"' + (scrimRec.places === 2 ? ' selected' : '') + '>우승·준우승</option><option value="3"' + (scrimRec.places === 3 ? ' selected' : '') + '>우승~3위</option></select></label></div>'
-          + '<div class="text-xs text-slate-500 mt-2">' + (scrimRec.official ? '공식 내전은 저장하면 <b>내전·영상 탭</b>과 시트 \'내전기록\'에 올라가요.' : '비공식 내전은 시트 \'내전기록\' 아래 비공식 구역에만 기록돼요.') + ' 라운드가 끝날 때마다 🏆 누르고 저장해도 돼요.</div>'
+          + '<div class="text-xs text-slate-500 mt-2">' + (scrimRec.official ? '공식 내전은 저장하면 <b>명예의 전당(내전) 탭</b>과 시트 \'내전기록\'에 올라가요.' : '비공식 내전은 시트 \'내전기록\' 아래 비공식 구역에만 기록돼요.') + ' 라운드가 끝날 때마다 🏆 누르고 저장해도 돼요.</div>'
           + '<div class="overflow-x-auto mt-2"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500"><th class="py-1 px-1 text-left">팀</th><th class="py-1 px-1 text-left">팀원</th>' + Array.from({ length: scrimRec.rounds }, (_, k) => '<th class="py-1 px-1">' + (k + 1) + 'R</th>').join('') + '<th class="py-1 px-1">최종 순위</th></tr></thead><tbody>'
           + res.teams.map((t, i) => '<tr class="border-t border-slate-100 ' + (scrimRec.ranks[i] === 1 ? 'bg-amber-50' : '') + '"><td class="py-1.5 px-1 font-bold whitespace-nowrap">' + L[i] + '팀</td><td class="py-1.5 px-1 text-xs text-slate-600">' + t.map(p => escHtml(p.nick ? String(p.nick).split('/')[0] : (p.id || p.name || ''))).join(' · ') + '</td>'
             + Array.from({ length: scrimRec.rounds }, (_, k) => { const won = scrimRec.wins[k + 1] === i; return '<td class="py-1.5 px-1 text-center"><button type="button" onclick="scrimRec.wins[' + (k + 1) + ']=(scrimRec.wins[' + (k + 1) + ']===' + i + '?undefined:' + i + ');renderScrimRecorder()" class="w-9 h-9 rounded-lg border ' + (won ? 'bg-emerald-100 border-emerald-400' : 'border-slate-200 text-slate-300 hover:bg-slate-50') + '">' + (won ? '🏆' : '·') + '</button></td>'; }).join('')
             + '<td class="py-1.5 px-1"><select onchange="scrimRecRank(' + i + ',Number(this.value))" class="border border-slate-300 rounded px-1 py-1 text-xs"><option value="0">-</option>' + [1, 2, 3].filter(r => r <= scrimRec.places).map(r => '<option value="' + r + '"' + (scrimRec.ranks[i] === r ? ' selected' : '') + '>' + ['', '🥇 우승', '🥈 준우승', '🥉 3위'][r] + '</option>').join('') + '</select></td></tr>').join('')
           + '</tbody></table></div>'
-          + '<div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" onclick="saveScrimRec()" class="px-4 py-1.5 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600">💾 ' + (scrimRec.official ? '공식 제 ' + on + '회' : '비공식 내전 #' + on) + ' 기록 저장</button>'
+          + '<div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" onclick="saveScrimRec()" class="px-4 py-1.5 rounded-lg text-white text-sm font-semibold ' + (scrimRec.test ? 'bg-violet-600 hover:bg-violet-700' : 'bg-amber-500 hover:bg-amber-600') + '">' + (scrimRec.test ? '🧪 테스트 저장 (기록 안 됨)' : '💾 ' + (scrimRec.official ? '공식 제 ' + on + '회' : '비공식 내전 #' + on) + ' 기록 저장') + '</button>'
           + (scrimRec.no ? '<span class="text-xs text-slate-500">저장된 기록을 고치는 중이에요 (같은 회차로 덮어써요)</span>' : '') + '</div>'
           + '<div class="text-sm mt-2">' + scrimRec.msg + '</div>';
       }
@@ -2560,13 +2565,19 @@
       const teams = res.teams.map((t, i) => ({ no: i + 1, members: t.map(scrimRecMember).filter(Boolean), wins: Object.keys(scrimRec.wins).filter(k => scrimRec.wins[k] === i).map(Number), rank: scrimRec.ranks[i] || 0 }));
       const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
       const payload = { no: no, official: official, date: prev ? prev.date : today, title: prev ? prev.title : (official ? '제 ' + no + '회 4NOK 사녹 내전' : '비공식 내전 #' + no), video: prev ? prev.video : '', rounds: scrimRec.rounds, teams: teams };
+      if (scrimRec.test || !isAdmin()) { // 테스트: 저장될 모양만 보여주고 서버엔 안 보냄
+        const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', med = { 1: '🥇 우승', 2: '🥈 준우승', 3: '🥉 3위' };
+        const lines = teams.slice().sort((a, b) => (a.rank || 9) - (b.rank || 9) || b.wins.length - a.wins.length).map(t => '<div>' + (med[t.rank] ? '<b>' + med[t.rank] + '</b> · ' : '') + L[t.no - 1] + '팀 (' + t.members.map(m => escHtml(scrimName(m))).join(', ') + ')' + (t.wins.length ? ' · 🏆 ' + t.wins.map(w => w + 'R').join(', ') : '') + '</div>').join('');
+        scrimRec.msg = '<div class="rounded-lg border border-violet-200 p-3" style="background:#f5f3ff"><div class="font-bold" style="color:#5b21b6">🧪 테스트 결과 — 실제로 저장하면 이렇게 기록돼요 (지금은 저장 안 됨)</div><div class="text-xs text-slate-600 mt-1">' + escHtml(payload.title) + ' · ' + payload.rounds + '라운드 · ' + (official ? '명예의 전당 + 시트' : '시트 비공식 구역') + '</div><div class="text-sm mt-1.5 space-y-0.5">' + lines + '</div></div>';
+        renderScrimRecorder(); return;
+      }
       scrimRec.msg = '<span class="text-slate-500">저장 중…</span>'; renderScrimRecorder();
       try {
         const j = await briefPost({ action: 'scrimSave', adminKey: getAdminKey(), scrim: payload });
         if (!j || j.status !== 'success') throw new Error((j && j.message) || '저장 실패');
         scrimRec.no = no; state.scrims = j.scrims || state.scrims;
         try { renderScrimTable(); renderVideos(); } catch (e2) {}
-        scrimRec.msg = '<span class="text-emerald-600">✅ ' + (official ? '공식 제 ' + no + '회' : '비공식 내전 #' + no) + ' 저장했어요' + (official ? ' (내전·영상 탭에 반영)' : '') + ' · ' + new Date().toTimeString().slice(0, 5) + '</span>';
+        scrimRec.msg = '<span class="text-emerald-600">✅ ' + (official ? '공식 제 ' + no + '회' : '비공식 내전 #' + no) + ' 저장했어요' + (official ? ' (명예의 전당(내전) 탭에 반영)' : '') + ' · ' + new Date().toTimeString().slice(0, 5) + '</span>';
       } catch (err) { scrimRec.msg = '<span class="text-red-500">⚠️ ' + escHtml(err.message) + '</span>'; }
       renderScrimRecorder();
     }
