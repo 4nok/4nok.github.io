@@ -427,7 +427,7 @@
                       <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 RP는 최대 1,400점(전체의 약 35%)이에요. 티어는 플레이 RP + 브리핑 RP 최종 합산 점수로 정해져요. 심사 전에는 기본 E등급(50점, 700 RP)으로 계산해요.</div>
                     </div>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 50판 미만은 배치(예상 RP만 표시) · 손님·대기 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
+                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 50판 미만은 배치(예상 RP만 표시) · 손님·대기·일반즐겜 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
                 </div>
               </span></h3>
             </div>
@@ -563,7 +563,8 @@
             <ul class="list-disc pl-5 space-y-1">
               <li><b class="text-slate-900">[9배치]</b> 현재 시즌 50판 미만, 전적 확인 중, 신규/복귀 멤버 (예상 RP만 표시)</li>
               <li><b class="text-slate-900">[대기]</b> 활동 미달 및 규정 미준수로 인한 강퇴 대기자 (비매너, 디코/클랜 미활동)</li>
-              <li><b class="text-slate-900">[손님]</b> 클랜 미가입자 및 지인 게스트</li>
+              <li><b class="text-slate-900">[일반]</b> 일반즐겜 신청자 (사녹 티어·브리핑 심사 없음, 디코 경쟁방 불가)</li>
+                <li><b class="text-slate-900">[손님]</b> 클랜 미가입자 및 지인 게스트</li>
             </ul>
             <div class="rounded-lg bg-slate-50 border border-tactical-border p-3">
               <div class="font-bold text-slate-900 mb-1">🪪 닉네임 읽는 법</div>
@@ -978,7 +979,7 @@
       const avgDamage = Number(raw.avgDamage ?? raw['시즌평균딜량'] ?? raw['평균딜량'] ?? raw['평딜'] ?? 0) || 0;
       const rawTier = String(raw.tier ?? raw['군'] ?? '').trim();
       // 군 시스템 안내 기준으로 배정: 손님/대기는 수동 유지, 판수 데이터가 있으면 50판·평딜 기준 자동 판정
-      const tier = (rawTier === '손님' || rawTier === '대기' || rawTier.startsWith('탈퇴'))
+      const tier = (rawTier === '손님' || rawTier === '대기' || rawTier === '일반' || rawTier.startsWith('탈퇴'))
         ? rawTier
         : games > 0
           ? calculateAutoTier(games, avgDamage, '')
@@ -1179,7 +1180,7 @@
         '3군': 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
         '4군': 'bg-slate-500/20 text-slate-300 border-slate-500/40',
         '배치': 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-        '손님': 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+        '손님': 'bg-teal-500/20 text-teal-300 border-teal-500/40', '일반': 'bg-slate-500/20 text-slate-400 border-slate-500/40',
         '대기': 'bg-red-500/20 text-red-400 border-red-500/40'
       };
       const cls = styles[tier] || 'bg-slate-700 text-slate-300 border-slate-600';
@@ -1187,7 +1188,7 @@
     }
 
     function calculateAutoTier(games, avgDamage, currentTier) {
-      if (currentTier === '손님' || currentTier === '대기') return currentTier;
+      if (currentTier === '손님' || currentTier === '대기' || currentTier === '일반') return currentTier;
       if (Number(games) < 100) return '배치';
       const dmg = Number(avgDamage);
       if (dmg >= 300) return '1군';
@@ -1716,7 +1717,7 @@
     function computeSanhokRanks(members) {
       members.forEach(m => {
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
-        m.rp = ['손님', '대기'].includes(String(m.tier || '').trim()) ? null : calcSanhokRP(m, days);
+        m.rp = ['손님', '대기', '일반'].includes(String(m.tier || '').trim()) ? null : calcSanhokRP(m, days); // 일반즐겜은 티어 없음
         m.rankUnranked = (Number(m.games) || 0) < RANK_MIN_GAMES;
         m.rank = (m.rp === null || m.rankUnranked) ? null : rankFromRP(m.rp);
       });
@@ -2173,6 +2174,7 @@
       return false;
     }
     function briefCellHtml(m) {
+      if (String(m.tier || '') === '일반') return ''; // 일반즐겜은 브리핑 심사 대상 아님
       const need = needsBriefReview(m);
       let h = '';
       if (need && (isJudge() || isAdmin())) { // 심사요망은 관리자·심사위원만 보임
