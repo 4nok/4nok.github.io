@@ -708,98 +708,30 @@
       <!-- ========================================== -->
       
 
-      <section id="tab-records" class="hidden space-y-6">
-      <div class="hud-box p-4 sm:p-6 rounded-lg">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-          <div>
-            <span class="text-xs font-bold tracking-wider text-cyan-700">명예의 전당</span>
-            <h2 class="text-xl font-bold text-slate-900">🏆 역대 내전 명예의 전당 포디움</h2>
+        <section id="tab-records" class="hidden space-y-6">
+          <!-- 내전: 데이터는 Apps Script '_내전데이터' (doGet scrims) -->
+          <div class="hud-box p-4 sm:p-6 rounded-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-xs font-bold tracking-wider text-cyan-700">명예의 전당</span>
+                <h2 class="text-xl font-bold text-slate-900">🏆 4NOK 사녹 내전 명예의 전당</h2>
+              </div>
+              <button id="scrimAdminBtn" type="button" onclick="openScrimEditor()" style="display:none" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">🛠️ 내전 기록 입력·수정</button>
+            </div>
+            <div id="scrimHall" class="text-sm text-slate-500">내전 기록을 불러오는 중…</div>
           </div>
-          <span class="text-xs text-slate-400">누적 점수 & 우승 횟수 종합 순위</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end max-w-4xl mx-auto pt-4">
-          <div class="order-2 md:order-1 bg-white border border-slate-400/40 rounded-lg p-5 text-center relative">
-            <div class="w-10 h-10 mx-auto rounded-full bg-slate-300/20 border border-slate-300 text-slate-200 font-bold text-sm flex items-center justify-center mb-2">2위</div>
-            <h3 class="font-bold text-lg text-slate-900">4nok_Xeol</h3>
-            <p class="text-xs text-slate-400 mt-1">내전 우승 3회 · 평균 7.2킬</p>
-            <div class="mt-3 text-sm font-hud font-bold text-slate-300">2,480 점</div>
+          <div class="hud-box p-4 sm:p-6 rounded-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-lg font-bold text-slate-900">📋 회차별 내전 기록</h3>
+              <select id="scrimRoundSelect" onchange="renderScrimTable()" class="bg-white border border-slate-300 rounded px-3 py-1.5 text-sm"></select>
+            </div>
+            <div id="scrimRoundBox"></div>
           </div>
-
-          <div class="order-1 md:order-2 bg-gradient-to-b from-amber-500/20 to-white border-2 border-amber-500 rounded-lg p-6 text-center relative md:-translate-y-3">
-            <div class="text-2xl mb-1">👑</div>
-            <div class="w-12 h-12 mx-auto rounded-full bg-amber-500/20 border border-amber-400 text-amber-400 font-bold text-base flex items-center justify-center mb-2">1위</div>
-            <h3 class="font-bold text-xl text-amber-400">4nok_Hee_un</h3>
-            <p class="text-xs text-slate-300 mt-1">내전 우승 5회 · 평균 8.9킬</p>
-            <div class="mt-3 text-base font-hud font-bold text-amber-400">3,150 점</div>
+          <div class="hud-box p-4 sm:p-6 rounded-lg">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">🎬 내전 영상</h3>
+            <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           </div>
-
-          <div class="order-3 bg-white border border-amber-700/50 rounded-lg p-5 text-center relative">
-            <div class="w-10 h-10 mx-auto rounded-full bg-amber-700/20 border border-amber-600 text-amber-500 font-bold text-sm flex items-center justify-center mb-2">3위</div>
-            <h3 class="font-bold text-lg text-slate-900">4nok_-9o9i</h3>
-            <p class="text-xs text-slate-400 mt-1">내전 우승 2회 · 평균 6.4킬</p>
-            <div class="mt-3 text-sm font-hud font-bold text-amber-500">2,120 점</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="hud-box p-4 sm:p-6 rounded-lg">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 class="text-lg font-bold text-slate-900">📋 회차별 내전 순위표</h3>
-          <select id="scrimRoundSelect" onchange="renderScrimTable()"
-            class="bg-slate-50 border border-tactical-border rounded px-3 py-1.5 text-sm text-amber-400 font-semibold focus:outline-none focus:border-cyan-600">
-            <option value="5">제 5회 4NOK 정기 내전 (최신)</option>
-            <option value="4">제 4회 4NOK 정기 내전</option>
-            <option value="3">제 3회 4NOK 스페셜 스쿼드</option>
-          </select>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-tactical-border bg-slate-50 text-xs font-semibold text-slate-400">
-                <th class="py-3 px-4">순위</th>
-                <th class="py-3 px-4">스쿼드 / 팀명</th>
-                <th class="py-3 px-4">팀원 구성</th>
-                <th class="py-3 px-4 text-right">총 킬</th>
-                <th class="py-3 px-4 text-right">총 딜량</th>
-                <th class="py-3 px-4 text-right">종합 점수</th>
-              </tr>
-            </thead>
-            <tbody id="scrimTableBody" class="divide-y divide-tactical-border/60 text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="hud-box p-4 sm:p-6 rounded-lg space-y-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-tactical-border pb-4">
-          <div>
-            <span class="text-xs font-bold tracking-wider text-cyan-700">영상 기록실</span>
-            <h3 class="text-lg font-bold text-slate-900">🎬 클랜 하이라이트 & 내전 영상기록물</h3>
-            <p class="text-xs text-slate-400 mt-0.5">유튜브 URL을 등록하면 자동으로 썸네일이 추출되며 클릭 시 앱 내에서 바로 재생됩니다.</p>
-          </div>
-        </div>
-
-        <form onsubmit="addYoutubeVideo(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-4 rounded border border-tactical-border">
-          <div class="md:col-span-5">
-            <input type="text" id="ytTitleInput" required placeholder="영상 제목 (예: 제5회 내전 1라운드 치킨 하이라이트)"
-              class="w-full bg-tactical-card border border-tactical-border rounded px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600" />
-          </div>
-          <div class="md:col-span-5">
-            <input type="url" id="ytUrlInput" required placeholder="유튜브 주소 (youtube.com/watch?v=... 또는 youtu.be/...)"
-              class="w-full bg-tactical-card border border-tactical-border rounded px-3 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-cyan-600" />
-          </div>
-          <div class="md:col-span-2">
-            <button type="submit"
-              class="w-full h-full py-2 px-4 rounded bg-cyan-700 hover:bg-cyan-800 shadow-sm text-white font-bold text-sm transition">
-              + 영상 등록
-            </button>
-          </div>
-        </form>
-
-        <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-      </div>
-    </section>
+        </section>
 
   </main>
 
@@ -1124,6 +1056,8 @@
         state.updateError = payload.updateError || null; // 업데이트 실패 기록 (관리자 배너)
         state.lastSeasonLabel = payload.lastSeasonLabel || '';
         state.ingameClans = Array.isArray(payload.clans) ? payload.clans : [];
+        state.scrims = Array.isArray(payload.scrims) ? payload.scrims : []; // 내전 기록
+        try { renderScrimTable(); renderVideos(); } catch (scErr) { console.warn(scErr); }
         saveState();
         renderClanSelects();
         renderDashboard();
@@ -2427,6 +2361,152 @@
       } catch (e) { msg.innerHTML = '<span class="text-red-600">⚠️ 신청 실패, 잠시 뒤 다시 눌러주세요</span>'; btn.disabled = false; btn.classList.remove('opacity-60'); }
     }
 
+    // ── 내전 기록: 명예의 전당 · 회차별 기록 · 영상 · 관리자 입력 (데이터: doGet scrims) ──
+    function scrimName(s) {
+      s = String(s || '').trim();
+      const parts = s.split('/').map(x => x.trim()).filter(Boolean);
+      let n = parts.length >= 2 && /^[\x00-\x7F]+$/.test(parts[0]) ? parts[1] : (parts[0] || '');
+      n = n.replace(/\(.*?\)/g, '').replace(/[_\s]*\d+$/, '').trim();
+      return n || s;
+    }
+    function scrimGameId(s) {
+      const p = String(s || '').split('/').map(x => x.trim());
+      return p.length >= 2 && /^[\x00-\x7F]+$/.test(p[0]) && p[0] !== scrimName(s) ? p[0] : '';
+    }
+    function ytId(url) { const m = String(url || '').match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
+    function scrimList() { return (state.scrims || []).slice().sort((a, b) => b.no - a.no); }
+    function scrimWinnerText(sc) { const t = (sc.teams || []).find(x => x.rank === 1); return t ? '🥇 ' + t.members.map(scrimName).join(' · ') : ''; }
+    function renderScrimHall() {
+      const box = document.getElementById('scrimHall');
+      const btn = document.getElementById('scrimAdminBtn');
+      if (btn) btn.style.display = isAdmin() ? '' : 'none';
+      if (!box) return;
+      const list = scrimList();
+      if (!list.length) { box.innerHTML = '<div class="text-sm text-slate-500">아직 내전 기록이 없어요.</div>'; return; }
+      const P = {};
+      list.forEach(sc => (sc.teams || []).forEach(t => (t.members || []).forEach(m => {
+        const k = scrimName(m); if (!k) return;
+        const p = P[k] || (P[k] = { name: k, r1: 0, r2: 0, r3: 0, rw: 0, n: 0 });
+        p.n++; p.rw += (t.wins || []).length;
+        if (t.rank === 1) p.r1++; if (t.rank === 2) p.r2++; if (t.rank === 3) p.r3++;
+      })));
+      const top = Object.values(P).sort((a, b) => b.r1 - a.r1 || b.r2 - a.r2 || b.r3 - a.r3 || b.rw - a.rw || b.n - a.n).filter(p => p.r1 || p.r2 || p.r3 || p.rw).slice(0, 10);
+      const stat = p => [p.r1 ? '우승 ' + p.r1 : '', p.r2 ? '준우승 ' + p.r2 : '', p.r3 ? '3위 ' + p.r3 : '', p.rw ? '라운드 ' + p.rw + '승' : ''].filter(Boolean).join(' · ');
+      const sty = [
+        { c: 'border-amber-400 bg-amber-50', m: '🥇', o: 'md:order-2 md:pb-8' },
+        { c: 'border-slate-300 bg-slate-50', m: '🥈', o: 'md:order-1 md:pb-4' },
+        { c: 'border-orange-300 bg-orange-50', m: '🥉', o: 'md:order-3 md:pb-2' }];
+      let html = '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-3xl mx-auto mb-5">'
+        + top.slice(0, 3).map((p, i) => '<div class="rounded-xl border-2 ' + sty[i].c + ' p-4 text-center ' + sty[i].o + '"><div class="text-3xl">' + sty[i].m + '</div><div class="font-black text-lg text-slate-900 mt-1">' + escHtml(p.name) + '</div><div class="text-xs text-slate-600 mt-1">' + stat(p) + '</div><div class="text-[11px] text-slate-400">참가 ' + p.n + '회</div></div>').join('') + '</div>';
+      html += '<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500 border-b border-slate-200"><th class="py-2 px-2 text-left">#</th><th class="py-2 px-2 text-left">클랜원</th><th class="py-2 px-2 text-center">🥇 우승</th><th class="py-2 px-2 text-center">🥈 준우승</th><th class="py-2 px-2 text-center">🥉 3위</th><th class="py-2 px-2 text-center">🏆 라운드 승</th><th class="py-2 px-2 text-center">참가</th></tr></thead><tbody>'
+        + top.map((p, i) => '<tr class="border-b border-slate-100"><td class="py-1.5 px-2 text-slate-400">' + (i + 1) + '</td><td class="py-1.5 px-2 font-semibold text-slate-900">' + escHtml(p.name) + '</td><td class="py-1.5 px-2 text-center">' + (p.r1 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.r2 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.r3 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.rw || '') + '</td><td class="py-1.5 px-2 text-center text-slate-400">' + p.n + '회</td></tr>').join('')
+        + '</tbody></table></div><div class="text-[11px] text-slate-400 mt-2">순위: 우승 → 준우승 → 3위 → 라운드 승 · 내전 ' + list.length + '회 기록 기준 · 닉네임 기준으로 합산</div>';
+      box.innerHTML = html;
+    }
+    function renderScrimTable() {
+      renderScrimHall();
+      const sel = document.getElementById('scrimRoundSelect'), box = document.getElementById('scrimRoundBox');
+      if (!sel || !box) return;
+      const list = scrimList(), cur = sel.value;
+      sel.innerHTML = list.map((sc, i) => '<option value="' + sc.no + '">' + escHtml(sc.title || ('제 ' + sc.no + '회')) + (i === 0 ? ' (최신)' : '') + '</option>').join('');
+      if (cur && list.some(s => String(s.no) === cur)) sel.value = cur;
+      const sc = list.find(s => String(s.no) === sel.value) || list[0];
+      if (!sc) { box.innerHTML = '<div class="text-sm text-slate-500">아직 내전 기록이 없어요.</div>'; return; }
+      const teams = (sc.teams || []).slice().sort((a, b) => (a.rank || 9) - (b.rank || 9) || (b.wins || []).length - (a.wins || []).length || a.no - b.no);
+      const badge = r => r === 1 ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-xs">🥇 우승</span>' : r === 2 ? '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-xs">🥈 준우승</span>' : r === 3 ? '<span class="px-2 py-0.5 rounded bg-orange-100 text-orange-700 font-bold text-xs">🥉 3위</span>' : '';
+      const id = ytId(sc.video);
+      let html = '<div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-slate-500">' + (sc.date ? '<span>📅 ' + escHtml(sc.date) + '</span>' : '') + '<span>👥 ' + teams.length + '팀</span><span>🎯 ' + sc.rounds + '라운드</span>'
+        + (id ? '<button type="button" data-yt="' + id + '" data-title="' + escHtml(sc.title) + '" data-url="' + escHtml(sc.video) + '" onclick="playScrimVideo(this)" class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700">▶ 내전 영상 보기</button>' : '') + '</div>';
+      html += '<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500 border-b border-slate-200"><th class="py-2 px-2 text-left">순위</th><th class="py-2 px-2 text-left">팀</th><th class="py-2 px-2 text-left">팀원</th>'
+        + Array.from({ length: sc.rounds }, (_, k) => '<th class="py-2 px-2 text-center">' + (k + 1) + 'R</th>').join('') + '<th class="py-2 px-2 text-center">승점</th></tr></thead><tbody>'
+        + teams.map(t => '<tr class="border-b border-slate-100 ' + (t.rank === 1 ? 'bg-amber-50/70' : '') + '"><td class="py-2 px-2 whitespace-nowrap">' + badge(t.rank) + '</td><td class="py-2 px-2 font-bold whitespace-nowrap">' + t.no + '팀</td><td class="py-2 px-2 text-xs text-slate-700">'
+          + (t.members || []).map(m => '<span class="inline-block mr-2.5"><b>' + escHtml(scrimName(m)) + '</b>' + (scrimGameId(m) ? ' <span class="text-slate-400">' + escHtml(scrimGameId(m)) + '</span>' : '') + '</span>').join('') + '</td>'
+          + Array.from({ length: sc.rounds }, (_, k) => '<td class="py-2 px-2 text-center">' + ((t.wins || []).includes(k + 1) ? '🏆' : '') + '</td>').join('')
+          + '<td class="py-2 px-2 text-center font-bold">' + ((t.wins || []).length || '') + '</td></tr>').join('') + '</tbody></table></div>';
+      box.innerHTML = html;
+    }
+    function renderVideos() {
+      const grid = document.getElementById('videoGrid');
+      if (!grid) return;
+      const vs = scrimList().filter(sc => ytId(sc.video));
+      if (!vs.length) { grid.innerHTML = '<div class="text-sm text-slate-500">아직 등록된 내전 영상이 없어요.</div>'; return; }
+      grid.innerHTML = vs.map(sc => { const id = ytId(sc.video); return '<div class="rounded-lg overflow-hidden border border-slate-200 bg-white"><div class="relative aspect-video bg-black cursor-pointer group" data-yt="' + id + '" data-title="' + escHtml(sc.title) + '" data-url="' + escHtml(sc.video) + '" onclick="playScrimVideo(this)"><img src="https://img.youtube.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" class="w-full h-full object-cover opacity-90 group-hover:opacity-100"><div class="absolute inset-0 flex items-center justify-center"><span class="w-14 h-14 rounded-full bg-red-600/90 text-white text-2xl flex items-center justify-center">▶</span></div></div><div class="p-3"><div class="font-bold text-slate-900 text-sm">' + escHtml(sc.title) + '</div><div class="text-xs text-slate-500 mt-0.5">' + (sc.date ? escHtml(sc.date) + ' · ' : '') + escHtml(scrimWinnerText(sc)) + '</div></div></div>'; }).join('');
+    }
+    function playScrimVideo(el) { playVideo(el.dataset.yt, el.dataset.title, el.dataset.url); }
+    // 관리자: 회차 만들기 → 팀 구성 → 라운드 승리팀 🏆 → 최종 순위 → 저장 (시트 '내전기록'도 자동 정리)
+    let scrimEdit = null;
+    function openScrimEditor(no) {
+      const list = scrimList();
+      const nextNo = (list[0] ? list[0].no : 0) + 1;
+      const base = no ? list.find(s => s.no === Number(no)) : null;
+      scrimEdit = base ? JSON.parse(JSON.stringify(base)) : { no: nextNo, date: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), title: '제 ' + nextNo + '회 4NOK 사녹 내전', video: '', rounds: 3, teams: Array.from({ length: 4 }, (_, i) => ({ no: i + 1, members: ['', '', ''], wins: [], rank: 0 })) };
+      scrimEdit.teams.forEach(t => { t.wins = t.wins || []; while (t.members.length < 2) t.members.push(''); });
+      renderScrimEditor();
+    }
+    function scrimToggleWin(ti, k) {
+      const on = scrimEdit.teams[ti].wins.includes(k);
+      scrimEdit.teams.forEach(t => { t.wins = t.wins.filter(w => w !== k); });
+      if (!on) scrimEdit.teams[ti].wins.push(k);
+      renderScrimEditor();
+    }
+    function scrimSetRank(ti, r) {
+      if (r) scrimEdit.teams.forEach((t, i) => { if (i !== ti && t.rank === r) t.rank = 0; });
+      scrimEdit.teams[ti].rank = r;
+      renderScrimEditor();
+    }
+    function scrimAddTeam() {
+      const n = scrimEdit.teams.reduce((a, t) => Math.max(a, t.no), 0) + 1;
+      scrimEdit.teams.push({ no: n, members: ['', '', ''], wins: [], rank: 0 });
+      renderScrimEditor();
+    }
+    function renderScrimEditor() {
+      const e = scrimEdit, list = scrimList(), R = e.rounds;
+      const exists = list.some(x => x.no === e.no);
+      const dl = '<datalist id="scrimMemberList">' + (state.members || []).filter(m => !String(m.tier || '').startsWith('탈퇴')).map(m => '<option value="' + escHtml(m.id + (m.nickname ? ' / ' + m.nickname : '')) + '">').join('') + '</datalist>';
+      const inp = 'border border-slate-300 rounded px-2 py-1 text-sm';
+      let html = dl + '<div class="flex flex-wrap gap-2 items-end mb-3">'
+        + '<label class="text-xs text-slate-500">회차<select onchange="openScrimEditor(this.value)" class="block ' + inp + '"><option value="">＋ 새 회차 (제 ' + ((list[0] ? list[0].no : 0) + 1) + '회)</option>' + list.map(s => '<option value="' + s.no + '"' + (exists && s.no === e.no ? ' selected' : '') + '>' + escHtml(s.title) + '</option>').join('') + '</select></label>'
+        + '<label class="text-xs text-slate-500">회차 번호<input type="number" min="1" value="' + e.no + '" onchange="scrimEdit.no=Number(this.value)" class="block w-20 ' + inp + '"></label>'
+        + '<label class="text-xs text-slate-500">날짜<input type="date" value="' + escHtml(e.date || '') + '" onchange="scrimEdit.date=this.value" class="block ' + inp + '"></label>'
+        + '<label class="text-xs text-slate-500">라운드 수<select onchange="scrimEdit.rounds=Number(this.value);scrimEdit.teams.forEach(t=>t.wins=t.wins.filter(w=>w<=scrimEdit.rounds));renderScrimEditor()" class="block ' + inp + '">' + [1, 2, 3, 4, 5].map(n => '<option' + (n === R ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label></div>'
+        + '<div class="grid sm:grid-cols-2 gap-2 mb-3"><input value="' + escHtml(e.title || '') + '" oninput="scrimEdit.title=this.value" placeholder="제목" class="' + inp + '"><input value="' + escHtml(e.video || '') + '" oninput="scrimEdit.video=this.value" placeholder="유튜브 영상 링크 (나중에 넣어도 돼요)" class="' + inp + '"></div>'
+        + '<div class="text-xs text-slate-500 mb-2">① 팀원 입력 (클랜원 목록에서 고르거나 직접 입력) → ② 라운드마다 이긴 팀의 칸을 눌러 🏆 → ③ 최종 순위 선택 → 💾 저장</div>'
+        + '<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500"><th class="py-1 px-1 text-left">팀</th><th class="py-1 px-1 text-left">팀원</th>' + Array.from({ length: R }, (_, k) => '<th class="py-1 px-1">' + (k + 1) + 'R</th>').join('') + '<th class="py-1 px-1">최종 순위</th><th></th></tr></thead><tbody>'
+        + e.teams.map((t, ti) => '<tr class="border-t border-slate-100 align-top ' + (t.rank === 1 ? 'bg-amber-50' : '') + '"><td class="py-1.5 px-1 font-bold whitespace-nowrap">' + t.no + '팀</td><td class="py-1.5 px-1"><div class="grid grid-cols-1 sm:grid-cols-2 gap-1">'
+          + t.members.map((m, mi) => '<input list="scrimMemberList" value="' + escHtml(m) + '" oninput="scrimEdit.teams[' + ti + '].members[' + mi + ']=this.value" placeholder="팀원 ' + (mi + 1) + '" class="border border-slate-300 rounded px-1.5 py-1 text-xs min-w-[150px]">').join('') + '</div>'
+          + (t.members.length < 4 ? '<button type="button" onclick="scrimEdit.teams[' + ti + '].members.push(\'\');renderScrimEditor()" class="text-[11px] text-cyan-700 mt-0.5">＋ 팀원</button>' : '') + '</td>'
+          + Array.from({ length: R }, (_, k) => '<td class="py-1.5 px-1 text-center"><button type="button" onclick="scrimToggleWin(' + ti + ',' + (k + 1) + ')" class="w-9 h-9 rounded-lg border ' + (t.wins.includes(k + 1) ? 'bg-emerald-100 border-emerald-400' : 'border-slate-200 text-slate-300 hover:bg-slate-50') + '">' + (t.wins.includes(k + 1) ? '🏆' : '·') + '</button></td>').join('')
+          + '<td class="py-1.5 px-1"><select onchange="scrimSetRank(' + ti + ',Number(this.value))" class="border border-slate-300 rounded px-1 py-1 text-xs"><option value="0">-</option><option value="1"' + (t.rank === 1 ? ' selected' : '') + '>🥇 우승</option><option value="2"' + (t.rank === 2 ? ' selected' : '') + '>🥈 준우승</option><option value="3"' + (t.rank === 3 ? ' selected' : '') + '>🥉 3위</option></select></td>'
+          + '<td class="py-1.5 px-1"><button type="button" onclick="scrimEdit.teams.splice(' + ti + ',1);renderScrimEditor()" class="text-xs text-slate-400 hover:text-red-500">삭제</button></td></tr>').join('')
+        + '</tbody></table></div>'
+        + '<div class="flex flex-wrap gap-2 mt-3"><button type="button" onclick="scrimAddTeam()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm">＋ 팀 추가</button><button type="button" onclick="saveScrim()" class="px-4 py-1.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">💾 저장 (시트에도 기록)</button>'
+        + (exists ? '<button type="button" onclick="deleteScrim()" class="ml-auto px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-sm">회차 삭제</button>' : '') + '</div><div id="scrimEditMsg" class="text-sm mt-2"></div>';
+      briefModal().innerHTML = briefShell('🛠️ 내전 기록 입력·수정', html);
+    }
+    async function saveScrim() {
+      const e = scrimEdit, msg = document.getElementById('scrimEditMsg');
+      const payload = Object.assign({}, e, { teams: e.teams.map(t => ({ no: t.no, members: t.members.map(m => String(m).trim()).filter(Boolean), wins: t.wins, rank: t.rank })).filter(t => t.members.length) });
+      if (!payload.teams.length) { msg.innerHTML = '<span class="text-red-500">팀원을 한 명 이상 입력해 주세요.</span>'; return; }
+      msg.innerHTML = '<span class="text-slate-500">저장 중…</span>';
+      try {
+        const j = await briefPost({ action: 'scrimSave', adminKey: getAdminKey(), scrim: payload });
+        if (!j || j.status !== 'success') throw new Error((j && j.message) || '저장 실패');
+        state.scrims = j.scrims || state.scrims; renderScrimTable(); renderVideos();
+        scrimEdit = JSON.parse(JSON.stringify(scrimList().find(s => s.no === payload.no) || payload));
+        scrimEdit.teams.forEach(t => { while (t.members.length < 2) t.members.push(''); });
+        renderScrimEditor();
+        document.getElementById('scrimEditMsg').innerHTML = '<span class="text-emerald-600">✅ 저장했어요. 홈페이지와 시트 \'내전기록\'에 반영됐어요.</span>';
+      } catch (err) { msg.innerHTML = '<span class="text-red-500">⚠️ ' + escHtml(err.message) + '</span>'; }
+    }
+    async function deleteScrim() {
+      if (!window.confirm('제 ' + scrimEdit.no + '회 기록을 삭제할까요? 되돌릴 수 없어요.')) return;
+      try {
+        const j = await briefPost({ action: 'scrimDelete', adminKey: getAdminKey(), no: scrimEdit.no });
+        if (!j || j.status !== 'success') throw new Error((j && j.message) || '삭제 실패');
+        state.scrims = j.scrims || []; renderScrimTable(); renderVideos(); closeBriefModal(); showToast('🗑️ 내전 기록을 삭제했어요');
+      } catch (err) { showToast('⚠️ ' + err.message); }
+    }
+
     async function openBriefModal(id) {
       const m = (state.members || []).find(x => x.id === id);
       if (!m || !(isJudge() || isAdmin())) return;
@@ -2896,7 +2976,7 @@
       goalEl.textContent = info.next;
     }
 
-    function renderScrimTable() {
+    function _oldRenderScrimTable() {
       const round = document.getElementById('scrimRoundSelect').value;
       const rows = SCRIM_RECORDS[round] || [];
       const tbody = document.getElementById('scrimTableBody');
@@ -2944,7 +3024,7 @@
       showToast('🎬 영상이 클랜 영상 기록실에 등록되었습니다.');
     }
 
-    function renderVideos() {
+    function _oldRenderVideos() {
       const grid = document.getElementById('videoGrid');
       if (state.videos.length === 0) {
         grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500">등록된 영상이 없습니다.</div>`;
