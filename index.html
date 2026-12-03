@@ -2367,7 +2367,7 @@
       s = String(s || '').trim();
       const parts = s.split('/').map(x => x.trim()).filter(Boolean);
       let n = parts.length >= 2 && /^[\x00-\x7F]+$/.test(parts[0]) ? parts[1] : (parts[0] || '');
-      n = n.replace(/\(.*?\)/g, '').replace(/[_\s]*\d+$/, '').trim();
+      n = n.replace(/\(.*?\)/g, '').replace(/(\D)[_\s]*\d{2}$/, '$1').trim(); // 끝 두 자리 년생만 뗌 (PAPAzz6 은 그대로)
       return n || s;
     }
     function scrimGameId(s) {
