@@ -144,7 +144,7 @@ if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 
 // - 티어: 사녹티어가 있는 클랜원 (서바이버~브론즈)
 // - 배치: 클랜원인데 아직 100판이 안 된 사람
 // - 대기: 시트 B열이 '대기'이거나 강퇴 기준에 해당하는 사람
-//         (인게임 클랜 탈퇴 / PUBG 아이디 없음 / 2주 이상 미접속 / 2주간 클랜원 동반 0판, 가입 2주 이내는 접속·동반 기준 제외)
+//         (인게임 클랜 탈퇴 / PUBG 아이디 없음 / 2주 이상 미접속, 가입 2주 이내는 접속 기준 제외)
 // - 손님: 시트 B열이 '손님'이거나, 시트에 없고 디코에만 있는 사람
 // - 일반: 시트 B열이 '일반' (가입신청서 '2. 일반즐겜 신청') → [9일반], '일반' 역할(경쟁방 불가). 강퇴 기준에 걸리면 대기
 // ─────────────────────────────────────────────
@@ -173,7 +173,7 @@ function kickReasons(r, clans) {
   const isNew = (daysSince(r.joinDate) ?? 999) < KICK_DAYS;
   const days = daysSince(r.lastLogin);
   if (!isNew && (days === null || days >= KICK_DAYS)) out.push('2주 미접속');
-  if (!isNew && Number(r.companions) === 0) out.push('2주 동반 0판');
+  // '2주 동반 0판'은 강퇴 기준이 아님 → 디코 [대기]에 쓰지 않음 (운영자 확인 보드의 동반 독려 대상으로만 봄)
   return out;
 }
 function targetOf(r, clans) {
