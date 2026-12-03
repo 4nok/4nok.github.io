@@ -158,6 +158,7 @@
           <!-- 관리자 로그인 버튼 (비밀번호 확인 후 클랜원 탈퇴 버튼 표시) -->
           <button id="adminBtn" onclick="toggleAdmin()"
             class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-cyan-700 hover:border-cyan-600/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
+          <button id="judgeManualBtn" onclick="openJudgeManual()" class="hidden px-3 py-2 rounded border border-amber-400 text-amber-700 hover:bg-amber-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">📖 심사 매뉴얼</button>
 
           <!-- 원클릭 업데이트 버튼 -->
           <button id="judgeRecordBtn" onclick="openJudgeRecord()" style="display:none" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-cyan-300 bg-white text-xs font-bold text-cyan-700 hover:bg-cyan-50">📋 내 채점기록</button>
@@ -1338,6 +1339,7 @@
           try { localStorage.setItem('4nok_judge_code', key); localStorage.setItem('4nok_judge_nick', jj.judge.nick); } catch (e) {}
           setJudgeRange(jj.judge);
           judgeMine = jj.mine || {};
+          if (jj.manual) showJudgeManual(jj.manual); // 심사위원 전용 평가 매뉴얼 팝업
           showToast('🎙️ 심사위원 모드가 켜졌습니다. (' + jj.judge.nick + ') 클랜원 대시보드에서 브리핑 심사를 할 수 있어요.');
           renderDashboard();
           return;
@@ -2584,7 +2586,33 @@
       renderScrimRecorder();
     }
     { const _rtr = renderTeamResult; renderTeamResult = function () { _rtr.apply(this, arguments); try { renderScrimRecorder(); } catch (e) { console.warn(e); } }; }
-    { const _rab = renderAdminButton; renderAdminButton = function () { _rab.apply(this, arguments); try { renderScrimRecorder(); } catch (e) { console.warn(e); } }; } // 로그인/로그아웃 시 기록 패널 갱신
+    { const _rab = renderAdminButton; renderAdminButton = function () { _rab.apply(this, arguments); try { renderScrimRecorder(); } catch (e) { console.warn(e); } try { const mb = document.getElementById('judgeManualBtn'); if (mb) mb.classList.toggle('hidden', !isJudge()); } catch (e) {} }; } // 로그인/로그아웃 시 기록 패널·매뉴얼 버튼 갱신
+    // 심사위원 전용 평가 매뉴얼: 내용은 서버가 심사위원 코드 확인 후에만 내려줌 (홈페이지 코드에는 없음)
+    function showJudgeManual(html) {
+      let ov = document.getElementById('judgeManualModal');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'judgeManualModal';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:12px';
+        ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+        document.body.appendChild(ov);
+      }
+      ov.innerHTML = '<style>#judgeManualModal .jm{color:#1e293b;font-size:14px;line-height:1.65}#judgeManualModal .jm h3{font-size:17px;font-weight:800;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #f59e0b}#judgeManualModal .jm h4{font-size:15px;font-weight:800;margin:18px 0 6px;color:#92400e}#judgeManualModal .jm p{margin:6px 0}#judgeManualModal .jm .sub{color:#64748b;font-size:12px;font-weight:700}#judgeManualModal .jm blockquote{margin:8px 0;padding:8px 12px;border-left:4px solid #f59e0b;background:#fffbeb;border-radius:6px}#judgeManualModal .jm ul{margin:6px 0;padding-left:20px;list-style:disc}#judgeManualModal .jm ul.chk{list-style:none;padding-left:4px}#judgeManualModal .jm ul.chk li:before{content:"☐ ";color:#d97706}#judgeManualModal .jm a{color:#0891b2;text-decoration:underline;font-weight:700}#judgeManualModal .jm .tw{overflow-x:auto;margin:8px 0}#judgeManualModal .jm table{border-collapse:collapse;width:100%;font-size:13px}#judgeManualModal .jm th,#judgeManualModal .jm td{border:1px solid #e2e8f0;padding:6px 8px;vertical-align:top;text-align:left}#judgeManualModal .jm th{background:#f1f5f9;font-weight:800;white-space:nowrap}#judgeManualModal .jm td:first-child{font-weight:800;white-space:nowrap}</style>'
+        + '<div style="background:#fff;border-radius:14px;max-width:820px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35)">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px;border-bottom:1px solid #e2e8f0"><div style="font-weight:900;font-size:16px;color:#0f172a">🕵️ 심사위원 전용 : 브리핑 평가 매뉴얼</div><button type="button" onclick="document.getElementById(\'judgeManualModal\').remove()" style="font-size:20px;line-height:1;color:#64748b;padding:2px 8px">✕</button></div>'
+        + '<div style="overflow-y:auto;padding:4px 18px 18px">' + html + '</div>'
+        + '<div style="padding:10px 18px;border-top:1px solid #e2e8f0;text-align:right"><button type="button" onclick="document.getElementById(\'judgeManualModal\').remove()" style="background:#f59e0b;color:#fff;font-weight:800;padding:8px 18px;border-radius:8px">확인했어요</button></div></div>';
+    }
+    async function openJudgeManual() {
+      let code = '';
+      try { code = localStorage.getItem('4nok_judge_code') || ''; } catch (e) {}
+      if (!code) { showToast('심사위원 코드로 로그인해야 볼 수 있어요.'); return; }
+      try {
+        const jj = await briefPost({ action: 'judgeLogin', code: code });
+        if (jj.status === 'success' && jj.manual) showJudgeManual(jj.manual);
+        else showToast('❌ 매뉴얼을 불러오지 못했어요.');
+      } catch (e) { showToast('⚠️ 서버 연결 실패: ' + e.message); }
+    } // 로그인/로그아웃 시 기록 패널 갱신
 
     async function openBriefModal(id) {
       const m = (state.members || []).find(x => x.id === id);
