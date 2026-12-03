@@ -1,4 +1,4 @@
-// 4NOK 디코 DM 발송 - GitHub Actions(discord-dm.yml)에서 15분마다 실행
+// 4NOK 디코 DM 발송 - GitHub Actions(discord-dm.yml), Apps Script ghDispatchDm 이 10분마다 실행 신호를 보냄
 // 홈페이지 관리자 '📨 동반 독려 DM' 버튼으로 쌓인 시트 'DM대기'를 읽어서,
 // 디코 닉네임이 시트 닉네임과 일치하는 사람에게만 DM을 보내고 결과를 기록
 // 필요한 저장소 Secrets: DISCORD_BOT_TOKEN, ADMIN_KEY
@@ -109,7 +109,7 @@ for (const it of nitems) {
       '• 닉네임: **' + it.from + ' → ' + it.to + '**',
       '',
       '✅ **본인이 신청한 게 맞다면 이 메시지 아래 ✅ 를 눌러주세요.** (24시간 안에)',
-      '   → 누르면 보통 1시간 안에 구글시트에 반영되고, 디코 닉네임도 다음 동기화 때 바뀌어요.',
+      '   → 누르면 보통 10분 안에 구글시트에 반영되고, 디코 닉네임도 다음 동기화 때 바뀌어요.',
       '',
       '본인이 신청한 게 아니라면 누르지 말고 운영진방에 알려주세요.',
       '  👉 운영진방: <https://open.kakao.com/o/gKTshH8h>'
