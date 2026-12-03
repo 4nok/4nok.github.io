@@ -377,9 +377,9 @@
             <div>
               <span class="text-xs font-bold tracking-wider text-cyan-700">FULL RANKING</span>
               <div id="rankUpdatedAt" class="hidden"></div>
-              <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위 <span class="relative inline-block group align-middle ml-1" tabindex="0">
-                <span class="text-[11px] font-normal text-cyan-700 underline decoration-dotted cursor-help">ⓘ 점수기준</span>
-                <div class="hidden group-hover:block group-focus:block group-focus-within:block absolute left-0 top-full mt-2 z-30 w-[310px] sm:w-[430px] rounded-xl border border-tactical-border bg-white shadow-2xl p-4 text-xs font-normal text-slate-300 leading-relaxed text-left">
+              <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위 <span class="inline-block align-middle ml-1">
+                <button type="button" onclick="openScoreGuide()" class="text-[11px] font-normal text-cyan-700 underline decoration-dotted cursor-pointer">ⓘ 점수기준</button>
+                <div id="scoreGuideContent" class="hidden">
                   <div class="flex items-baseline justify-between mb-2">
                     <div class="text-sm font-bold text-slate-900">🏝️ 4NOK 사녹 RP 계산법</div>
                     <div class="text-[10px] text-slate-400">현재 시즌 카카오 사녹 일반전 스쿼드 기준</div>
@@ -1648,6 +1648,23 @@
       if (!x || !(x.n >= cfg.minN)) return null;
       return { n: x.n, a: Number(x.a) || 0, rp: cfg.base + (Number(x.a) || 0) * cfg.mult };
     }
+
+    // 점수기준 팝업: 순위표 제목 옆 'ⓘ 점수기준'을 누르면 열림
+    function openScoreGuide() {
+      const src = document.getElementById('scoreGuideContent');
+      if (!src) return;
+      let ov = document.getElementById('scoreGuideModal');
+      if (ov) ov.remove();
+      ov = document.createElement('div');
+      ov.id = 'scoreGuideModal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+      ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+      ov.innerHTML = '<div class="bg-white rounded-xl shadow-2xl w-full" style="max-width:560px;max-height:90vh;display:flex;flex-direction:column">'
+        + '<div style="display:flex;justify-content:flex-end;padding:8px 10px 0"><button type="button" onclick="document.getElementById(\'scoreGuideModal\').remove()" style="font-size:20px;line-height:1;color:#64748b;padding:2px 8px" aria-label="닫기">✕</button></div>'
+        + '<div class="px-4 pb-4 text-xs font-normal text-slate-300 leading-relaxed text-left" style="overflow-y:auto">' + src.innerHTML + '</div></div>';
+      document.body.appendChild(ov);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.getElementById('scoreGuideModal'); if (o) o.remove(); } });
 
     function calcSanhokRP(m, inactiveDays) {
       const g = Number(m.games) || 0;
