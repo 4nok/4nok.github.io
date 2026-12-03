@@ -2392,18 +2392,6 @@
       html += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-3xl mx-auto mb-6">'
         + ranked.map(t => { const s = sty[t.rank]; return '<div class="rounded-xl border-2 ' + s.c + ' p-4 text-center ' + s.o + '"><div class="text-3xl">' + s.m + '</div><div class="text-xs font-bold text-slate-500 mt-1">' + s.n + ' · ' + t.no + '팀</div><div class="font-black text-base text-slate-900 mt-1 leading-snug">' + (t.members || []).map(m => escHtml(scrimName(m))).join('<br>') + '</div>' + ((t.wins || []).length ? '<div class="text-[11px] text-emerald-700 mt-1">🏆 라운드 ' + t.wins.length + '승</div>' : '') + '</div>'; }).join('')
         + (ranked.length ? '' : '<div class="md:col-span-3 text-center text-sm text-slate-500">이번 회차 최종 순위가 아직 없어요.</div>') + '</div>';
-      // 누적 기록 (닉네임 기준)
-      const P = {};
-      list.forEach(sc => (sc.teams || []).forEach(t => (t.members || []).forEach(m => {
-        const k = scrimName(m); if (!k) return;
-        const p = P[k] || (P[k] = { name: k, r1: 0, r2: 0, r3: 0, rw: 0, n: 0 });
-        p.n++; p.rw += (t.wins || []).length;
-        if (t.rank === 1) p.r1++; if (t.rank === 2) p.r2++; if (t.rank === 3) p.r3++;
-      })));
-      const top = Object.values(P).sort((a, b) => b.r1 - a.r1 || b.r2 - a.r2 || b.r3 - a.r3 || b.rw - a.rw || b.n - a.n).filter(p => p.r1 || p.r2 || p.r3 || p.rw).slice(0, 10);
-      html += '<div class="text-sm font-bold text-slate-900 mb-1">📈 누적 기록 TOP 10</div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-xs text-slate-500 border-b border-slate-200"><th class="py-2 px-2 text-left">#</th><th class="py-2 px-2 text-left">클랜원</th><th class="py-2 px-2 text-center">🥇 우승</th><th class="py-2 px-2 text-center">🥈 준우승</th><th class="py-2 px-2 text-center">🥉 3위</th><th class="py-2 px-2 text-center">🏆 라운드 승</th><th class="py-2 px-2 text-center">참가</th></tr></thead><tbody>'
-        + top.map((p, i) => '<tr class="border-b border-slate-100"><td class="py-1.5 px-2 text-slate-400">' + (i + 1) + '</td><td class="py-1.5 px-2 font-semibold text-slate-900">' + escHtml(p.name) + '</td><td class="py-1.5 px-2 text-center">' + (p.r1 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.r2 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.r3 || '') + '</td><td class="py-1.5 px-2 text-center">' + (p.rw || '') + '</td><td class="py-1.5 px-2 text-center text-slate-400">' + p.n + '회</td></tr>').join('')
-        + '</tbody></table></div><div class="text-[11px] text-slate-400 mt-2">누적 순위: 우승 → 준우승 → 3위 → 라운드 승 · 내전 ' + list.length + '회 · 닉네임 기준 합산</div>';
       box.innerHTML = html;
     }
     function renderScrimTable() {
