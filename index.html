@@ -2413,7 +2413,7 @@
       const sc = list.find(s => String(s.no) === sel.value) || list[0];
       if (!sc) { box.innerHTML = '<div class="text-sm text-slate-500">아직 내전 기록이 없어요.</div>'; return; }
       const teams = (sc.teams || []).slice().sort((a, b) => (a.rank || 9) - (b.rank || 9) || (b.wins || []).length - (a.wins || []).length || a.no - b.no);
-      const badge = r => r === 1 ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-xs">🥇 우승</span>' : r === 2 ? '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-xs">🥈 준우승</span>' : r === 3 ? '<span class="px-2 py-0.5 rounded bg-orange-100 text-orange-700 font-bold text-xs">🥉 3위</span>' : '';
+      const badge = r => r === 1 ? '<span class="px-2 py-0.5 rounded font-bold text-xs" style="background:#fde68a;color:#92400e">🥇 우승</span>' : r === 2 ? '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-xs">🥈 준우승</span>' : r === 3 ? '<span class="px-2 py-0.5 rounded bg-orange-100 text-orange-700 font-bold text-xs">🥉 3위</span>' : '';
       const id = ytId(sc.video);
       let html = '<div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-slate-500">' + (sc.date ? '<span>📅 ' + escHtml(sc.date) + '</span>' : '') + '<span>👥 ' + teams.length + '팀</span><span>🎯 ' + sc.rounds + '라운드</span>'
         + (id ? '<button type="button" data-yt="' + id + '" data-title="' + escHtml(sc.title) + '" data-url="' + escHtml(sc.video) + '" onclick="playScrimVideo(this)" class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700">▶ 내전 영상 보기</button>' : '') + '</div>';
