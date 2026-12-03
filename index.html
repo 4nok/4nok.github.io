@@ -393,7 +393,7 @@
                       <tr><td class="py-0.5 text-slate-400">팀워크</td><td><b class="text-slate-900">판당 팀원 소생 × 120</b> <span class="text-slate-400">(판당 0.5회 → +60)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">클랜 동반</td><td><b class="text-slate-900">2주 클랜원 동반판 × 2</b> <span class="text-slate-400">(최대 +100)</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">판수 보정</td><td>판수가 적을수록 클랜 평균(1,900) 쪽으로 당겨요 <span class="text-slate-400">(50판 62% · 100판 77% · 300판 91% 반영)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400 align-top">판별 배점</td><td><b class="text-slate-900">410 + 판당 평균 × 10</b> <span class="text-slate-400">(사녹 일반전 판마다 · 배점 5판 이상부터)</span><br>순위 상점: <b class="text-slate-900">1위 +50</b> · 2~3위 +30 · 4~5위 +20 · 6~10위 +12<br>데스 감점: 남은 팀 10팀 이하에서 죽으면 0, 그 전이면 생존 <b class="text-red-500">0~3분 −40</b> · 3~8분 −25 · 8~15분 −15 · 15~22분 −8 · 22분~ −3</td></tr>
+                      <tr><td class="py-0.5 text-slate-400 align-top">판별 배점</td><td><b class="text-slate-900">410 + 판당 평균 × 10</b> <span class="text-slate-400">(사녹 일반전 판마다 · 배점 5판 이상부터)</span><br>순위 상점: <b class="text-slate-900">1위 +50</b> · 2~3위 +30 · 4~5위 +20 · 6~10위 +12<br><span class="text-slate-400">+ 데스 감점(아래 🔻)을 합친 판당 평균</span></td></tr>
                       <tr><td class="py-0.5 text-slate-400">배점 5판 미만</td><td>기존 방식: <b class="text-slate-900">치킨 승률(%) × 20 + TOP10 진입률(%) × 4.8 − (100 − TOP10%) × 0.8</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">브리핑</td><td><b class="text-slate-900">1,400 × 심사 평균(100점) ÷ 100</b> <span class="text-slate-400">(최대 1,400 · 미심사는 기본 E등급 50점 → 700)</span></td></tr>
                     </tbody></table>
@@ -403,6 +403,12 @@
                     <table class="w-full"><tbody>
                       
                       
+                      <tr><td class="py-0.5 w-20 text-slate-400 align-top">데스 감점</td><td>판별 배점에 들어가요 · <b class="text-slate-900">남은 팀 10팀 이하(탑10)에서 죽으면 감점 없음</b></td></tr>
+                      <tr><td class="py-0.5 pl-2 text-slate-400">극초반</td><td>생존 0~3분 (낙하 직후) <b class="text-red-500">−40</b> <span class="text-slate-400">(가장 큼)</span></td></tr>
+                      <tr><td class="py-0.5 pl-2 text-slate-400">초반</td><td>생존 3~8분 (파밍 중) <b class="text-slate-900">−25</b></td></tr>
+                      <tr><td class="py-0.5 pl-2 text-slate-400">중반</td><td>생존 8~15분 <b class="text-slate-900">−15</b></td></tr>
+                      <tr><td class="py-0.5 pl-2 text-slate-400">중후반</td><td>생존 15~22분 <b class="text-slate-900">−8</b></td></tr>
+                      <tr><td class="py-0.5 pl-2 text-slate-400">후반</td><td>생존 22분 이후 <b class="text-slate-900">−3</b></td></tr>
                       <tr><td class="py-0.5 text-slate-400">휴면</td><td>14일 넘게 미접속 시 <b class="text-slate-900">하루 −16 RP</b></td></tr>
                     </tbody></table>
                     <div class="text-[11px] text-slate-400 mt-1">최저 1,000 RP 보호</div>
