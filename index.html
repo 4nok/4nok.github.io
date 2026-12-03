@@ -2527,7 +2527,7 @@
       if (!box) return;
       const res = teamState.result;
       if (!res || !res.teams || !res.teams.length) { box.innerHTML = ''; return; }
-      if (!isAdmin()) scrimRec.test = true; // 관리자가 아니면 테스트만
+      if (!isAdmin()) { scrimRec.on = false; box.innerHTML = ''; return; } // 내전 결과기록은 운영자만
       if (scrimRec.resRef !== res) { scrimRec.resRef = res; scrimRec.wins = {}; scrimRec.ranks = {}; scrimRec.no = null; scrimRec.msg = ''; }
       const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       let html = '<div class="hud-box rounded-lg p-4 border-l-4" style="border-left-color:#f59e0b">'
@@ -2584,6 +2584,7 @@
       renderScrimRecorder();
     }
     { const _rtr = renderTeamResult; renderTeamResult = function () { _rtr.apply(this, arguments); try { renderScrimRecorder(); } catch (e) { console.warn(e); } }; }
+    { const _rab = renderAdminButton; renderAdminButton = function () { _rab.apply(this, arguments); try { renderScrimRecorder(); } catch (e) { console.warn(e); } }; } // 로그인/로그아웃 시 기록 패널 갱신
 
     async function openBriefModal(id) {
       const m = (state.members || []).find(x => x.id === id);
