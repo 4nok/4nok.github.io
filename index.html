@@ -1530,9 +1530,7 @@
             + '<div id="nickAdminBox"></div>'
             + sec('📨 DM 보내기', ''
               + dmRow('🤝 동반 독려 <span class="text-xs font-normal text-slate-400">' + nudge.length + '명</span>', '최근 7일 접속 · 2주 클랜원 동반 5판 이하<div class="mt-1">' + nudgeHtml + '</div>',
-                  '<button type="button" onclick="openNudgeModal()" class="' + btnCls + 'border-amber-300 bg-white text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button>')
-              + dmRow('🎙️ 브리핑 피드백 총정리', '받은 브리핑 피드백을 모아서 각자 디코 DM으로 (미리보기 후 발송)',
-                  '<button type="button" onclick="openFeedbackDmAll()" class="' + btnCls + 'border-cyan-600 bg-white text-cyan-700 hover:bg-cyan-50">📮 피드백 총정리 DM (전체)</button>')
+                  '<div class="flex flex-wrap justify-end gap-2"><button type="button" onclick="openNudgeModal()" class="' + btnCls + 'border-amber-300 bg-white text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button><button type="button" onclick="nudgePreviewShow()" class="' + btnCls + 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50">문구 보기</button></div>')
               + dmRow('🏝️ [손님] 사녹클랜 권유', '디코 [손님] 중 미가입자에게 10분마다 20명씩, 한 번만', '<div id="guestBcBox"></div>'));
           loadNickAdmin(); loadGuestBc();
           } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
@@ -2436,6 +2434,19 @@
         showToast(on ? '⏸️ 수동 대기로 지정했어요. 디코 닉네임은 10분 안에 바뀌어요.' : '▶️ 대기를 해제했어요. 티어가 다시 계산됐어요.');
         try { await fetchClanMembersFromBackend(false); } catch (e) {}
       } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+
+    // 동반 독려 DM 문구 미리보기 (대상자 첫 번째 사람 기준, 없으면 아무 클랜원)
+    async function nudgePreviewShow() {
+      const c = (typeof nudgeCandidates === 'function' ? nudgeCandidates() : [])[0];
+      let j = null;
+      try { j = await briefPost({ action: 'nudgePreview', adminKey: getAdminKey(), id: c ? c.id : '' }); } catch (e) { showToast('⚠️ 문구를 불러오지 못했어요.'); return; }
+      const ov = document.createElement('div');
+      ov.id = 'nudgePreviewModal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+      ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+      ov.innerHTML = '<div class="bg-white rounded-xl shadow-2xl w-full p-4" style="max-width:520px;max-height:88vh;overflow-y:auto"><div class="flex justify-between items-center mb-2"><b class="text-slate-900">🤝 동반 독려 DM 문구 <span class="text-xs font-normal text-slate-400">(' + escHtml((j && j.name) || '') + ' 님 기준 예시)</span></b><button type="button" class="text-slate-500 text-lg px-2" onclick="document.getElementById(\'nudgePreviewModal\').remove()">✕</button></div><div class="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">' + escHtml((j && j.preview) || '문구가 없어요') + '</div></div>';
+      document.body.appendChild(ov);
     }
 
     async function loadNickAdmin(force) {
