@@ -1475,7 +1475,6 @@
             + (pending.length ? '<div class="mt-1 text-xs text-sky-600">⏳ 인게임 가입 대기 중인 신입 ' + pending.length + '명 (시트엔 있는데 아직 클랜 가입 안 함): ' + pending.map(m => escHtml(m.nickname || m.id) + ' (가입 ' + getInactiveDays(m.joinDate) + '일째)').join(', ') + ' · 가입 48시간 뒤에도 미가입이면 가입 안내 DM이 자동으로 가요</div>' : '')
             + (notJoined.length ? '<div class="mt-1 text-xs text-red-400">🚪 인게임 탈퇴됨 (시트 정리 필요): ' + notJoined.join(', ') + '</div>' : '')
             + (notKicked.length ? '<div class="mt-1 text-xs text-amber-400">⚠️ 인게임 미추방 (대기인데 아직 클랜에 있음): ' + notKicked.join(', ') + '</div>' : '');
-        ccBox.insertAdjacentHTML('beforeend', '<div class="mt-2"><button type="button" onclick="openFeedbackDmAll()" class="text-xs px-2 py-1 rounded border border-cyan-600 text-cyan-700 font-semibold hover:bg-cyan-50">📮 브리핑 피드백 총정리 DM (전체)</button></div><div id="guestBcBox" class="mt-2"></div><div id="nickAdminBox"></div>'); loadNickAdmin(); loadGuestBc(); // 닉변 신청 승인 · 손님 권유 DM
           } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       renderRankGuide();
@@ -1509,13 +1508,22 @@
           const nudgeHtml = nudge.length
             ? nudge.map(m => '<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded bg-white border border-amber-200 text-xs text-slate-700"><b>' + escHtml(m.nickname || m.id) + '</b> <span class="text-slate-400">' + (m.games || 0) + '판 · 2주 동반 ' + (m.companions || 0) + '판</span></span>').join('')
             : '<span class="text-xs text-slate-400">지금은 대상자가 없어요.</span>';
+          // 운영자 확인: ① 인게임 클랜 ② 확인 필요(디코·부캐) ③ 닉변 신청 ④ DM 보내기(동반 독려 · 피드백 총정리 · 손님 권유)
+          const sec = (title, body) => '<div class="rounded-lg border border-slate-200 bg-white/70 p-3"><div class="text-sm font-bold text-slate-900 mb-1.5">' + title + '</div>' + body + '</div>';
+          const dmRow = (label, desc, btn) => '<div class="flex flex-wrap items-start justify-between gap-2 py-2 border-t border-slate-100 first:border-t-0"><div class="min-w-0 flex-1"><div class="text-sm font-semibold text-slate-800">' + label + '</div><div class="text-xs text-slate-400">' + desc + '</div></div><div class="shrink-0">' + btn + '</div></div>';
+          const btnCls = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap ';
           ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-amber-500 space-y-3';
-          ccBox.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-slate-900">🛡️ 운영자 확인 <span class="text-xs font-normal text-slate-400">(운영자 전용)</span></div>'
-            + '<button type="button" onclick="openNudgeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button></div>'
-            + (igHtml ? '<div>' + igHtml + '</div>' : '')
-            + (warnHtml ? '<div class="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 space-y-1">' + warnHtml + '</div>' : '')
-            + '<div><div class="text-sm font-bold text-slate-900 mb-1">📨 동반 독려 대상 ' + nudge.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 접속 · 2주 클랜원 동반 5판 이하)</span></div>' + nudgeHtml + '</div>';
-        ccBox.insertAdjacentHTML('beforeend', '<div class="mt-2"><button type="button" onclick="openFeedbackDmAll()" class="text-xs px-2 py-1 rounded border border-cyan-600 text-cyan-700 font-semibold hover:bg-cyan-50">📮 브리핑 피드백 총정리 DM (전체)</button></div><div id="guestBcBox" class="mt-2"></div><div id="nickAdminBox"></div>'); loadNickAdmin(); loadGuestBc(); // 닉변 신청 승인 · 손님 권유 DM
+          ccBox.innerHTML = '<div class="font-bold text-slate-900">🛡️ 운영자 확인 <span class="text-xs font-normal text-slate-400">(운영자 전용)</span></div>'
+            + (igHtml ? '<div class="rounded-lg border border-slate-200 bg-white/70 p-3 text-sm">' + igHtml + '</div>' : '')
+            + (warnHtml ? '<div class="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200 space-y-1"><div class="text-sm font-bold text-slate-900 mb-1">⚠️ 확인 필요</div>' + warnHtml + '</div>' : '')
+            + '<div id="nickAdminBox"></div>'
+            + sec('📨 DM 보내기', ''
+              + dmRow('🤝 동반 독려 <span class="text-xs font-normal text-slate-400">' + nudge.length + '명</span>', '최근 7일 접속 · 2주 클랜원 동반 5판 이하<div class="mt-1">' + nudgeHtml + '</div>',
+                  '<button type="button" onclick="openNudgeModal()" class="' + btnCls + 'border-amber-300 bg-white text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button>')
+              + dmRow('🎙️ 브리핑 피드백 총정리', '받은 브리핑 피드백을 모아서 각자 디코 DM으로 (미리보기 후 발송)',
+                  '<button type="button" onclick="openFeedbackDmAll()" class="' + btnCls + 'border-cyan-600 bg-white text-cyan-700 hover:bg-cyan-50">📮 피드백 총정리 DM (전체)</button>')
+              + dmRow('🏝️ [손님] 사녹클랜 권유', '디코 [손님] 중 미가입자에게 10분마다 20명씩, 한 번만', '<div id="guestBcBox"></div>'));
+          loadNickAdmin(); loadGuestBc();
           } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       const idWarn = document.getElementById('idWarnBanner');
@@ -2374,7 +2382,7 @@
       const st = j.on
         ? '🟢 보내는 중 · ' + hm(j.startedAt) + ' 시작 · 보냄 ' + (j.sent || 0) + ' · 실패 ' + (j.failed || 0) + (j.remaining != null ? ' · 남은 약 ' + j.remaining + '명' : '')
         : (j.startedAt ? '⚪ 꺼짐 · ' + hm(j.startedAt) + ' 시작분 보냄 ' + (j.sent || 0) + ' · 실패 ' + (j.failed || 0) + (j.doneAt ? ' · 끝 ' + hm(j.doneAt) : '') : '⚪ 아직 안 보냄');
-      box.innerHTML = '<div class="flex flex-wrap items-center gap-2">'
+      box.innerHTML = '<div class="flex flex-wrap items-center justify-end gap-2">'
         + '<button type="button" onclick="guestBcToggle()" class="text-xs px-2 py-1 rounded border ' + (j.on ? 'border-red-400 text-red-600 hover:bg-red-50' : 'border-emerald-600 text-emerald-700 hover:bg-emerald-50') + ' font-semibold">' + (j.on ? '⏹️ 손님 권유 DM 중지' : '📨 [손님] 사녹클랜 권유 DM (전체)') + '</button>'
         + '<button type="button" onclick="guestBcPreview()" class="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">문구 보기</button>'
         + '<span class="text-xs text-slate-500">' + escHtml(st) + '</span></div>';
