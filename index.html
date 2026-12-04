@@ -1531,7 +1531,7 @@
             + sec('📨 DM 보내기', ''
               + dmRow('🤝 동반 독려 <span class="text-xs font-normal text-slate-400">' + nudge.length + '명</span>', '최근 7일 접속 · 2주 클랜원 동반 5판 이하<div class="mt-1">' + nudgeHtml + '</div>',
                   '<div class="flex flex-wrap justify-end gap-2"><button type="button" onclick="openNudgeModal()" class="' + btnCls + 'border-amber-300 bg-white text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button><button type="button" onclick="nudgePreviewShow()" class="' + btnCls + 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50">문구 보기</button></div>')
-              + dmRow('🏝️ [손님] 사녹클랜 권유', '디코 [손님] 중 미가입자에게 10분마다 20명씩, 한 번만', '<div id="guestBcBox"></div>'));
+              + dmRow('🏝️ [손님] 사녹클랜 권유', '디코 [손님] 중 미가입자에게 10분마다 20명씩, 한 번만<div id="guestBcStatus" class="mt-1"></div>', '<div id="guestBcBox"></div>'));
           loadNickAdmin(); loadGuestBc();
           } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
@@ -2391,10 +2391,11 @@
       const st = j.on
         ? '🟢 보내는 중 · ' + hm(j.startedAt) + ' 시작 · 보냄 ' + (j.sent || 0) + ' · 실패 ' + (j.failed || 0) + (j.remaining != null ? ' · 남은 약 ' + j.remaining + '명' : '')
         : (j.startedAt ? '⚪ 꺼짐 · ' + hm(j.startedAt) + ' 시작분 보냄 ' + (j.sent || 0) + ' · 실패 ' + (j.failed || 0) + (j.doneAt ? ' · 끝 ' + hm(j.doneAt) : '') : '⚪ 아직 안 보냄');
+      const stEl = document.getElementById('guestBcStatus'); if (stEl) stEl.textContent = st; // 현황은 왼쪽 설명 아래
       box.innerHTML = '<div class="flex flex-wrap items-center justify-end gap-2">'
         + '<button type="button" onclick="guestBcToggle()" class="text-xs px-2 py-1 rounded border ' + (j.on ? 'border-red-400 text-red-600 hover:bg-red-50' : 'border-emerald-600 text-emerald-700 hover:bg-emerald-50') + ' font-semibold">' + (j.on ? '⏹️ 손님 권유 DM 중지' : '📨 [손님] 사녹클랜 권유 DM (전체)') + '</button>'
         + '<button type="button" onclick="guestBcPreview()" class="text-xs px-2 py-1 rounded border border-slate-300 text-slate-600 hover:bg-slate-50">문구 보기</button>'
-        + '<span class="text-xs text-slate-500">' + escHtml(st) + '</span></div>';
+        + '</div>';
     }
     async function guestBcToggle() {
       const on = !!(guestBcInfo && guestBcInfo.on);
