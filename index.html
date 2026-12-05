@@ -202,6 +202,7 @@
             <button onclick="switchTab('team')" data-tab="team" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">⚔️ <span class="hidden sm:inline">밸런스 </span>팀짜기</button>
             <button onclick="switchTab('records')" data-tab="records" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏆 명예의 전당(내전)</button>
             <button onclick="switchTab('notice')" data-tab="notice" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📢 공지</button>
+            <button onclick="switchTab('news')" data-tab="news" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📰 소식</button>
             <a href="https://forms.gle/CXPodLSyTzLqEaow8" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">📝 가입신청 ↗</a>
           <a href="https://docs.google.com/forms/d/e/1FAIpQLSdETdE5180dHj3_niAiAfyPUIWe0j3wC_hCGwQvXNZMCTIVeA/viewform" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">🪪 닉변신청 ↗</a>
           </nav>
@@ -758,6 +759,21 @@
         </div>
       </section>
 
+      <!-- 탭: 📰 소식 (카카오 배그 공지·업데이트·이벤트 자동 수집) -->
+      <section id="tab-news" class="hidden space-y-4 sm:space-y-5">
+        <div class="hud-box rounded-lg p-4 sm:p-6 border border-slate-200 bg-white">
+          <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-slate-900">📰 배그 소식</h2>
+              <p class="text-xs text-slate-500 mt-1">카카오 배그 공지 · 업데이트 · GM소식 · 진행 중 이벤트를 3시간마다 모아둡니다. 카카오가 크게 알리지 않는 <b class="text-amber-600">황금알·보상 이벤트</b>도 놓치지 마세요!</p>
+            </div>
+            <a href="https://pubg.kakaogames.com/pubg/event/progress/index" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-cyan-700 hover:underline whitespace-nowrap">진행 중 이벤트 전체 보기 ↗</a>
+          </div>
+          <div id="newsFilters" class="flex flex-wrap gap-1.5 mb-3"></div>
+          <div id="newsList" class="space-y-2"><div class="text-sm text-slate-400 py-6 text-center">소식을 불러오는 중…</div></div>
+        </div>
+      </section>
+
       <!-- ========================================== -->
       <!-- 탭: 클랜 가입신청 -->
       <!-- ========================================== -->
@@ -1114,9 +1130,11 @@
         state.scrims = Array.isArray(payload.scrims) ? payload.scrims : []; // 내전 기록
         state.matchScores = (payload.matchScores && typeof payload.matchScores === 'object') ? payload.matchScores : {}; // 판별 배점
         state.altIssues = Array.isArray(payload.altIssues) ? payload.altIssues : []; // 부캐 확인 필요
+        state.news = Array.isArray(payload.news) ? payload.news : []; // 📰 소식
         if (payload.matchScoreCfg) state.matchScoreCfg = payload.matchScoreCfg;
         state.scrimNames = (payload.scrimNames && typeof payload.scrimNames === 'object') ? payload.scrimNames : {}; // 탈퇴자 포함 아이디→닉네임
         try { renderScrimTable(); renderVideos(); } catch (scErr) { console.warn(scErr); }
+        try { renderNews(); } catch (nwErr) { console.warn(nwErr); }
         saveState();
         renderClanSelects();
         renderDashboard();
@@ -1298,9 +1316,41 @@
       window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3800);
     }
 
+    // 📰 소식 탭
+    let newsFilter = 'all';
+    function setNewsFilter(f) { newsFilter = f; renderNews(); }
+    function renderNews() {
+      const list = document.getElementById('newsList'), fb = document.getElementById('newsFilters');
+      if (!list || !fb) return;
+      const all = Array.isArray(state.news) ? state.news : [];
+      const isEvt = n => n.kind === '이벤트' || /이벤트|황금알|보상|쿠폰|지급/.test(n.title);
+      const groups = [['all', '전체'], ['star', '⭐ 혜택'], ['event', '🎁 이벤트'], ['업데이트', '🛠️ 업데이트'], ['공지', '📢 공지']];
+      const pick = f => f === 'all' ? all : f === 'star' ? all.filter(n => n.star) : f === 'event' ? all.filter(isEvt) : all.filter(n => n.kind === f);
+      fb.innerHTML = groups.map(([k, l]) => `<button onclick="setNewsFilter('${k}')" class="px-2.5 py-1 rounded-full text-xs font-bold border ${newsFilter === k ? 'bg-cyan-700 text-white border-cyan-700' : 'bg-white text-slate-600 border-slate-300 hover:border-cyan-600'}">${l} <span class="opacity-70">${pick(k).length}</span></button>`).join('');
+      const items = pick(newsFilter);
+      if (!items.length) { list.innerHTML = '<div class="text-sm text-slate-400 py-6 text-center">아직 모인 소식이 없어요.</div>'; return; }
+      const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      const badge = { '이벤트': 'bg-amber-100 text-amber-800', '업데이트': 'bg-sky-100 text-sky-800', 'GM소식': 'bg-violet-100 text-violet-800', '공지': 'bg-slate-100 text-slate-700' };
+      list.innerHTML = items.map(n => {
+        const gold = /황금알/.test(n.title + n.desc);
+        const isNew = n.date && (Date.parse(today) - Date.parse(n.date)) <= 3 * 86400e3;
+        const safeLink = /^https:\/\//.test(n.link) ? n.link : '';
+        return `<a ${safeLink ? `href="${escHtml(safeLink)}" target="_blank" rel="noopener noreferrer"` : ''} class="block rounded-lg border px-3 py-2.5 transition hover:shadow-sm ${gold ? 'border-amber-400 bg-amber-50' : n.star ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-white hover:border-cyan-500'}">
+          <div class="flex items-start gap-2">
+            <span class="flex-none mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${badge[n.kind] || 'bg-slate-100 text-slate-700'}">${escHtml(n.kind)}</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-slate-900 leading-snug">${gold ? '🥚 ' : n.star ? '⭐ ' : ''}${escHtml(n.title)}${isNew ? ' <span class="text-[10px] font-black text-rose-600 align-middle">NEW</span>' : ''}</div>
+              ${n.desc ? `<div class="text-xs text-slate-500 mt-0.5">${escHtml(n.desc)}</div>` : ''}
+            </div>
+            <span class="flex-none text-[11px] text-slate-400 whitespace-nowrap mt-0.5">${escHtml(n.date)}</span>
+          </div>
+        </a>`;
+      }).join('');
+    }
+
     function switchTab(tabId) {
       state.activeTab = tabId;
-      ['dashboard', 'ranking', 'team', 'records', 'notice'].forEach(t => {
+      ['dashboard', 'ranking', 'team', 'records', 'notice', 'news'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
