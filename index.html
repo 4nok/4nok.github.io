@@ -401,41 +401,65 @@
               <h3 class="text-lg font-bold text-slate-900">📋 사녹티어 전체 순위 <span class="inline-block align-middle ml-1">
                 <button type="button" onclick="openScoreGuide()" class="text-[11px] font-normal text-cyan-700 underline decoration-dotted cursor-pointer">ⓘ 점수기준</button>
                 <div id="scoreGuideContent" class="hidden">
-                  <div class="flex items-baseline justify-between mb-2">
-                    <div class="text-sm font-bold text-slate-900">🏝️ 4NOK 사녹 RP 계산법</div>
-                    <div class="text-[10px] text-slate-400">현재 시즌 카카오 사녹 일반전 스쿼드 기준</div>
+                  <div class="mb-3">
+                    <div class="text-base font-bold text-slate-900">🏝️ 4NOK 사녹 RP는 이렇게 정해져요</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">이번 시즌 카카오 <b class="text-slate-900">사녹 일반전 스쿼드</b> 기록만 봐요 · 다른 맵·캐주얼·봇킬 제외 · 매일 새벽 5시 갱신</div>
                   </div>
-                  <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 p-2.5">
-                    <div class="font-bold text-emerald-400 mb-1">🔺 오르는 점수</div>
+
+                  <div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5">
+                    <div class="font-bold text-slate-900 mb-1">💡 먼저 알아두기</div>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                      <li>RP는 <b class="text-slate-900">한 사람당 하나</b>예요. 판마다 점수가 쌓이는 방식이 아니에요.</li>
+                      <li>이번 시즌 기록의 <b class="text-slate-900">판당 평균</b>으로 계산해요. 그래서 많이 한다고 오르는 게 아니라 <b class="text-slate-900">잘할수록</b> 올라요.</li>
+                      <li><b class="text-slate-900">내 RP = 플레이 RP + 브리핑 RP</b></li>
+                    </ul>
+                  </div>
+
+                  <div class="rounded-lg bg-emerald-50 border border-emerald-200/70 p-2.5 mt-2">
+                    <div class="font-bold text-emerald-500 mb-1">🎮 플레이 RP <span class="font-normal text-slate-400">(아래 항목을 모두 더해요)</span></div>
                     <table class="w-full"><tbody>
-                      <tr><td class="py-0.5 w-20 text-slate-400">기본</td><td class="font-hud text-slate-900">80 RP</td></tr>
-                      <tr><td class="py-0.5 text-slate-400">교전력</td><td><b class="text-slate-900">평딜 × 5.2</b> <span class="text-slate-400">(400 초과분은 × 2.6 · 평딜 250 → +1,300)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">결정력</td><td><b class="text-slate-900">판당 킬 × 176</b> + <b class="text-slate-900">판당 기절 × 80</b> + <b class="text-slate-900">판당 어시 × 80</b></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">팀워크</td><td><b class="text-slate-900">판당 팀원 소생 × 120</b> <span class="text-slate-400">(판당 0.5회 → +60)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">클랜 동반</td><td><b class="text-slate-900">2주 클랜원 동반판 × 2</b> <span class="text-slate-400">(최대 +100)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">판수 보정</td><td>판수가 적을수록 클랜 평균(1,900) 쪽으로 당겨요 <span class="text-slate-400">(50판 62% · 100판 77% · 300판 91% 반영)</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400 align-top">판별 배점</td><td><b class="text-slate-900">360 + 판당 평균 × 10</b> <span class="text-slate-400">(사녹 일반전 판마다 · 배점 5판 이상부터)</span><br>순위 상점: <b class="text-slate-900">1위 +50</b> · 2~3위 +30 · 4~5위 +20 · 6~10위 +12<br><span class="text-slate-400">+ 데스 감점(아래 🔻)을 합친 판당 평균</span></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">배점 5판 미만</td><td>기존 방식: <b class="text-slate-900">치킨 승률(%) × 20 + TOP10 진입률(%) × 4.8 − (100 − TOP10%) × 0.8</b></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">브리핑</td><td><b class="text-slate-900">1,400 × 심사 평균(100점) ÷ 100</b> <span class="text-slate-400">(최대 1,400 · 미심사는 기본 E등급 50점 → 700)</span></td></tr>
+                      <tr><td class="py-1 pr-2 w-24 align-top text-slate-400">기본 점수</td><td class="py-1"><b class="text-slate-900">+80</b> <span class="text-slate-400">· 누구나 똑같이 한 번 받는 시작 점수</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">평균 딜량</td><td class="py-1"><b class="text-slate-900">평딜 × 5.2</b> <span class="text-slate-400">(400 넘는 부분은 × 2.6)</span><br><span class="text-slate-400">예) 평딜 250 → +1,300</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">킬·기절·어시</td><td class="py-1"><b class="text-slate-900">판당 킬 × 176</b> + 판당 기절 × 80 + 판당 어시 × 80<br><span class="text-slate-400">예) 판당 1킬 · 1기절 · 0.5어시 → +296</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">팀원 소생</td><td class="py-1"><b class="text-slate-900">판당 소생 × 120</b><br><span class="text-slate-400">예) 2판에 1번 살리면 → +60</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">순위·생존</td><td class="py-1"><b class="text-slate-900">360 + 판당 배점 평균 × 10</b> <span class="text-slate-400">(아래 표 참고)</span><br><span class="text-slate-400">예) 판당 평균 +10점 → +460 · −10점 → +260</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">클랜 동반</td><td class="py-1"><b class="text-slate-900">최근 2주 클랜원과 같이 한 판 × 2</b> <span class="text-slate-400">(최대 +100)</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">판수 보정</td><td class="py-1">판수가 적으면 운이 섞이니까, 점수를 <b class="text-slate-900">클랜 평균(1,900)</b> 쪽으로 조금 당겨요<br><span class="text-slate-400">내 기록 반영 비율: 10판 25% · 50판 62% · 100판 77% · 300판 91%</span></td></tr>
                     </tbody></table>
                   </div>
+
+                  <div class="rounded-lg bg-sky-50 border border-sky-200/70 p-2.5 mt-2">
+                    <div class="font-bold text-sky-600 mb-1">🏆 순위·생존 배점 <span class="font-normal text-slate-400">(판마다 매기고, 시즌 평균을 써요)</span></div>
+                    <div class="grid sm:grid-cols-2 gap-2">
+                      <div>
+                        <div class="font-semibold text-slate-900 mb-0.5">👍 순위 상점 (팀 순위)</div>
+                        <div>🥇 1위 <b class="text-slate-900">+50</b> · 2~3위 <b class="text-slate-900">+30</b></div>
+                        <div>4~5위 <b class="text-slate-900">+20</b> · 6~10위 <b class="text-slate-900">+12</b></div>
+                      </div>
+                      <div>
+                        <div class="font-semibold text-slate-900 mb-0.5">💀 데스 감점 (내가 죽은 시점)</div>
+                        <div>남은 팀 <b class="text-slate-900">10팀 이하</b>에서 죽으면 <b class="text-emerald-500">감점 없음</b></div>
+                        <div>21팀 이상 <b class="text-red-500">−25</b> · 16~20팀 −15 · 13~15팀 −8 · 11~12팀 −3</div>
+                      </div>
+                    </div>
+                    <div class="mt-1.5"><b class="text-red-500">⚠️ 극초반 사망</b> (생존 3분 미만) <b class="text-slate-900">−40 × 티어 요율</b> <span class="text-slate-400">· 높은 티어일수록 더 커요</span><br><span class="text-slate-400">브론즈 −20 · 실버 −24 · 골드 −30 · 플래티넘 −36 · 크리스탈 −40 · 다이아 −44 · 마스터 −50 · 서바이버 −60</span></div>
+                    <div class="mt-1 text-[11px] text-slate-400">예) 3위로 끝났는데 남은 팀 18팀일 때 죽었다면 → +30 −15 = 이 판 +15점<br>배점 기록이 5판 미만이면 치킨률·TOP10률로 대신 계산해요</div>
+                  </div>
+
+                  <div class="rounded-lg bg-violet-50 border border-violet-200/70 p-2.5 mt-2">
+                    <div class="font-bold text-violet-600 mb-1">🎙️ 브리핑 RP <span class="font-normal text-slate-400">(최대 1,400)</span></div>
+                    <div>심사위원이 매긴 브리핑 점수(100점 만점) 평균 <b class="text-slate-900">× 14</b></div>
+                    <div class="text-slate-400">예) 평균 80점 → +1,120 · 아직 심사 전이면 50점으로 보고 → +700</div>
+                  </div>
+
                   <div class="rounded-lg bg-red-50 border border-red-200/70 p-2.5 mt-2">
                     <div class="font-bold text-red-400 mb-1">🔻 깎이는 점수</div>
-                    <table class="w-full"><tbody>
-                      
-                      
-                      <tr><td class="py-0.5 w-20 text-slate-400 align-top">데스 감점</td><td>판별 배점에 들어가요 · <b class="text-slate-900">남은 팀 10팀 이하(탑10)에서 죽으면 감점 없음</b></td></tr>
-                      <tr><td class="py-0.5 pl-2 text-slate-400 align-top">극초반</td><td>생존 3분 미만 (낙하 직후) <b class="text-red-500">−40 × 티어 요율</b><br><span class="text-slate-400">브론즈 −20 · 실버 −24 · 골드 −30 · 플래티넘 −36 · 크리스탈 −40 · 다이아 −44 · 마스터 −50 · 서바이버 −60</span></td></tr>
-                      <tr><td class="py-0.5 pl-2 text-slate-400">초반</td><td>죽을 때 남은 팀 21팀 이상 <b class="text-slate-900">−25</b></td></tr>
-                      <tr><td class="py-0.5 pl-2 text-slate-400">중반</td><td>남은 팀 16~20팀 <b class="text-slate-900">−15</b></td></tr>
-                      <tr><td class="py-0.5 pl-2 text-slate-400">중후반</td><td>남은 팀 13~15팀 <b class="text-slate-900">−8</b></td></tr>
-                      <tr><td class="py-0.5 pl-2 text-slate-400">후반</td><td>남은 팀 11~12팀 <b class="text-slate-900">−3</b></td></tr>
-                      <tr><td class="py-0.5 text-slate-400">휴면</td><td>14일 넘게 미접속 시 <b class="text-slate-900">하루 −16 RP</b></td></tr>
-                    </tbody></table>
-                    <div class="text-[11px] text-slate-400 mt-1">최저 1,000 RP 보호</div>
+                    <div><b class="text-slate-900">휴면</b> · 14일 넘게 접속이 없으면 넘은 날마다 <b class="text-slate-900">−16 RP</b> <span class="text-slate-400">(예: 20일 미접속 → −96)</span></div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">아무리 깎여도 최저 1,000 RP는 지켜줘요</div>
                   </div>
+
                   <div class="rounded-lg bg-slate-50 border border-tactical-border p-2.5 mt-2">
-                    <div class="font-bold text-slate-900 mb-1">🏅 티어 기준 <span class="font-normal text-slate-400">(플레이 RP + 브리핑 RP 합산, 상위 티어일수록 구간이 넓어요 · 구간을 4등분해 IV → I)</span></div>
+                    <div class="font-bold text-slate-900 mb-1">🏅 티어 기준 <span class="font-normal text-slate-400">(내 RP = 플레이 RP + 브리핑 RP)</span></div>
                     <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
                       <div><b style="color:#f55c28">1 서바이버</b> 6,000↑ + 평딜 500↑</div>
                       <div><b style="color:#d62e7b">2 마스터</b> 5,100~5,999</div>
@@ -443,12 +467,13 @@
                       <div><b style="color:#8a6fe6">4 크리스탈</b> 3,550~4,299</div>
                       <div><b style="color:#16c4b8">5 플래티넘</b> 3,000~3,549</div>
                       <div><b style="color:#f6b20a">6 골드</b> 2,700~2,999</div>
-                      <div><b style="color:#8b96a4">7 실버</b> 2,400~2,699</div>
-                      <div><b style="color:#c9773c">8 브론즈</b> 2,399 이하</div>
-                      <div class="col-span-2 mt-1 text-[11px] text-slate-500">🎙️ 브리핑 RP는 최대 1,400점(전체의 약 35%)이에요. 티어는 플레이 RP + 브리핑 RP 최종 합산 점수로 정해져요. 심사 전에는 기본 E등급(50점, 700 RP)으로 계산해요.</div>
+                      <div><b style="color:#94a3b8">7 실버</b> 2,400~2,699</div>
+                      <div><b style="color:#b45309">8 브론즈</b> 2,399 이하</div>
                     </div>
+                    <div class="text-[11px] text-slate-400 mt-1">각 티어 구간을 4칸으로 나눠 IV → III → II → I 로 올라가요</div>
                   </div>
-                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 10판 미만은 배치(예상 RP만 표시) · 손님·대기·일반즐겜 제외<br>· 매일 새벽 5시 자동 갱신 · 배점은 실제 경쟁전 티어 분포(골드가 가장 많은 피라미드형)에 맞춰 조정</div>
+
+                  <div class="text-[11px] text-slate-400 mt-2 leading-snug">· 이번 시즌 <b class="text-slate-900">10판 미만</b>은 [배치] (예상 RP만 표시) · 손님·대기·일반즐겜은 순위에서 빠져요<br>· 배점은 실제 경쟁전처럼 골드가 가장 많은 피라미드 모양이 되도록 맞췄어요</div>
                 </div>
               </span></h3>
             </div>
