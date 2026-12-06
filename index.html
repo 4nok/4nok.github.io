@@ -1419,7 +1419,7 @@
           <div contenteditable="true" onpaste="adImgPaste(event, ${i})" onfocus="adState.lastIdx = ${i}" onkeydown="if(!(event.ctrlKey||event.metaKey)) event.preventDefault()" ondrop="event.preventDefault(); adImgUpload(event.dataTransfer.files, ${i})" ondragover="event.preventDefault()" data-ph="여기 클릭 → Ctrl+V (이미지·캡처·카페 글 복사본) 또는 끌어다 놓기" class="ad-paste flex-1 min-w-[180px] min-h-[28px] px-2 py-1 rounded border-2 border-dashed border-cyan-300 bg-cyan-50/40 text-[11px] text-slate-500 cursor-text focus:outline-none focus:border-cyan-600"></div>
           <label class="px-2 py-1 rounded bg-white border border-slate-300 text-xs font-bold cursor-pointer hover:border-cyan-600">📁 파일 추가<input type="file" accept="image/*" multiple class="hidden" onchange="adImgFiles(this, ${i})"></label>
         </div>
-        <div class="text-[11px] text-slate-400 mb-2">본문에 <b>[사진1]</b>, <b>[사진2]</b>처럼 위치를 적어두고, 글쓰기에서 그 자리에 이미지 [복사] → 붙여넣기 하세요.</div>
+        <div class="text-[11px] text-slate-400 mb-2">본문에 <b>[사진1]</b>, <b>[사진2]</b>처럼 위치를 적어두고 (한 줄에 <b>[사진1] [사진2]</b>로 적으면 나란히), 글쓰기에서 그 자리에 이미지 [복사] → 붙여넣기 하세요.</div>
         <div class="flex flex-wrap gap-2">${imgs.map((id, n) => `<div class="w-28 rounded border border-slate-200 overflow-hidden bg-slate-50">
             <div class="relative"><img data-adimg="${escHtml(id)}" alt="사진${n + 1}" class="w-28 h-20 object-cover bg-slate-100"><span class="absolute top-0 left-0 bg-black/60 text-white text-[10px] px-1 rounded-br">사진${n + 1}</span></div>
             <div class="flex text-[11px]"><button onclick="adImgCopy('${escHtml(id)}')" class="flex-1 py-1 font-bold text-cyan-700 hover:bg-cyan-50">📋 복사</button><button onclick="adImgDown('${escHtml(id)}', ${n + 1})" class="px-1.5 hover:bg-slate-100" title="다운로드">⬇️</button><button onclick="adImgDel('${escHtml(id)}')" class="px-1.5 text-rose-500 hover:bg-rose-50" title="삭제">✕</button></div>
@@ -1512,8 +1512,17 @@
       const datas = [];
       for (const id of ids) { try { datas.push(await adImgData(id)); } catch (e) { datas.push(''); } }
       const used = new Set();
-      const imgTag = n => { const d = datas[n - 1]; if (!d) return '[사진' + n + ']'; used.add(n); return '<img src="' + d + '" style="max-width:100%;height:auto;display:block;margin:8px 0">'; };
-      let body = escHtml(v.body).replace(/\[사진\s*(\d+)\]/g, (m, n) => imgTag(Number(n))).replace(/\n/g, '<br>');
+      const imgTag = (n, w) => { const d = datas[n - 1]; if (!d) return '[사진' + n + ']'; used.add(n); return w ? '<img src="' + d + '" style="width:' + w + ';height:auto;display:inline-block;vertical-align:top;margin:4px 0.5%">' : '<img src="' + d + '" style="max-width:100%;height:auto;display:block;margin:8px 0">'; };
+      // 한 줄에 [사진1] [사진2]처럼 사진만 여러 개 있으면 → 옆으로 나란히
+      const re = /\[사진\s*(\d+)\]/g;
+      let body = escHtml(v.body).split('\n').map(line => {
+        const marks = line.match(re) || [];
+        if (marks.length >= 2 && !line.replace(re, '').trim()) {
+          const w = (Math.floor(99 / marks.length) - 1) + '%';
+          return '<div style="margin:8px 0;white-space:nowrap">' + marks.map(m => imgTag(Number(m.replace(/\D/g, '')), w)).join('') + '</div>';
+        }
+        return line.replace(re, (m, n) => imgTag(Number(n)));
+      }).join('<br>');
       const rest = datas.map((d, k) => k + 1).filter(n => !used.has(n) && datas[n - 1]);
       return { title: v.title, body: body, rest: rest.map(n => imgTag(n)).join(''), restCount: rest.length };
     }
