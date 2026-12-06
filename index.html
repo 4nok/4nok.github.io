@@ -1397,6 +1397,7 @@
           ${adImgHtml(a, i)}
           <div class="flex flex-wrap gap-2 mt-2 items-center">
             <button onclick="adCopy(${i},'body')" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">📋 본문 복사</button>
+            <button onclick="adPreview(${i})" class="px-3 py-1.5 rounded bg-white border border-cyan-500 text-cyan-700 text-xs font-bold hover:bg-cyan-50">👁️ 미리보기</button>
             <button onclick="adOpen(${i})" class="px-3 py-1.5 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">✍️ 글쓰기 열기</button>
             <button onclick="adSaveAt(${i})" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">💾 저장</button>
             <button onclick="adLogAt(${i})" class="px-3 py-1.5 rounded bg-white border border-emerald-400 text-emerald-700 text-xs font-bold">✅ 올렸어요 (링크 기록)</button>
@@ -1504,6 +1505,48 @@
     async function adImgDel(id) {
       if (!confirm('이 이미지를 삭제할까요?')) return;
       try { await adCall({ action: 'adImgDel', id: id }); delete adState.imgCache[id]; showToast('🗑️ 이미지 삭제했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+    // 👁️ 미리보기: 본문의 [사진N] 자리에 이미지를 넣어서 실제 글처럼 보여줌
+    async function adPreviewHtml(i, forCopy) {
+      const v = adVal(i), a = adState.ads[i] || {}, ids = a.images || [];
+      const datas = [];
+      for (const id of ids) { try { datas.push(await adImgData(id)); } catch (e) { datas.push(''); } }
+      const used = new Set();
+      const imgTag = n => { const d = datas[n - 1]; if (!d) return '[사진' + n + ']'; used.add(n); return '<img src="' + d + '" style="max-width:100%;height:auto;display:block;margin:8px 0">'; };
+      let body = escHtml(v.body).replace(/\[사진\s*(\d+)\]/g, (m, n) => imgTag(Number(n))).replace(/\n/g, '<br>');
+      const rest = datas.map((d, k) => k + 1).filter(n => !used.has(n) && datas[n - 1]);
+      return { title: v.title, body: body, rest: rest.map(n => imgTag(n)).join(''), restCount: rest.length };
+    }
+    async function adPreview(i) {
+      showToast('👁️ 미리보기 준비 중…');
+      const p = await adPreviewHtml(i);
+      let ov = document.getElementById('adPreviewModal');
+      if (!ov) { ov = document.createElement('div'); ov.id = 'adPreviewModal'; document.body.appendChild(ov); }
+      ov.className = 'fixed inset-0 z-[9999] bg-black/60 flex items-start justify-center p-3 sm:p-8 overflow-y-auto';
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+      ov.innerHTML = `<div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 sticky top-0 bg-white rounded-t-lg">
+            <span class="text-xs font-bold text-slate-500">👁️ 미리보기 (카페에 올라갈 모습)</span>
+            <div class="flex gap-2">
+              <button onclick="adCopyAll(${i})" class="px-3 py-1 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">📋 이미지 포함 전체 복사</button>
+              <button onclick="document.getElementById('adPreviewModal').remove()" class="px-2 py-1 rounded border border-slate-300 text-xs">닫기 ✕</button>
+            </div>
+          </div>
+          <div class="p-4 sm:p-6">
+            <h3 class="text-lg font-black text-slate-900 mb-3 pb-3 border-b border-slate-100">${escHtml(p.title) || '<span class="text-slate-400">(제목 없음)</span>'}</h3>
+            <div class="text-sm text-slate-800 leading-relaxed break-words">${p.body || '<span class="text-slate-400">(본문 없음)</span>'}</div>
+            ${p.restCount ? '<div class="mt-4 pt-3 border-t border-dashed border-slate-300 text-[11px] text-slate-400">본문에 [사진N] 표시가 없는 이미지 ' + p.restCount + '개 ↓</div>' + p.rest : ''}
+          </div>
+        </div>`;
+    }
+    async function adCopyAll(i) {
+      try {
+        const p = await adPreviewHtml(i);
+        const html = p.body + p.rest;
+        const plain = adVal(i).body;
+        await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
+        showToast('📋 이미지 포함 본문 복사! 글쓰기에 붙여넣어 보세요 (이미지가 빠지면 사진별 [복사]로)');
+      } catch (e) { showToast('⚠️ 전체 복사가 안 돼요. 본문 복사 + 사진별 [복사]로 해주세요'); }
     }
     function adVal(i) {
       const g = id => (document.getElementById(id + i) || {}).value || '';
