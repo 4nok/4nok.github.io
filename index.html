@@ -1393,6 +1393,7 @@
             <button onclick="adCopy(${i},'title')" class="flex-none px-2 py-1 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">📋 제목 복사</button>
           </div>
           <textarea id="adBody${i}" rows="10" placeholder="본문을 붙여넣으세요" class="w-full px-2 py-1 rounded border border-slate-300 text-xs leading-relaxed font-mono">${escHtml(a.body)}</textarea>
+          ${adImgHtml(a, i)}
           <div class="flex flex-wrap gap-2 mt-2 items-center">
             <button onclick="adCopy(${i},'body')" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">📋 본문 복사</button>
             <button onclick="adOpen(${i})" class="px-3 py-1.5 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">✍️ 글쓰기 열기</button>
@@ -1402,7 +1403,87 @@
             <span class="text-[11px] text-slate-400 ${a.isNew ? 'ml-auto' : ''}">${a.at ? '저장 ' + escHtml(a.at) : '저장 안 됨'} · 본문 ${(a.body || '').length}자</span>
           </div>
         </div>`).join('');
+      adLoadThumbs();
       if (lg) lg.innerHTML = adState.logs.length ? adState.logs.map(l => `<div>· ${escHtml(String(l.at).slice(0, 16))} <b>${escHtml(l.name)}</b> ${/^https:\/\//.test(l.link) ? `<a class="text-cyan-700 hover:underline" href="${escHtml(l.link)}" target="_blank" rel="noopener noreferrer">게시글 ↗</a>` : escHtml(l.link)}</div>`).join('') : '<div class="text-slate-400">아직 기록이 없어요.</div>';
+    }
+    // 광고 이미지: 붙여넣기(Ctrl+V)·파일 추가 → 서버 저장, 하나씩 [복사] → 카페 글쓰기에 붙여넣기
+    adState.imgCache = adState.imgCache || {};
+    function adImgHtml(a, i) {
+      if (a.isNew) return '<div class="mt-2 text-[11px] text-slate-400">🖼️ 이미지는 광고글을 먼저 💾 저장한 뒤 추가할 수 있어요.</div>';
+      const imgs = a.images || [];
+      return `<div class="mt-2 rounded border border-dashed border-slate-300 p-2 bg-white">
+        <div class="flex flex-wrap gap-2 items-center mb-2">
+          <span class="text-xs font-bold text-slate-700">🖼️ 이미지 ${imgs.length}개</span>
+          <div tabindex="0" onpaste="adImgPaste(event, ${i})" class="flex-1 min-w-[160px] px-2 py-1 rounded border border-slate-300 text-[11px] text-slate-400 cursor-text focus:outline-none focus:border-cyan-600">여기 클릭 → Ctrl+V 로 이미지 붙여넣기</div>
+          <label class="px-2 py-1 rounded bg-white border border-slate-300 text-xs font-bold cursor-pointer hover:border-cyan-600">📁 파일 추가<input type="file" accept="image/*" multiple class="hidden" onchange="adImgFiles(this, ${i})"></label>
+        </div>
+        <div class="text-[11px] text-slate-400 mb-2">본문에 <b>[사진1]</b>, <b>[사진2]</b>처럼 위치를 적어두고, 글쓰기에서 그 자리에 이미지 [복사] → 붙여넣기 하세요.</div>
+        <div class="flex flex-wrap gap-2">${imgs.map((id, n) => `<div class="w-28 rounded border border-slate-200 overflow-hidden bg-slate-50">
+            <div class="relative"><img data-adimg="${escHtml(id)}" alt="사진${n + 1}" class="w-28 h-20 object-cover bg-slate-100"><span class="absolute top-0 left-0 bg-black/60 text-white text-[10px] px-1 rounded-br">사진${n + 1}</span></div>
+            <div class="flex text-[11px]"><button onclick="adImgCopy('${escHtml(id)}')" class="flex-1 py-1 font-bold text-cyan-700 hover:bg-cyan-50">📋 복사</button><button onclick="adImgDown('${escHtml(id)}', ${n + 1})" class="px-1.5 hover:bg-slate-100" title="다운로드">⬇️</button><button onclick="adImgDel('${escHtml(id)}')" class="px-1.5 text-rose-500 hover:bg-rose-50" title="삭제">✕</button></div>
+          </div>`).join('')}</div>
+      </div>`;
+    }
+    async function adImgData(id) {
+      if (adState.imgCache[id]) return adState.imgCache[id];
+      const j = await briefPost({ action: 'adImgGet', adminKey: getAdminKey(), id: id });
+      if (!j || j.status !== 'success') throw new Error((j && j.message) || '이미지를 못 불러왔어요');
+      return (adState.imgCache[id] = j.dataUrl);
+    }
+    function adLoadThumbs() {
+      document.querySelectorAll('img[data-adimg]').forEach(async el => {
+        try { el.src = await adImgData(el.getAttribute('data-adimg')); } catch (e) {}
+      });
+    }
+    function adShrink(file) {
+      return new Promise((res, rej) => {
+        if (file.type === 'image/gif' && file.size < 3e6) { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); return; }
+        const url = URL.createObjectURL(file), im = new Image();
+        im.onload = () => {
+          const w = Math.min(1280, im.width), hgt = Math.round(im.height * w / im.width);
+          const c = document.createElement('canvas'); c.width = w; c.height = hgt;
+          c.getContext('2d').drawImage(im, 0, 0, w, hgt);
+          URL.revokeObjectURL(url);
+          res(c.toDataURL('image/jpeg', 0.88));
+        };
+        im.onerror = () => rej(new Error('이미지를 읽지 못했어요'));
+        im.src = url;
+      });
+    }
+    async function adImgUpload(files, i) {
+      const a = adState.ads[i];
+      if (!a || a.isNew) { showToast('⚠️ 광고글을 먼저 저장해주세요'); return; }
+      const list = [...files].filter(f => /^image\//.test(f.type));
+      if (!list.length) { showToast('⚠️ 이미지가 없어요'); return; }
+      showToast('🖼️ 이미지 올리는 중… (' + list.length + '개)');
+      try {
+        for (const f of list) { const d = await adShrink(f); await adCall({ action: 'adImgAdd', name: a.name, dataUrl: d }); }
+        showToast('🖼️ 이미지 저장했어요');
+      } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+    function adImgPaste(ev, i) {
+      const files = [...(ev.clipboardData && ev.clipboardData.files || [])];
+      if (!files.length) { showToast('⚠️ 클립보드에 이미지가 없어요'); return; }
+      ev.preventDefault();
+      adImgUpload(files, i);
+    }
+    function adImgFiles(input, i) { adImgUpload(input.files, i); input.value = ''; }
+    async function adImgCopy(id) {
+      try {
+        const d = await adImgData(id);
+        const im = new Image(); im.src = d; await im.decode();
+        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+        const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('📋 이미지 복사했어요 → 글쓰기에서 Ctrl+V');
+      } catch (e) { showToast('⚠️ 복사가 안 돼요. ⬇️ 다운로드로 받아서 올려주세요'); }
+    }
+    async function adImgDown(id, n) {
+      try { const d = await adImgData(id); const a = document.createElement('a'); a.href = d; a.download = '4nok_광고_사진' + n + (d.startsWith('data:image/gif') ? '.gif' : '.jpg'); a.click(); } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+    async function adImgDel(id) {
+      if (!confirm('이 이미지를 삭제할까요?')) return;
+      try { await adCall({ action: 'adImgDel', id: id }); delete adState.imgCache[id]; showToast('🗑️ 이미지 삭제했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
     }
     function adVal(i) {
       const g = id => (document.getElementById(id + i) || {}).value || '';
