@@ -777,6 +777,7 @@
 
       <!-- 탭: 📣 광고 (운영자 전용 · 글은 관리자 로그인 시 서버에서만 불러옴) -->
       <section id="tab-ad" class="hidden space-y-4 sm:space-y-5">
+        <style>.ad-paste:empty::before{content:attr(data-ph);color:#94a3b8}</style>
         <div class="hud-box rounded-lg p-4 sm:p-6 border border-slate-200 bg-white">
           <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
             <div>
@@ -1414,7 +1415,7 @@
       return `<div class="mt-2 rounded border border-dashed border-slate-300 p-2 bg-white">
         <div class="flex flex-wrap gap-2 items-center mb-2">
           <span class="text-xs font-bold text-slate-700">🖼️ 이미지 ${imgs.length}개</span>
-          <div tabindex="0" onpaste="adImgPaste(event, ${i})" class="flex-1 min-w-[160px] px-2 py-1 rounded border border-slate-300 text-[11px] text-slate-400 cursor-text focus:outline-none focus:border-cyan-600">여기 클릭 → Ctrl+V 로 이미지 붙여넣기</div>
+          <div contenteditable="true" onpaste="adImgPaste(event, ${i})" onfocus="adState.lastIdx = ${i}" onkeydown="if(!(event.ctrlKey||event.metaKey)) event.preventDefault()" ondrop="event.preventDefault(); adImgUpload(event.dataTransfer.files, ${i})" ondragover="event.preventDefault()" data-ph="여기 클릭 → Ctrl+V (이미지·캡처·카페 글 복사본) 또는 끌어다 놓기" class="ad-paste flex-1 min-w-[180px] min-h-[28px] px-2 py-1 rounded border-2 border-dashed border-cyan-300 bg-cyan-50/40 text-[11px] text-slate-500 cursor-text focus:outline-none focus:border-cyan-600"></div>
           <label class="px-2 py-1 rounded bg-white border border-slate-300 text-xs font-bold cursor-pointer hover:border-cyan-600">📁 파일 추가<input type="file" accept="image/*" multiple class="hidden" onchange="adImgFiles(this, ${i})"></label>
         </div>
         <div class="text-[11px] text-slate-400 mb-2">본문에 <b>[사진1]</b>, <b>[사진2]</b>처럼 위치를 적어두고, 글쓰기에서 그 자리에 이미지 [복사] → 붙여넣기 하세요.</div>
@@ -1461,12 +1462,31 @@
         showToast('🖼️ 이미지 저장했어요');
       } catch (e) { showToast('⚠️ ' + e.message); }
     }
-    function adImgPaste(ev, i) {
-      const files = [...(ev.clipboardData && ev.clipboardData.files || [])];
-      if (!files.length) { showToast('⚠️ 클립보드에 이미지가 없어요'); return; }
+    async function adImgPaste(ev, i) {
       ev.preventDefault();
-      adImgUpload(files, i);
+      const cd = ev.clipboardData; if (!cd) return;
+      let files = [...(cd.files || [])].filter(f => /^image\//.test(f.type));
+      if (!files.length) files = [...(cd.items || [])].filter(it => it.kind === 'file' && /^image\//.test(it.type)).map(it => it.getAsFile()).filter(Boolean);
+      if (files.length) { adImgUpload(files, i); return; }
+      // 카페 글처럼 글+이미지를 복사한 경우: 안에 있는 이미지 주소를 서버가 받아서 저장
+      const html = cd.getData('text/html') || '';
+      const srcs = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('img')].map(im => im.getAttribute('src') || '').filter(s => /^(https:\/\/|data:image\/)/.test(s));
+      const uniq = [...new Set(srcs)];
+      if (!uniq.length) { showToast('⚠️ 붙여넣은 내용에 이미지가 없어요. 이미지 위에서 우클릭 → [이미지 복사] 후 붙여넣어 주세요'); return; }
+      const a = adState.ads[i];
+      if (!a || a.isNew) { showToast('⚠️ 광고글을 먼저 저장해주세요'); return; }
+      showToast('🖼️ 글 속 이미지 ' + uniq.length + '개 가져오는 중…');
+      let ok = 0, fail = 0;
+      for (const s of uniq) {
+        try { await adCall(s.startsWith('data:') ? { action: 'adImgAdd', name: a.name, dataUrl: s } : { action: 'adImgFromUrl', name: a.name, url: s }); ok++; } catch (e) { fail++; }
+      }
+      showToast('🖼️ 이미지 ' + ok + '개 저장' + (fail ? ' · ' + fail + '개 실패 (⬇️ 받아서 📁 파일 추가로 올려주세요)' : ''));
     }
+    document.addEventListener('paste', ev => {
+      if (state.activeTab !== 'ad' || adState.lastIdx == null) return;
+      const t = ev.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || (t.classList && t.classList.contains('ad-paste')))) return;
+      adImgPaste(ev, adState.lastIdx);
+    });
     function adImgFiles(input, i) { adImgUpload(input.files, i); input.value = ''; }
     async function adImgCopy(id) {
       try {
