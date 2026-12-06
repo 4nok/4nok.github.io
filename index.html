@@ -1390,10 +1390,10 @@
             <input id="adUrl${i}" value="${escHtml(a.writeUrl)}" placeholder="글쓰기/게시판 링크 (선택)" class="flex-[2] min-w-[180px] px-2 py-1 rounded border border-slate-300 text-xs">
           </div>
           <div class="flex gap-2 items-center mb-2">
-            <input id="adTitle${i}" value="${escHtml(a.title)}" placeholder="제목" class="flex-1 px-2 py-1 rounded border border-slate-300 text-sm">
+            <input id="adTitle${i}" value="${escHtml(a.title)}" placeholder="제목" class="flex-1 px-2 py-1 rounded border border-slate-300 text-sm bg-white" style="color:#111;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif">
             <button onclick="adCopy(${i},'title')" class="flex-none px-2 py-1 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">📋 제목 복사</button>
           </div>
-          <textarea id="adBody${i}" rows="10" placeholder="본문을 붙여넣으세요" class="w-full px-2 py-1 rounded border border-slate-300 text-xs leading-relaxed font-mono">${escHtml(a.body)}</textarea>
+          <textarea id="adBody${i}" rows="10" placeholder="본문을 붙여넣으세요" class="w-full px-2 py-1 rounded border border-slate-300 text-sm leading-relaxed bg-white" style="color:#111;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif">${escHtml(a.body)}</textarea>
           ${adImgHtml(a, i)}
           <div class="flex flex-wrap gap-2 mt-2 items-center">
             <button onclick="adCopy(${i},'body')" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">📋 본문 복사</button>
@@ -1533,7 +1533,7 @@
       if (!ov) { ov = document.createElement('div'); ov.id = 'adPreviewModal'; document.body.appendChild(ov); }
       ov.className = 'fixed inset-0 z-[9999] bg-black/60 flex items-start justify-center p-3 sm:p-8 overflow-y-auto';
       ov.onclick = e => { if (e.target === ov) ov.remove(); };
-      ov.innerHTML = `<div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+      ov.innerHTML = `<div class="bg-white rounded-lg shadow-xl w-full max-w-2xl" style="color:#111;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif">
           <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 sticky top-0 bg-white rounded-t-lg">
             <span class="text-xs font-bold text-slate-500">👁️ 미리보기 (카페에 올라갈 모습)</span>
             <div class="flex gap-2">
@@ -1542,8 +1542,8 @@
             </div>
           </div>
           <div class="p-4 sm:p-6">
-            <h3 class="text-lg font-black text-slate-900 mb-3 pb-3 border-b border-slate-100">${escHtml(p.title) || '<span class="text-slate-400">(제목 없음)</span>'}</h3>
-            <div class="text-sm text-slate-800 leading-relaxed break-words">${p.body || '<span class="text-slate-400">(본문 없음)</span>'}</div>
+            <h3 class="text-lg font-bold mb-3 pb-3 border-b border-slate-100" style="color:#111">${escHtml(p.title) || '<span class="text-slate-400">(제목 없음)</span>'}</h3>
+            <div class="leading-relaxed break-words" style="color:#111;font-size:15px">${p.body || '<span class="text-slate-400">(본문 없음)</span>'}</div>
             ${p.restCount ? '<div class="mt-4 pt-3 border-t border-dashed border-slate-300 text-[11px] text-slate-400">본문에 [사진N] 표시가 없는 이미지 ' + p.restCount + '개 ↓</div>' + p.rest : ''}
           </div>
         </div>`;
@@ -1551,7 +1551,7 @@
     async function adCopyAll(i) {
       try {
         const p = await adPreviewHtml(i);
-        const html = p.body + p.rest;
+        const html = '<div style="color:#000;font-family:Malgun Gothic,Apple SD Gothic Neo,sans-serif">' + p.body + p.rest + '</div>';
         const plain = adVal(i).body;
         await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
         showToast('📋 이미지 포함 본문 복사! 글쓰기에 붙여넣어 보세요 (이미지가 빠지면 사진별 [복사]로)');
