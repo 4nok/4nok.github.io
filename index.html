@@ -202,7 +202,8 @@
             <button onclick="switchTab('team')" data-tab="team" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">⚔️ <span class="hidden sm:inline">밸런스 </span>팀짜기</button>
             <button onclick="switchTab('records')" data-tab="records" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🏆 명예의 전당(내전)</button>
             <button onclick="switchTab('notice')" data-tab="notice" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📢 공지</button>
-            <button onclick="switchTab('news')" data-tab="news" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📰 소식</button>
+            <button onclick="switchTab('news')" data-tab="news" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">🎁 펍지이벤트</button>
+            <button id="adTabBtn" onclick="switchTab('ad')" data-tab="ad" style="display:none" class="tab-btn flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap">📣 광고</button>
             <a href="https://forms.gle/CXPodLSyTzLqEaow8" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">📝 가입신청 ↗</a>
           <a href="https://docs.google.com/forms/d/e/1FAIpQLSdETdE5180dHj3_niAiAfyPUIWe0j3wC_hCGwQvXNZMCTIVeA/viewform" target="_blank" rel="noopener noreferrer" class="flex-none text-center px-2.5 sm:px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-400 hover:text-slate-900">🪪 닉변신청 ↗</a>
           </nav>
@@ -764,13 +765,57 @@
         <div class="hud-box rounded-lg p-4 sm:p-6 border border-slate-200 bg-white">
           <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
             <div>
-              <h2 class="text-lg sm:text-xl font-black text-slate-900">📰 배그 소식</h2>
+              <h2 class="text-lg sm:text-xl font-black text-slate-900">🎁 펍지 이벤트</h2>
               <p class="text-xs text-slate-500 mt-1">카카오 배그 공지 · 업데이트 · GM소식 · 진행 중 이벤트를 3시간마다 모아둡니다. 카카오가 크게 알리지 않는 <b class="text-amber-600">황금알·보상 이벤트</b>도 놓치지 마세요!</p>
             </div>
             <a href="https://pubg.kakaogames.com/pubg/event/progress/index" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-cyan-700 hover:underline whitespace-nowrap">진행 중 이벤트 전체 보기 ↗</a>
           </div>
           <div id="newsFilters" class="flex flex-wrap gap-1.5 mb-3"></div>
           <div id="newsList" class="space-y-2"><div class="text-sm text-slate-400 py-6 text-center">소식을 불러오는 중…</div></div>
+        </div>
+      </section>
+
+      <!-- 탭: 📣 광고 (운영자 전용 · 글은 관리자 로그인 시 서버에서만 불러옴) -->
+      <section id="tab-ad" class="hidden space-y-4 sm:space-y-5">
+        <div class="hud-box rounded-lg p-4 sm:p-6 border border-slate-200 bg-white">
+          <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-slate-900">📣 광고 복붙 <span class="text-xs font-bold text-rose-600 align-middle">운영자 전용</span></h2>
+              <p class="text-xs text-slate-500 mt-1">광고글을 저장해두고 [복사] → 카페·게시판에 붙여넣기. 올린 뒤 게시글 링크를 기록하면 언제 어디 올렸는지 쌓여요.</p>
+            </div>
+            <button onclick="adNew()" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">＋ 새 광고글</button>
+          </div>
+          <div id="adList" class="space-y-4"><div class="text-sm text-slate-400 py-6 text-center">불러오는 중…</div></div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="hud-box rounded-lg p-4 border border-slate-200 bg-white">
+            <h3 class="font-black text-slate-900 mb-2">✅ 광고글 기준</h3>
+            <ol class="text-xs text-slate-700 space-y-1 list-decimal pl-4">
+              <li>제목·첫 줄에 다른 클랜에 없는 것: <b>사녹 경쟁전 · 자체 사녹 티어</b></li>
+              <li>자랑 3개: 오리지널 RP(봇킬·타 맵 딜 제외) · 브리핑 심사 · 내전 명예의 전당</li>
+              <li>대상: 사녹 경쟁 원하는 분 + 일반 즐겜 모두 환영</li>
+              <li>숫자로 활동 증명: 클랜원 수, 동반 판수</li>
+              <li>끝은 홈페이지 + 가입신청서 링크</li>
+              <li>❌ 강퇴 기준·대기 의미·내부 운영·타 클랜 비교/비하</li>
+              <li>사이트별 홍보 규칙(주기·말머리) 지키기, 같은 글 반복 X</li>
+            </ol>
+          </div>
+          <div class="hud-box rounded-lg p-4 border border-slate-200 bg-white">
+            <h3 class="font-black text-slate-900 mb-2">📍 광고할 곳</h3>
+            <ol class="text-xs text-slate-700 space-y-1 list-decimal pl-4">
+              <li>카카오 배그 공식 디스코드 <span class="text-slate-400">(홍보 채널 확인 필요)</span></li>
+              <li>카카오 클랜 라운지 <span class="text-slate-400">(등록 방법 확인 필요)</span></li>
+              <li><a class="text-cyan-700 hover:underline" href="https://www.inven.co.kr/board/battlegrounds/5075" target="_blank" rel="noopener noreferrer">인벤 클랜/방송 홍보 게시판 ↗</a> <span class="text-slate-400">(카카오 클랜 말머리)</span></li>
+              <li>인벤 클랜 디스코드 찾기</li>
+              <li><a class="text-cyan-700 hover:underline" href="https://cafe.naver.com/playbattlegrounds" target="_blank" rel="noopener noreferrer">네이버 배그 카페 ↗</a> <span class="text-slate-400">(곰 직접)</span></li>
+              <li>디코올 (서버 1회 등록)</li>
+              <li>인벤 파티모집</li>
+            </ol>
+          </div>
+        </div>
+        <div class="hud-box rounded-lg p-4 border border-slate-200 bg-white">
+          <h3 class="font-black text-slate-900 mb-2">🗂️ 올린 기록</h3>
+          <div id="adLogs" class="text-xs text-slate-600 space-y-1"></div>
         </div>
       </section>
 
@@ -1316,6 +1361,80 @@
       window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3800);
     }
 
+    // 📣 광고 복붙 탭 (운영자 전용)
+    let adState = { ads: [], logs: [], loaded: false };
+    async function adCall(payload) {
+      const j = await briefPost(Object.assign({ adminKey: getAdminKey() }, payload));
+      if (!j || j.status !== 'success') throw new Error((j && j.message) || '실패');
+      adState.ads = j.ads || []; adState.logs = j.logs || []; adState.loaded = true;
+      renderAds();
+      return j;
+    }
+    async function loadAds() {
+      if (!isAdmin()) return;
+      try { await adCall({ action: 'adList' }); } catch (e) { const el = document.getElementById('adList'); if (el) el.innerHTML = '<div class="text-sm text-rose-600 py-4 text-center">⚠️ ' + escHtml(e.message) + '</div>'; }
+    }
+    function adNew() {
+      adState.ads.unshift({ name: '', title: '', body: '', writeUrl: '', at: '', isNew: true });
+      renderAds();
+      const f = document.getElementById('adName0'); if (f) f.focus();
+    }
+    function renderAds() {
+      const el = document.getElementById('adList'), lg = document.getElementById('adLogs');
+      if (!el) return;
+      if (!adState.ads.length) el.innerHTML = '<div class="text-sm text-slate-400 py-6 text-center">아직 저장된 광고글이 없어요. [＋ 새 광고글]로 추가하세요.</div>';
+      else el.innerHTML = adState.ads.map((a, i) => `<div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
+          <div class="flex flex-wrap gap-2 items-center mb-2">
+            <input id="adName${i}" value="${escHtml(a.name)}" placeholder="이름 (예: 네이버 카페)" class="flex-1 min-w-[140px] px-2 py-1 rounded border border-slate-300 text-sm font-bold">
+            <input id="adUrl${i}" value="${escHtml(a.writeUrl)}" placeholder="글쓰기/게시판 링크 (선택)" class="flex-[2] min-w-[180px] px-2 py-1 rounded border border-slate-300 text-xs">
+          </div>
+          <div class="flex gap-2 items-center mb-2">
+            <input id="adTitle${i}" value="${escHtml(a.title)}" placeholder="제목" class="flex-1 px-2 py-1 rounded border border-slate-300 text-sm">
+            <button onclick="adCopy(${i},'title')" class="flex-none px-2 py-1 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">📋 제목 복사</button>
+          </div>
+          <textarea id="adBody${i}" rows="10" placeholder="본문을 붙여넣으세요" class="w-full px-2 py-1 rounded border border-slate-300 text-xs leading-relaxed font-mono">${escHtml(a.body)}</textarea>
+          <div class="flex flex-wrap gap-2 mt-2 items-center">
+            <button onclick="adCopy(${i},'body')" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">📋 본문 복사</button>
+            <button onclick="adOpen(${i})" class="px-3 py-1.5 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">✍️ 글쓰기 열기</button>
+            <button onclick="adSaveAt(${i})" class="px-3 py-1.5 rounded bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">💾 저장</button>
+            <button onclick="adLogAt(${i})" class="px-3 py-1.5 rounded bg-white border border-emerald-400 text-emerald-700 text-xs font-bold">✅ 올렸어요 (링크 기록)</button>
+            ${a.isNew ? '' : `<button onclick="adDeleteAt(${i})" class="ml-auto px-2 py-1 text-xs text-rose-500 hover:underline">삭제</button>`}
+            <span class="text-[11px] text-slate-400 ${a.isNew ? 'ml-auto' : ''}">${a.at ? '저장 ' + escHtml(a.at) : '저장 안 됨'} · 본문 ${(a.body || '').length}자</span>
+          </div>
+        </div>`).join('');
+      if (lg) lg.innerHTML = adState.logs.length ? adState.logs.map(l => `<div>· ${escHtml(String(l.at).slice(0, 16))} <b>${escHtml(l.name)}</b> ${/^https:\/\//.test(l.link) ? `<a class="text-cyan-700 hover:underline" href="${escHtml(l.link)}" target="_blank" rel="noopener noreferrer">게시글 ↗</a>` : escHtml(l.link)}</div>`).join('') : '<div class="text-slate-400">아직 기록이 없어요.</div>';
+    }
+    function adVal(i) {
+      const g = id => (document.getElementById(id + i) || {}).value || '';
+      return { name: g('adName').trim(), writeUrl: g('adUrl').trim(), title: g('adTitle'), body: g('adBody') };
+    }
+    async function adCopy(i, which) {
+      const v = adVal(i)[which];
+      try { await navigator.clipboard.writeText(v); showToast(which === 'title' ? '📋 제목 복사했어요' : '📋 본문 복사했어요 (' + v.length + '자)'); }
+      catch (e) { const t = document.getElementById(which === 'title' ? 'adTitle' + i : 'adBody' + i); if (t) { t.select(); document.execCommand('copy'); showToast('📋 복사했어요'); } }
+    }
+    function adOpen(i) {
+      const u = adVal(i).writeUrl;
+      if (!/^https:\/\//.test(u)) { showToast('⚠️ 글쓰기 링크(https://…)를 먼저 넣어주세요'); return; }
+      window.open(u, '_blank', 'noopener');
+    }
+    async function adSaveAt(i) {
+      const v = adVal(i);
+      if (!v.name) { showToast('⚠️ 이름을 적어주세요 (예: 네이버 카페)'); return; }
+      try { await adCall(Object.assign({ action: 'adSave', origName: adState.ads[i].isNew ? '' : adState.ads[i].name }, v)); showToast('💾 저장했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+    async function adDeleteAt(i) {
+      const a = adState.ads[i];
+      if (!confirm('"' + a.name + '" 광고글을 삭제할까요?')) return;
+      try { await adCall({ action: 'adDelete', name: a.name }); showToast('🗑️ 삭제했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+    async function adLogAt(i) {
+      const v = adVal(i);
+      const link = window.prompt('올린 게시글 링크를 붙여넣어 주세요 (없으면 비워두고 확인)', '');
+      if (link === null) return;
+      try { await adCall({ action: 'adLog', name: v.name || '이름 없음', link: link }); showToast('✅ 기록했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+
     // 📰 소식 탭
     let newsFilter = 'all';
     function setNewsFilter(f) { newsFilter = f; renderNews(); }
@@ -1349,8 +1468,10 @@
     }
 
     function switchTab(tabId) {
+      if (tabId === 'ad' && !isAdmin()) tabId = 'dashboard';
       state.activeTab = tabId;
-      ['dashboard', 'ranking', 'team', 'records', 'notice', 'news'].forEach(t => {
+      if (tabId === 'ad') { try { loadAds(); } catch (e) {} }
+      ['dashboard', 'ranking', 'team', 'records', 'notice', 'news', 'ad'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1416,6 +1537,9 @@
       if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
       const rBtn = document.getElementById('judgeRecordBtn');
       if (rBtn) rBtn.style.display = (isAdmin() || isJudge()) ? '' : 'none';
+      const adTabBtn = document.getElementById('adTabBtn');
+      if (adTabBtn) adTabBtn.style.display = isAdmin() ? '' : 'none';
+      if (!isAdmin() && state.activeTab === 'ad') { try { switchTab('dashboard'); } catch (e) {} }
       const jBtn = document.getElementById('judgeAdminBtn');
       if (jBtn) jBtn.style.display = isAdmin() ? '' : 'none';
       const nBtn = document.getElementById('nudgeBtn');
