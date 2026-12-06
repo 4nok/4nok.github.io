@@ -1396,7 +1396,7 @@
           <div class="flex flex-wrap gap-2 mt-2 items-center">
             <button onclick="adCopy(${i},'body')" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">📋 본문 복사</button>
             <button onclick="adOpen(${i})" class="px-3 py-1.5 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">✍️ 글쓰기 열기</button>
-            <button onclick="adSaveAt(${i})" class="px-3 py-1.5 rounded bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">💾 저장</button>
+            <button onclick="adSaveAt(${i})" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">💾 저장</button>
             <button onclick="adLogAt(${i})" class="px-3 py-1.5 rounded bg-white border border-emerald-400 text-emerald-700 text-xs font-bold">✅ 올렸어요 (링크 기록)</button>
             ${a.isNew ? '' : `<button onclick="adDeleteAt(${i})" class="ml-auto px-2 py-1 text-xs text-rose-500 hover:underline">삭제</button>`}
             <span class="text-[11px] text-slate-400 ${a.isNew ? 'ml-auto' : ''}">${a.at ? '저장 ' + escHtml(a.at) : '저장 안 됨'} · 본문 ${(a.body || '').length}자</span>
