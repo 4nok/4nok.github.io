@@ -104,7 +104,7 @@ const active = (r) => { const t = String(r.tier || ''); return t !== '손님' &&
 const ups = rows.filter(r => active(r) && String(r.tier) !== '대기' && tierIdx(r.baseTier) >= 0 && tierIdx(r.sanhokTier) >= 0 && tierIdx(r.sanhokTier) < tierIdx(r.baseTier));
 const chans = await dget('/guilds/' + guild.id + '/channels');
 const tierCh = chans.find(c => c.type === 0 && String(c.name).includes('티어알림'));
-console.log('티어업 ' + ups.length + '명' + (tierCh ? ' → #' + tierCh.name : ' (티어알림 채널 없음 → 게시 안 함)'));
+console.log('티어업 ' + ups.length + '명' + (tierCh ? ' → #' + tierCh.name : ' → 본인 DM (티어알림 채널 없음)'));
 if (ups.length && tierCh) {
   const lines = ups.map(r => '🎉 **' + (r.nickname || r.id) + '** ' + tierName(r.baseTier) + ' → **' + r.sanhokTier + '** 승급!');
   let buf = '🏝️ **오늘의 사녹티어 승급** 축하해요!\n';
@@ -114,8 +114,12 @@ if (ups.length && tierCh) {
   }
   if (buf.trim()) await say(tierCh.id, buf);
 } else if (ups.length) {
-  // 곰 결정(12/6): 티어가 오르거나 내려도 개인 DM은 보내지 않음 (#티어알림 채널이 있을 때만 채널에 게시)
-  console.log('티어업 ' + ups.length + '명 → DM 안 보냄 (티어 변동 DM 끔)');
+  // 곰 결정(12/7): 사녹티어가 올랐을 때만 본인에게 축하 DM (내려갈 때·브리핑 등급 변동은 DM 없음)
+  for (const r of ups) {
+    const m = findMember(r.nickname);
+    if (!m) { console.log('티어업 DM 대상 디코 닉네임 불일치: ' + r.nickname); continue; }
+    await dm(m.user.id, '🎉 축하해요! 사녹티어가 ' + tierName(r.baseTier) + ' → **' + r.sanhokTier + '**(으)로 올랐어요.\n' + SITE);
+  }
 }
 
 // ---- 2) 심사위원 알림 (닉네임 일치 + 심사 범위 안 심사요망 인원만)
@@ -124,8 +128,12 @@ for (const j of info.judges || []) {
   const member = findMember(j.nick);
   if (!member) { console.log('심사위원 디코 닉네임 불일치 → 알림 안 보냄: ' + j.nick); continue; }
   const a = TIERS.indexOf(j.top), b = TIERS.indexOf(j.bottom);
-  const lo = Math.min(a < 0 ? 0 : a, b < 0 ? 7 : b), hi = Math.max(a < 0 ? 0 : a, b < 0 ? 7 : b);
+  let lo = Math.min(a < 0 ? 0 : a, b < 0 ? 7 : b), hi = Math.max(a < 0 ? 0 : a, b < 0 ? 7 : b);
   const isXeol = norm(j.id) === JUDGE_OF_JUDGES;
+  // 곰 결정(12/7): 심사요망은 심사위원 본인 사녹티어 ±1 단계 위주로 (예: 골드 → 실버~플래티넘). 본인 티어를 모르면 설정된 범위 사용
+  const self = rows.find(r => norm(r.id) === norm(j.id));
+  const selfIdx = self ? tierIdx(self.sanhokTier) : -1;
+  if (!isXeol && selfIdx >= 0) { lo = Math.max(0, selfIdx - 1); hi = Math.min(TIERS.length - 1, selfIdx + 1); }
   const list = [];
   for (const r of rows) {
     if (!active(r)) continue;
@@ -139,7 +147,7 @@ for (const j of info.judges || []) {
     if (unscored || low) list.push('• ' + (r.nickname || '-') + ' (' + r.id + ') · ' + (r.sanhokTier || '배치') + ' · ' + (unscored ? '미심사' : '재심사'));
   }
   if (!list.length) { console.log('심사위원 ' + j.nick + ': 심사요망 0명'); continue; }
-  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님 심사 범위(' + j.top + ' ~ ' + j.bottom + ')에 심사가 필요한 클랜원이 **' + list.length + '명** 있어요.\n'
+  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님 심사 범위(' + TIERS[lo] + ' ~ ' + TIERS[hi] + ')에 심사가 필요한 클랜원이 **' + list.length + '명** 있어요.\n'
     + list.slice(0, 25).join('\n') + (list.length > 25 ? '\n… 외 ' + (list.length - 25) + '명' : '')
     + '\n\n홈페이지에서 심사하기: ' + SITE + ' (🎙️ 심사요망만 보기 필터를 켜면 바로 보여요)';
   const ok = await dm(member.user.id, msg);
