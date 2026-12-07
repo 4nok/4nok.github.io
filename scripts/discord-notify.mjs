@@ -130,7 +130,7 @@ for (const j of info.judges || []) {
   const a = TIERS.indexOf(j.top), b = TIERS.indexOf(j.bottom);
   let lo = Math.min(a < 0 ? 0 : a, b < 0 ? 7 : b), hi = Math.max(a < 0 ? 0 : a, b < 0 ? 7 : b);
   const isXeol = norm(j.id) === JUDGE_OF_JUDGES;
-  // 곰 결정(12/7): 심사요망은 심사위원 본인 사녹티어 ±1 단계 위주로 (예: 골드 → 실버~플래티넘). 본인 티어를 모르면 설정된 범위 사용
+  // 곰 결정(12/7): 심사 범위(권한)는 그대로, 심사요망 DM 목록만 심사위원 본인 사녹티어 ±1 단계 위주 (예: 골드 → 실버~플래티넘). 본인 티어를 모르면 설정된 범위 사용
   const self = rows.find(r => norm(r.id) === norm(j.id));
   const selfIdx = self ? tierIdx(self.sanhokTier) : -1;
   if (!isXeol && selfIdx >= 0) { lo = Math.max(0, selfIdx - 1); hi = Math.min(TIERS.length - 1, selfIdx + 1); }
@@ -147,9 +147,9 @@ for (const j of info.judges || []) {
     if (unscored || low) list.push('• ' + (r.nickname || '-') + ' (' + r.id + ') · ' + (r.sanhokTier || '배치') + ' · ' + (unscored ? '미심사' : '재심사'));
   }
   if (!list.length) { console.log('심사위원 ' + j.nick + ': 심사요망 0명'); continue; }
-  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님 심사 범위(' + TIERS[lo] + ' ~ ' + TIERS[hi] + ')에 심사가 필요한 클랜원이 **' + list.length + '명** 있어요.\n'
+  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님과 비슷한 티어(' + TIERS[lo] + ' ~ ' + TIERS[hi] + ') 중 심사가 필요한 클랜원이 **' + list.length + '명** 있어요.\n'
     + list.slice(0, 25).join('\n') + (list.length > 25 ? '\n… 외 ' + (list.length - 25) + '명' : '')
-    + '\n\n홈페이지에서 심사하기: ' + SITE + ' (🎙️ 심사요망만 보기 필터를 켜면 바로 보여요)';
+    + '\n\n(다른 티어 클랜원도 지금처럼 심사할 수 있어요)\n홈페이지에서 심사하기: ' + SITE + ' (🎙️ 심사요망만 보기 필터를 켜면 바로 보여요)';
   const ok = await dm(member.user.id, msg);
   console.log('심사위원 ' + j.nick + ': ' + list.length + '명 알림 ' + (ok ? '보냄' : '실패(DM 차단 등)'));
 }
