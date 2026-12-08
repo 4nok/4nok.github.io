@@ -1181,6 +1181,7 @@
         state.scrimNames = (payload.scrimNames && typeof payload.scrimNames === 'object') ? payload.scrimNames : {}; // 탈퇴자 포함 아이디→닉네임
         try { renderScrimTable(); renderVideos(); } catch (scErr) { console.warn(scErr); }
         try { renderNews(); } catch (nwErr) { console.warn(nwErr); }
+        ensureJudgeMine();
         saveState();
         renderClanSelects();
         renderDashboard();
@@ -1684,6 +1685,7 @@
     }
 
     function renderAdminButton() {
+      try { if (!(isJudge() || isAdmin())) judgeMine = null; else ensureJudgeMine(); } catch (e) {}
       const btn = document.getElementById('adminBtn');
       if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : isJudge() ? '🎙️ 심사위원 모드 (로그아웃)' : '🔒 관리자 로그인';
       const upBtn = document.getElementById('oneClickUpdateBtn');
@@ -2572,7 +2574,7 @@
       }
       const t = String(m.tier || '');
       if (canBrief(m) && t !== '손님' && !t.startsWith('탈퇴')) { // 관리자는 전체, 심사위원은 범위 안만
-        h += '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded border border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">🎙️ 브리핑</button>';
+        h += '<button type="button" data-id="' + escHtml(m.id) + '" onclick="openBriefModal(this.dataset.id)" class="ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded border border-cyan-300 text-cyan-700 bg-white hover:bg-cyan-50">' + (briefReviewed(m.id) ? '🎙️ 재심사' : '🎙️ 브리핑 심사') + '</button>';
       }
       return h;
     }
@@ -3121,6 +3123,23 @@
       } catch (e) { showToast('⚠️ 서버 연결 실패: ' + e.message); }
     } // 로그인/로그아웃 시 기록 패널 갱신
 
+    // 내가 이미 심사한 클랜원인지 (심사위원·관리자 본인 기준)
+    function briefReviewed(id) {
+      try { return !!judgeMine && judgeMine[String(id).toLowerCase()] !== undefined; } catch (e) { return false; }
+    }
+    function refreshBriefButtons() {
+      document.querySelectorAll('button[onclick="openBriefModal(this.dataset.id)"]').forEach(b => { b.textContent = briefReviewed(b.dataset.id) ? '🎙️ 재심사' : '🎙️ 브리핑 심사'; });
+    }
+    let judgeMineLoading = false;
+    async function ensureJudgeMine() {
+      try {
+        if (!(isJudge() || isAdmin())) { judgeMine = null; return; }
+        if (judgeMine || judgeMineLoading) return;
+        judgeMineLoading = true;
+        const jj = await briefPost(judgeAuth({ action: 'judgeLogin' }));
+        if (jj && jj.status === 'success') { judgeMine = jj.mine || {}; judgeInfo = jj.judge || null; refreshBriefButtons(); }
+      } catch (e) {} finally { judgeMineLoading = false; }
+    }
     async function openBriefModal(id) {
       const m = (state.members || []).find(x => x.id === id);
       if (!m || !(isJudge() || isAdmin())) return;
@@ -3137,6 +3156,20 @@
           judgeInfo = jj.judge || null;
           if (jj.judge && !isAdmin()) setJudgeRange(jj.judge);
         } catch (e) { briefModal().innerHTML = briefShell('🎙️ 브리핑 심사', '<div class="text-sm text-red-600">서버 연결에 실패했어요.</div>'); return; }
+      }
+      // 재심사: 내가 했던 문항 등급·감점 체크·피드백을 그대로 불러옴
+      if (briefReviewed(m.id)) {
+        briefModal().innerHTML = briefShell('🎙️ 재심사', '<div class="text-sm text-slate-500">지난번 내 심사 불러오는 중...</div>');
+        try {
+          const lj = await briefPost(judgeAuth({ action: 'judgeLast', id: m.id }));
+          const L = lj && lj.status === 'success' ? lj.last : null;
+          if (L) {
+            const g = String(L.grades || '');
+            BRIEF_ITEMS.forEach((it, n) => { const c = g.charAt(n); if (c && BRIEF_POINTS[c] !== undefined) briefPick[it.key] = c; });
+            BRIEF_PENALTIES.forEach((p, n) => { if ((L.penalties || []).indexOf(p) >= 0) briefPen[n] = true; });
+            briefFb.good = L.good || ''; briefFb.fix = L.fix || ''; briefFb.memo = L.memo || ''; briefFb.dm = !!L.dm;
+          }
+        } catch (e) {}
       }
       renderBriefModal();
     }
@@ -3189,6 +3222,7 @@
         const j = await briefPost(judgeAuth({ action: 'judgeScore', id: m.id, score: score, good: briefFb.good, fix: briefFb.fix, memo: briefFb.memo, dmSend: !!briefFb.dm, dmDelayH: Number(briefFb.delay) || 0, penalties: penList, grades: BRIEF_ITEMS.map(it => briefPick[it.key]).join('') }));
         if (j.status !== 'success') { renderBriefModal(j.message || '저장에 실패했어요.'); return; }
         if (judgeMine) judgeMine[String(m.id).toLowerCase()] = score;
+        refreshBriefButtons();
         if (j.avg !== undefined && j.avg !== null) { m.briefing = j.avg; m.briefGrade = j.grade || ''; }
         closeBriefModal();
         showToast('✅ ' + m.id + ' 브리핑 ' + score + '점 저장' + (sc.pen ? ' (감점 -' + sc.pen + ')' : '') + ' · RP·티어는 다음 업데이트 때 반영돼요');
