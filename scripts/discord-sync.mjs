@@ -361,19 +361,6 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     if (!byName('대기')) { await createRole('대기', 0x95a5a6, null, t4); created = true; }
     if (!byName('일반')) { await createRole('일반', 0x7f8c8d, null, byName('배치') || t4); } // 일반즐겜: 배치와 같은 채널 권한에서 시작
     roles = await loadRoles();
-    // 곰 요청(12/10): 안 쓰는 봇 내보내기 (알로항!·술팽봇·노래보옷) — 정리 확인 후 이 블록은 삭제
-    {
-      const everyone = []; { let after = '0'; for (let p = 0; p < 20; p++) { const l = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after); everyone.push(...l); if (l.length < 1000) break; after = l[l.length - 1].user.id; } } // 봇까지 포함한 전체 멤버
-      for (const name of ['알로항!', '술팽봇', '노래보옷']) {
-        const r = byName(name);
-        const bots = everyone.filter(m => m.user && m.user.bot && ((r && (m.roles || []).includes(r.id)) || m.user.username === name || m.nick === name || (m.user.global_name || '') === name));
-        for (const m of bots) {
-          const res = await dreq('DELETE', '/guilds/' + guild.id + '/members/' + m.user.id);
-          console.log('[봇 정리] ' + name + ' (' + m.user.username + ') 내보내기 ' + (res.ok ? '완료' : '실패 ' + res.status));
-        }
-        if (!bots.length) console.log('[봇 정리] ' + name + ': 서버에 없음');
-      }
-    }
     // 일반즐겜 역할은 이름에 '빡겜'(예전 '경쟁')이 들어간 채널·카테고리를 못 보고 못 들어가게 (매번 확인)
     {
       const ir = byName('일반');
