@@ -596,7 +596,7 @@
         <details class="hud-box rounded-lg group" open>
           <summary class="cursor-pointer list-none px-4 sm:px-5 py-3.5 flex items-center justify-between font-bold text-slate-900"><span>🏝️ 4NOK 사녹티어 시스템 안내</span><span class="text-slate-400 text-xs group-open:rotate-180 transition">▼</span></summary>
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2.5">
-            <p>사녹티어는 <b class="text-slate-900">현재 시즌 카카오 <b class="text-slate-900">사녹 일반전 스쿼드</b> 전적(최소 10판, 다른 맵·캐주얼·이벤트전 제외)</b>으로 매일 자동 산정합니다. 평딜을 중심으로 킬·어시·치킨·TOP10을 더한 플레이 RP에 브리핑 심사 점수까지 합친 <b class="text-slate-900">사녹 RP</b>로 계산하고, 점수 계산법은 사녹티어 탭의 <b class="text-slate-900">ⓘ 점수기준</b>에 정리돼 있어요.</p>
+            <p>사녹티어는 <b class="text-slate-900">현재 시즌 카카오 <b class="text-slate-900">사녹 일반전 스쿼드</b> 전적(최소 10판, 다른 맵·캐주얼·이벤트전 제외)</b>으로 매일 자동 산정합니다. 평딜을 중심으로 킬·기절·어시·소생과 <b class="text-slate-900">매 판 순위·생존 배점</b>(순위가 높을수록 가산점, 일찍 죽을수록 감점)을 더한 플레이 RP에 브리핑 심사 점수까지 합친 <b class="text-slate-900">사녹 RP</b>로 계산하고, 점수 계산법은 사녹티어 탭의 <b class="text-slate-900">ⓘ 점수기준</b>에 정리돼 있어요.</p>
             <p>티어는 절대 계급이나 서열이 아니며, 각자의 플레이 성향과 템포에 맞는 분들끼리 편하게 즐기기 위한 <b class="text-slate-900">'역할 및 가이드'</b>입니다. 배그는 피지컬만큼 브리핑·오더·소통이 중요한 게임이라, 수준이 비슷한 분들끼리 함께해야 소통도 잘 되고 모두가 즐겁게 할 수 있습니다. "보이지 않는 계급이 생긴다"는 이야기가 있을 수 있다는 점도 운영진은 알고 있지만, "내가 더 잘해, 네가 더 못해"를 가르려는 제도가 아니라는 점은 꼭 말씀드립니다.</p>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <div class="rounded bg-slate-50 border border-tactical-border px-2.5 py-1.5"><b style="color:#f55c28">1서</b> 서바이버</div>
@@ -610,8 +610,8 @@
             </div>
             <ul class="list-disc pl-5 space-y-1">
               <li><b class="text-slate-900">[9배치]</b> 현재 시즌 10판 미만, 전적 확인 중, 신규/복귀 멤버 (예상 RP만 표시)</li>
-              <li><b class="text-slate-900">[대기]</b> 활동 미달 및 규정 미준수로 인한 강퇴 대기자 (비매너, 디코/클랜 미활동)</li>
-              <li><b class="text-slate-900">[일반]</b> 일반즐겜 신청자 (사녹 티어·브리핑 심사 없음, 디코 경쟁방 불가)</li>
+              <li><b class="text-slate-900">[대기]</b> 활동 미달 및 규정 미준수 (비매너, 디코/클랜 미활동)</li>
+              <li><b class="text-slate-900">[일반]</b> 일반즐겜 신청자 (사녹 티어·브리핑 심사 없음, 디코 빡겜방 불가)</li>
                 <li><b class="text-slate-900">[손님]</b> 클랜 미가입자 및 지인 게스트</li>
             </ul>
             <div class="rounded-lg bg-slate-50 border border-tactical-border p-3">
@@ -984,21 +984,7 @@
       return (v === '4NOK2' || v.includes('2클랜')) ? '4NOK2' : '4NOK';
     }
 
-    const DEFAULT_MEMBERS = [
-      { id: '4nok_GOM', nickname: '메인 오더 / 설계', clan: '4NOK', tier: '1군', avgDamage: 342, games: 215, lastLogin: daysAgoStr(1) },
-      { id: '4nok_Xeol', nickname: '어태커 / 1선 돌파', clan: '4NOK', tier: '1군', avgDamage: 410, games: 310, lastLogin: daysAgoStr(0) },
-      { id: '4nok_-9o9i', nickname: 'DMR 화력지원', clan: '4NOK', tier: '1군', avgDamage: 385, games: 194, lastLogin: daysAgoStr(2) },
-      { id: '4nok_EomJi', nickname: '올라운더', clan: '4NOK', tier: '1군', avgDamage: 360, games: 178, lastLogin: daysAgoStr(3) },
-      { id: '4nok_Hee_un', nickname: '에이스 / 메인캐리', clan: '4NOK', tier: '1군', avgDamage: 455, games: 280, lastLogin: daysAgoStr(0) },
-      { id: 'BBangdizzz', nickname: '백업 & 브리핑', clan: '4NOK', tier: '2군', avgDamage: 265, games: 142, lastLogin: daysAgoStr(4) },
-      { id: 'METAM0NGG', nickname: '신규 배치 진행중', clan: '4NOK', tier: '배치', avgDamage: 231, games: 33, lastLogin: daysAgoStr(2) },
-      { id: 'Dosirak2-', nickname: '교전 적응중', clan: '4NOK', tier: '3군', avgDamage: 210, games: 128, lastLogin: daysAgoStr(5) },
-      { id: '4nok_Shadow', nickname: '2클랜 운영진', clan: '4NOK2', tier: '2군', avgDamage: 248, games: 160, lastLogin: daysAgoStr(1) },
-      { id: '4nok_Rookie', nickname: '기초 감각 훈련', clan: '4NOK2', tier: '4군', avgDamage: 142, games: 112, lastLogin: daysAgoStr(6) },
-      { id: 'SleepyPUBG', nickname: '장기 미접속', clan: '4NOK2', tier: '3군', avgDamage: 185, games: 105, lastLogin: daysAgoStr(36) },
-      { id: 'Guest_Chingu', nickname: '지인 게스트', clan: '4NOK', tier: '손님', avgDamage: 270, games: 85, lastLogin: daysAgoStr(3) },
-      { id: 'AFK_Oldbie', nickname: '미활동 정리 예정', clan: '4NOK2', tier: '대기', avgDamage: 150, games: 102, lastLogin: daysAgoStr(47) }
-    ];
+    const DEFAULT_MEMBERS = []; // 예전 샘플(가짜) 클랜원 데이터 삭제 (12/10)
 
     const DEFAULT_VIDEOS = [
       {
@@ -1015,23 +1001,7 @@
       }
     ];
 
-    const SCRIM_RECORDS = {
-      '5': [
-        { rank: 1, team: 'A팀 (곰 팀)', members: '4nok_GOM, 4nok_Hee_un, BBangdizzz, Dosirak2-', kills: 21, damage: 2840, points: 46 },
-        { rank: 2, team: 'B팀 (설 팀)', members: '4nok_Xeol, 4nok_Shadow, METAM0NGG, Guest_Chingu', kills: 17, damage: 2410, points: 35 },
-        { rank: 3, team: 'C팀 (고기 팀)', members: '4nok_-9o9i, 4nok_EomJi, 4nok_Rookie, SleepyPUBG', kills: 14, damage: 1980, points: 28 }
-      ],
-      '4': [
-        { rank: 1, team: '설 팀', members: '4nok_Xeol, 4nok_EomJi, BBangdizzz, 4nok_Rookie', kills: 24, damage: 3120, points: 49 },
-        { rank: 2, team: '희운 팀', members: '4nok_Hee_un, 4nok_-9o9i, METAM0NGG, Dosirak2-', kills: 18, damage: 2560, points: 38 },
-        { rank: 3, team: '곰 팀', members: '4nok_GOM, 4nok_Shadow, Guest_Chingu, AFK_Oldbie', kills: 12, damage: 1750, points: 24 }
-      ],
-      '3': [
-        { rank: 1, team: '고기 팀', members: '4nok_-9o9i, 4nok_Hee_un, 4nok_Shadow, Dosirak2-', kills: 19, damage: 2670, points: 44 },
-        { rank: 2, team: '곰 팀', members: '4nok_GOM, 4nok_EomJi, BBangdizzz, METAM0NGG', kills: 16, damage: 2290, points: 34 },
-        { rank: 3, team: '설 팀', members: '4nok_Xeol, 4nok_Rookie, Guest_Chingu', kills: 13, damage: 1890, points: 26 }
-      ]
-    };
+    const SCRIM_RECORDS = {}; // 예전 샘플(가짜) 내전 기록 삭제 (12/10)
 
     let state = {
       activeTab: 'ranking',
