@@ -363,9 +363,10 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     roles = await loadRoles();
     // 곰 요청(12/10): 안 쓰는 봇 내보내기 (알로항!·술팽봇·노래보옷) — 정리 확인 후 이 블록은 삭제
     {
+      const everyone = []; { let after = '0'; for (let p = 0; p < 20; p++) { const l = await dget('/guilds/' + guild.id + '/members?limit=1000&after=' + after); everyone.push(...l); if (l.length < 1000) break; after = l[l.length - 1].user.id; } } // 봇까지 포함한 전체 멤버
       for (const name of ['알로항!', '술팽봇', '노래보옷']) {
         const r = byName(name);
-        const bots = allMembers.filter(m => m.user && m.user.bot && ((r && (m.roles || []).includes(r.id)) || m.user.username === name || m.nick === name));
+        const bots = everyone.filter(m => m.user && m.user.bot && ((r && (m.roles || []).includes(r.id)) || m.user.username === name || m.nick === name || (m.user.global_name || '') === name));
         for (const m of bots) {
           const res = await dreq('DELETE', '/guilds/' + guild.id + '/members/' + m.user.id);
           console.log('[봇 정리] ' + name + ' (' + m.user.username + ') 내보내기 ' + (res.ok ? '완료' : '실패 ' + res.status));
