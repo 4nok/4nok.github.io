@@ -1335,6 +1335,7 @@
           <div class="flex flex-wrap gap-2 items-center mb-2">
             <input id="adName${i}" value="${escHtml(a.name)}" placeholder="이름 (예: 네이버 카페)" class="flex-1 min-w-[140px] px-2 py-1 rounded border border-slate-300 text-sm font-bold">
             <input id="adUrl${i}" value="${escHtml(a.writeUrl)}" placeholder="글쓰기/게시판 링크 (선택)" class="flex-[2] min-w-[180px] px-2 py-1 rounded border border-slate-300 text-xs">
+            <select id="adKind${i}" class="flex-none px-2 py-1 rounded border border-slate-300 text-xs font-bold bg-white">${AD_KINDS.map(k => `<option value="${k.v}" ${adKindOf(a) === k.v ? 'selected' : ''}>${k.icon} ${k.label}</option>`).join('')}</select>
           </div>
           <div class="flex gap-2 items-center mb-2">
             <input id="adTitle${i}" value="${escHtml(a.title)}" placeholder="제목" class="flex-1 px-2 py-1 rounded border border-slate-300 text-sm bg-white" style="color:#111;font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif">
@@ -1508,15 +1509,27 @@
     function adSelIdx() { const n = adState.ads.length; let s = Number(adState.sel) || 0; if (s >= n) s = n - 1; if (s < 0) s = 0; adState.sel = s; return s; }
     function adPick(i) { adState.ads = adState.ads.filter((a, k) => !a.isNew || k === i); adState.sel = i; adState.mode = 'view'; renderAds(); }
     function adEdit(i) { adState.sel = i; adState.mode = 'edit'; renderAds(); }
+    const AD_KINDS = [
+      { v: '자동', icon: '🤖', label: '자동 가능', desc: '로그인 유지 중 · 버튼으로 바로 작성', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+      { v: '로그인', icon: '🔑', label: '곰 로그인 필요', desc: '곰이 먼저 로그인해두면 자동 가능', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+      { v: '직접', icon: '✋', label: '곰 직접', desc: '자동화 불가 · 복사해서 직접 작성', cls: 'bg-slate-200 text-slate-700 border-slate-300' }
+    ];
+    function adKindOf(a) { return AD_KINDS.some(k => k.v === (a && a.kind)) ? a.kind : '로그인'; }
+    function adKindBadge(a) { const k = AD_KINDS.find(x => x.v === adKindOf(a)); return `<span class="px-2 py-0.5 rounded-full border text-[11px] font-bold ${k.cls}" title="${k.desc}">${k.icon} ${k.label}</span>`; }
     function adTabsHtml() {
       const cur = adSelIdx();
-      return '<div class="flex flex-wrap gap-1.5 mb-3 border-b border-slate-200 pb-2">' + adState.ads.map((a, i) => `<button onclick="adPick(${i})" class="px-3 py-1.5 rounded-t text-xs font-bold border ${i === cur ? 'bg-cyan-700 text-white border-cyan-700' : 'bg-white text-slate-600 border-slate-300 hover:border-cyan-600'}">${escHtml(a.name || '새 채널')}</button>`).join('') + '</div>';
+      return '<div class="mb-3 border-b border-slate-200 pb-2 space-y-1.5">' + AD_KINDS.map(k => {
+        const items = adState.ads.map((a, i) => [a, i]).filter(([a]) => adKindOf(a) === k.v);
+        if (!items.length) return '';
+        return `<div class="flex flex-wrap items-center gap-1.5"><span class="flex-none w-[118px] px-2 py-1 rounded border text-[11px] font-bold ${k.cls}" title="${k.desc}">${k.icon} ${k.label}</span>` + items.map(([a, i]) => `<button onclick="adPick(${i})" class="px-3 py-1.5 rounded text-xs font-bold border ${i === cur ? 'bg-cyan-700 text-white border-cyan-700' : 'bg-white text-slate-600 border-slate-300 hover:border-cyan-600'}">${escHtml(a.name || '새 채널')}</button>`).join('') + '</div>';
+      }).join('') + '</div>';
     }
     function adViewHtml(a, i) {
       const url = /^https:\/\//.test(a.writeUrl) ? a.writeUrl : '';
       return `<div class="rounded-lg border border-slate-200 p-3">
         <div class="flex flex-wrap items-center gap-2 mb-2">
           <b class="text-sm text-slate-900">${escHtml(a.name)}</b>
+          ${adKindBadge(a)}
           ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-cyan-700 hover:underline break-all">${escHtml(url.length > 70 ? url.slice(0, 70) + '…' : url)}</a>` : '<span class="text-[11px] text-rose-500">링크 없음 (✏️ 수정에서 넣어주세요)</span>'}
         </div>
         <div class="flex flex-wrap gap-1.5 mb-2">
@@ -1564,7 +1577,7 @@
     }
     function adVal(i) {
       const g = id => (document.getElementById(id + i) || {}).value || '';
-      return { name: g('adName').trim(), writeUrl: g('adUrl').trim(), title: g('adTitle'), body: g('adBody') };
+      return { name: g('adName').trim(), writeUrl: g('adUrl').trim(), title: g('adTitle'), body: g('adBody'), kind: g('adKind') || '로그인' };
     }
     async function adCopy(i, which) {
       const v = adVal(i)[which];
