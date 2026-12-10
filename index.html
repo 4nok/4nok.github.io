@@ -782,18 +782,11 @@
           <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
             <div>
               <h2 class="text-lg sm:text-xl font-black text-slate-900">📣 광고 복붙 <span class="text-xs font-bold text-rose-600 align-middle">운영자 전용</span></h2>
-              <p class="text-xs text-slate-500 mt-1">광고글을 저장해두고 [복사] → 카페·게시판에 붙여넣기. 올린 뒤 게시글 링크를 기록하면 언제 어디 올렸는지 쌓여요.</p>
+              <p class="text-xs text-slate-500 mt-1">채널 탭을 눌러 하나씩 보고, ✍️ 작성하기 → 열린 창에 붙여넣기 → [등록]. ✏️ 수정에서 문구·링크·이미지를 바꿔요.</p>
             </div>
-            <button onclick="adNew()" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">＋ 새 광고글</button>
+            <button onclick="adNew()" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">＋ 새 채널</button>
           </div>
           <div id="adList" class="space-y-4"><div class="text-sm text-slate-400 py-6 text-center">불러오는 중…</div></div>
-        </div>
-        <div class="hud-box rounded-lg p-4 border border-slate-200 bg-white">
-          <div class="flex flex-wrap items-end justify-between gap-2 mb-2">
-            <h3 class="font-black text-slate-900">📡 광고 채널</h3>
-            <span class="text-[11px] text-slate-400">채널 = 위에서 저장한 광고글 (이름·링크·본문)</span>
-          </div>
-          <div id="adChannels" class="space-y-2"></div>
         </div>
         <div class="hud-box rounded-lg p-4 border border-slate-200 bg-white">
           <h3 class="font-black text-slate-900 mb-2">🗂️ 올린 기록</h3>
@@ -1328,7 +1321,9 @@
       try { await adCall({ action: 'adList' }); } catch (e) { const el = document.getElementById('adList'); if (el) el.innerHTML = '<div class="text-sm text-rose-600 py-4 text-center">⚠️ ' + escHtml(e.message) + '</div>'; }
     }
     function adNew() {
+      adState.ads = adState.ads.filter(a => !a.isNew);
       adState.ads.unshift({ name: '', title: '', body: '', writeUrl: '', at: '', isNew: true });
+      adState.sel = 0; adState.mode = 'edit';
       renderAds();
       const f = document.getElementById('adName0'); if (f) f.focus();
     }
@@ -1336,7 +1331,7 @@
       const el = document.getElementById('adList'), lg = document.getElementById('adLogs');
       if (!el) return;
       if (!adState.ads.length) el.innerHTML = '<div class="text-sm text-slate-400 py-6 text-center">아직 저장된 광고글이 없어요. [＋ 새 광고글]로 추가하세요.</div>';
-      else el.innerHTML = adState.ads.map((a, i) => `<div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
+      else el.innerHTML = adTabsHtml() + [adSelIdx()].map(i => [adState.ads[i], i]).map(([a, i]) => (a.isNew || adState.mode === 'edit') ? `<div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
           <div class="flex flex-wrap gap-2 items-center mb-2">
             <input id="adName${i}" value="${escHtml(a.name)}" placeholder="이름 (예: 네이버 카페)" class="flex-1 min-w-[140px] px-2 py-1 rounded border border-slate-300 text-sm font-bold">
             <input id="adUrl${i}" value="${escHtml(a.writeUrl)}" placeholder="글쓰기/게시판 링크 (선택)" class="flex-[2] min-w-[180px] px-2 py-1 rounded border border-slate-300 text-xs">
@@ -1356,9 +1351,8 @@
             ${a.isNew ? '' : `<button onclick="adDeleteAt(${i})" class="ml-auto px-2 py-1 text-xs text-rose-500 hover:underline">삭제</button>`}
             <span class="text-[11px] text-slate-400 ${a.isNew ? 'ml-auto' : ''}">${a.at ? '저장 ' + escHtml(a.at) : '저장 안 됨'} · 본문 ${(a.body || '').length}자</span>
           </div>
-        </div>`).join('');
+        </div>` : adViewHtml(a, i)).join('');
       adLoadThumbs();
-      renderAdChannels();
       if (lg) lg.innerHTML = adState.logs.length ? adState.logs.map(l => `<div>· ${escHtml(String(l.at).slice(0, 16))} <b>${escHtml(l.name)}</b> ${/^https:\/\//.test(l.link) ? `<a class="text-cyan-700 hover:underline" href="${escHtml(l.link)}" target="_blank" rel="noopener noreferrer">게시글 ↗</a>` : escHtml(l.link)}</div>`).join('') : '<div class="text-slate-400">아직 기록이 없어요.</div>';
     }
     // 광고 이미지: 붙여넣기(Ctrl+V)·파일 추가 → 서버 저장, 하나씩 [복사] → 카페 글쓰기에 붙여넣기
@@ -1510,6 +1504,33 @@
         showToast('📋 이미지 포함 본문 복사! 글쓰기에 붙여넣어 보세요 (이미지가 빠지면 사진별 [복사]로)');
       } catch (e) { showToast('⚠️ 전체 복사가 안 돼요. 본문 복사 + 사진별 [복사]로 해주세요'); }
     }
+    // 채널 탭: 한 번에 한 채널만 보기/작성
+    function adSelIdx() { const n = adState.ads.length; let s = Number(adState.sel) || 0; if (s >= n) s = n - 1; if (s < 0) s = 0; adState.sel = s; return s; }
+    function adPick(i) { adState.ads = adState.ads.filter((a, k) => !a.isNew || k === i); adState.sel = i; adState.mode = 'view'; renderAds(); }
+    function adEdit(i) { adState.sel = i; adState.mode = 'edit'; renderAds(); }
+    function adTabsHtml() {
+      const cur = adSelIdx();
+      return '<div class="flex flex-wrap gap-1.5 mb-3 border-b border-slate-200 pb-2">' + adState.ads.map((a, i) => `<button onclick="adPick(${i})" class="px-3 py-1.5 rounded-t text-xs font-bold border ${i === cur ? 'bg-cyan-700 text-white border-cyan-700' : 'bg-white text-slate-600 border-slate-300 hover:border-cyan-600'}">${escHtml(a.name || '새 채널')}</button>`).join('') + '</div>';
+    }
+    function adViewHtml(a, i) {
+      const url = /^https:\/\//.test(a.writeUrl) ? a.writeUrl : '';
+      return `<div class="rounded-lg border border-slate-200 p-3">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <b class="text-sm text-slate-900">${escHtml(a.name)}</b>
+          ${url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-cyan-700 hover:underline break-all">${escHtml(url.length > 70 ? url.slice(0, 70) + '…' : url)}</a>` : '<span class="text-[11px] text-rose-500">링크 없음 (✏️ 수정에서 넣어주세요)</span>'}
+        </div>
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          <button onclick="adPostTest(${i})" class="px-3 py-1.5 rounded bg-orange-500 text-white text-xs font-bold hover:bg-orange-600">✍️ 작성하기 (테스트)</button>
+          <button onclick="adPreview(${i})" class="px-3 py-1.5 rounded bg-white border border-cyan-500 text-cyan-700 text-xs font-bold hover:bg-cyan-50">👁️ 미리보기</button>
+          <button onclick="adCopy(${i},'body')" class="px-3 py-1.5 rounded bg-white border border-slate-300 text-xs font-bold hover:border-cyan-600">📋 본문 복사</button>
+          <button onclick="adLogAt(${i})" class="px-3 py-1.5 rounded border border-emerald-400 text-emerald-700 text-xs font-bold">✅ 기록</button>
+          <button onclick="adEdit(${i})" class="ml-auto px-3 py-1.5 rounded bg-slate-100 border border-slate-300 text-xs font-bold hover:border-cyan-600">✏️ 수정</button>
+        </div>
+        <input type="hidden" id="adName${i}" value="${escHtml(a.name)}"><input type="hidden" id="adUrl${i}" value="${escHtml(a.writeUrl)}"><input type="hidden" id="adTitle${i}" value="${escHtml(a.title)}"><textarea id="adBody${i}" class="hidden">${escHtml(a.body)}</textarea>
+        <pre class="p-2 rounded bg-slate-50 border border-slate-200 text-xs leading-relaxed whitespace-pre-wrap break-words max-h-64 overflow-auto" style="color:#111;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif">${a.title ? '[제목] ' + escHtml(a.title) + '\n\n' : ''}${escHtml(a.body) || '(본문 없음)'}</pre>
+        <div class="text-[11px] text-slate-400 mt-1">${a.at ? '저장 ' + escHtml(a.at) : ''} · 본문 ${(a.body || '').length}자 · 이미지 ${(a.images || []).length}장</div>
+      </div>`;
+    }
     // 📡 광고 채널 카드: 채널 이름·링크 · 문구 보기 · 작성하기(문구 복사 + 글쓰기 창 열기)
     function renderAdChannels() {
       const el = document.getElementById('adChannels');
@@ -1558,7 +1579,7 @@
     async function adSaveAt(i) {
       const v = adVal(i);
       if (!v.name) { showToast('⚠️ 이름을 적어주세요 (예: 네이버 카페)'); return; }
-      try { await adCall(Object.assign({ action: 'adSave', origName: adState.ads[i].isNew ? '' : adState.ads[i].name }, v)); showToast('💾 저장했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
+      try { await adCall(Object.assign({ action: 'adSave', origName: adState.ads[i].isNew ? '' : adState.ads[i].name }, v)); adState.sel = Math.max(0, adState.ads.findIndex(a => a.name === v.name)); adState.mode = 'view'; renderAds(); showToast('💾 저장했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
     }
     async function adDeleteAt(i) {
       const a = adState.ads[i];
