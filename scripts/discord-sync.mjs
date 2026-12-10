@@ -146,7 +146,7 @@ if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 
 // - 대기: 시트 B열이 '대기'이거나 강퇴 기준에 해당하는 사람
 //         (인게임 클랜 탈퇴 / PUBG 아이디 없음 / 2주 이상 미접속, 가입 2주 이내는 접속 기준 제외)
 // - 손님: 시트 B열이 '손님'이거나, 시트에 없고 디코에만 있는 사람
-// - 일반: 시트 B열이 '일반' (가입신청서 '2. 일반즐겜 신청') → [9일반], '일반' 역할(경쟁방 불가). 강퇴 기준에 걸리면 대기
+// - 일반: 시트 B열이 '일반' (가입신청서 '2. 일반즐겜 신청') → [9일반], '일반' 역할(빡겜방 불가). 강퇴 기준에 걸리면 대기
 // ─────────────────────────────────────────────
 const TIER_CODE = { '서바이버': '1서', '마스터': '2마', '다이아몬드': '3다', '크리스탈': '4크', '플래티넘': '5플', '골드': '6골', '실버': '7실', '브론즈': '8브' };
 const KICK_DAYS = 14;
@@ -181,7 +181,7 @@ function targetOf(r, clans) {
   const cell = String(r.tier ?? '').trim();
   if (cell === '손님' || tierName === '손님') return { code: '손님', role: '손님' };
   if (cell === '일반' && kickReasons(r, clans).length) return { code: '대기', role: '대기' };
-  if (cell === '일반') return { code: '9일반', role: '일반' }; // 일반즐겜: 티어 없음, 경쟁방 불가
+  if (cell === '일반') return { code: '9일반', role: '일반' }; // 일반즐겜: 티어 없음, 빡겜방 불가
   if (cell === '대기' || tierName === '대기' || kickReasons(r, clans).length) return { code: '대기', role: '대기' };
   if (TIER_CODE[tierName]) return { code: TIER_CODE[tierName], role: tierName };
   if (cell === '배치' || tierName === '배치') return { code: '9배치', role: '배치' }; // 닉네임 표시: [1서]~[8브] → [9배치] → [대기] → [손님]
@@ -361,19 +361,31 @@ if ((process.env.SYNC_ROLES || 'on') !== 'off') {
     if (!byName('대기')) { await createRole('대기', 0x95a5a6, null, t4); created = true; }
     if (!byName('일반')) { await createRole('일반', 0x7f8c8d, null, byName('배치') || t4); } // 일반즐겜: 배치와 같은 채널 권한에서 시작
     roles = await loadRoles();
-    // 일반즐겜 역할은 이름에 '경쟁'이 들어간 채널·카테고리를 못 보고 못 들어가게 (매번 확인)
+    // 곰 요청(12/10): 안 쓰는 봇 내보내기 (알로항!·술팽봇·노래보옷) — 정리 확인 후 이 블록은 삭제
+    {
+      for (const name of ['알로항!', '술팽봇', '노래보옷']) {
+        const r = byName(name);
+        const bots = allMembers.filter(m => m.user && m.user.bot && ((r && (m.roles || []).includes(r.id)) || m.user.username === name || m.nick === name));
+        for (const m of bots) {
+          const res = await dreq('DELETE', '/guilds/' + guild.id + '/members/' + m.user.id);
+          console.log('[봇 정리] ' + name + ' (' + m.user.username + ') 내보내기 ' + (res.ok ? '완료' : '실패 ' + res.status));
+        }
+        if (!bots.length) console.log('[봇 정리] ' + name + ': 서버에 없음');
+      }
+    }
+    // 일반즐겜 역할은 이름에 '빡겜'(예전 '경쟁')이 들어간 채널·카테고리를 못 보고 못 들어가게 (매번 확인)
     {
       const ir = byName('일반');
-      const comp = chans.filter(c => /경쟁/.test(c.name || ''));
+      const comp = chans.filter(c => /빡겜|경쟁/.test(c.name || ''));
       if (ir) for (const c of comp) {
         const BLOCK = 1024n | 1048576n; // 채널 보기 · 음성 연결
         const o = (c.permission_overwrites || []).find(x => x.type === 0 && x.id === ir.id);
         const allow = BigInt(o ? o.allow : '0') & ~BLOCK, deny = BigInt(o ? o.deny : '0') | BLOCK;
         if (o && BigInt(o.allow) === allow && BigInt(o.deny) === deny) continue;
         const res = await dreq('PUT', '/channels/' + c.id + '/permissions/' + ir.id, { type: 0, allow: String(allow), deny: String(deny) });
-        console.log('[일반] 경쟁방 막음: ' + c.name + ' ' + (res.ok ? '완료' : '실패 ' + res.status));
+        console.log('[일반] 빡겜방 막음: ' + c.name + ' ' + (res.ok ? '완료' : '실패 ' + res.status));
       }
-      console.log('[일반] 이름에 \'경쟁\'이 들어간 채널: ' + (comp.map(c => c.name).join(', ') || '없음 (경쟁방 이름 확인 필요)'));
+      console.log('[일반] 이름에 \'빡겜\'이 들어간 채널: ' + (comp.map(c => c.name).join(', ') || '없음 (빡겜방 이름 확인 필요)'));
     }
 
     // 2) 순서: 새 역할을 기존 1군 바로 위에 서바이버 → 브론즈 → 배치 → 대기 순으로 정렬
