@@ -2199,7 +2199,7 @@
       const altHigher = !m.rank || arp > m.rp;
       return { rp: arp, rank: rank, altHigher: altHigher };
     }
-    function dashShow(m) { const v = altView(m); return v && v.altHigher ? Object.assign({}, m, { rp: v.rp, rank: v.rank, rankUnranked: false }) : m; }
+    function dashShow(m) { const v = altView(m); return v && v.altHigher ? Object.assign({}, m, { rp: v.rp, rank: v.rank, rankUnranked: false, baseRp: null, lastSeasonTier: '' }) : m; }
     function dashName(m) { const v = altView(m); return v && v.altHigher ? m.altId : m.id; }
     function altLineHtml(m) {
       if (!m.altId || String(m.altId).toLowerCase() === String(m.id).toLowerCase()) return '';
