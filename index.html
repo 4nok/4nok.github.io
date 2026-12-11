@@ -1112,7 +1112,7 @@
         });
 
         const nowText = formatDateTime(new Date());
-        state.lastUpdatedAt = payload.lastUpdated || nowText;
+        state.lastUpdatedAt = payload.dataUpdatedAt || payload.lastUpdated || nowText; // 실제 데이터(전적) 업데이트 시각
         state.dataUpdatedAt = payload.dataUpdatedAt || '';
         state.updateError = payload.updateError || null; // 업데이트 실패 기록 (관리자 배너)
         state.lastSeasonLabel = payload.lastSeasonLabel || '';
