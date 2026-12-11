@@ -1704,6 +1704,7 @@
     function renderAdminButton() {
       try { if (!(isJudge() || isAdmin())) judgeMine = null; else ensureJudgeMine(); } catch (e) {}
       const btn = document.getElementById('adminBtn');
+      if (!isAdmin()) { const sb = document.getElementById('syncBanner'); if (sb) sb.classList.add('hidden'); } // 동기화 알림은 운영자만
       if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : isJudge() ? '🎙️ 심사위원 모드 (로그아웃)' : '🔒 관리자 로그인';
       const upBtn = document.getElementById('oneClickUpdateBtn');
       if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
@@ -2683,7 +2684,8 @@
       const tierTxt = r ? r.name + (r.div ? ' ' + r.div : '') : (['손님', '대기'].includes(String(m.tier || '').trim()) ? String(m.tier) : '배치');
       html += '<div class="flex items-center gap-3 mb-4">' + (r ? rankMarkSvg(r.key, 44) : '')
         + '<div class="min-w-0"><div class="text-xl font-black truncate">' + escHtml(m.id) + '</div>'
-        + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + (m.prevNick ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div></div>'
+        + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + (m.prevNick ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div>'
+        + (m.altId && m.altId.toLowerCase() !== String(m.id).toLowerCase() ? '<div class="text-xs text-slate-500 mt-0.5">부캐 <b class="text-slate-700">' + escHtml(m.altId) + '</b></div>' : '') + '</div>'
         + '<div class="ml-auto text-right"><div class="text-lg font-black" style="color:' + (r ? r.color : '#64748b') + '">' + escHtml(tierTxt) + '</div>'
         + '<div class="text-sm text-slate-500">' + (m.rp != null ? m.rp.toLocaleString() + ' RP' : '-') + (m.rankUnranked && m.rp != null ? ' · 예상' : '') + '</div></div></div>';
       const pct = v => g ? (v / g * 100).toFixed(1) + '%' : '-';
