@@ -1065,7 +1065,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), discordId: String(raw.discordId || '').trim(), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, discordId: String(raw.discordId || '').trim(), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -2008,14 +2008,14 @@
 
         return `
           <tr class="${isWarn ? 'bg-red-500/10 ' : ''}hover:bg-tactical-card/60 transition ${isWarn ? 'bg-red-950/10' : ''}">
-              <td class="py-3 px-4 whitespace-nowrap">${rankBadgeHtml(m)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">${rankBadgeHtml(dashShow(m))}</td>
             <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-400">${m.clan}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <a href="#" data-id="${escHtml(m.id)}" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록"
                 class="group inline-flex items-center gap-1.5 font-semibold text-slate-900 hover:text-cyan-700 transition">
-                <span>${m.id}</span>
+                <span>${escHtml(dashName(m))}</span>
                 <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-              </a>${briefCellHtml(m)}
+              </a>${briefCellHtml(m)}${altLineHtml(m)}
             </td>
             <td class="py-3.5 px-4 text-slate-300 text-xs sm:text-sm">${m.nickname || '-'}</td>
             <td class="py-3.5 px-4 text-right font-hud text-slate-300">${m.games}판 ${m.games < 100 ? '<span class="text-[10px] text-purple-400">(미달)</span>' : ''}</td>
@@ -2189,6 +2189,24 @@
         <path d="M16 6.2l6.4 2.5V15c0 4.5-2.8 7.9-6.4 9.9-3.6-2-6.4-5.4-6.4-9.9V8.7z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".9"/>
         ${icons[key] || icons.unranked}
       </svg>`;
+    }
+
+    // 부캐: 본캐·부캐 중 티어(RP)가 높은 계정을 대시보드에 표시하고, 낮은 쪽은 아래에 작게 (티어마크 포함)
+    function altView(m) {
+      const arp = Number(m.altRp);
+      if (!m.altId || !arp || (Number(m.altGames) || 0) < RANK_MIN_GAMES || m.rp === null || m.rp === undefined) return null;
+      const rank = rankFromRP(arp);
+      const altHigher = !m.rank || arp > m.rp;
+      return { rp: arp, rank: rank, altHigher: altHigher };
+    }
+    function dashShow(m) { const v = altView(m); return v && v.altHigher ? Object.assign({}, m, { rp: v.rp, rank: v.rank, rankUnranked: false }) : m; }
+    function dashName(m) { const v = altView(m); return v && v.altHigher ? m.altId : m.id; }
+    function altLineHtml(m) {
+      if (!m.altId || String(m.altId).toLowerCase() === String(m.id).toLowerCase()) return '';
+      const v = altView(m);
+      const low = v && v.altHigher ? { label: '본캐', id: m.id, rank: m.rank } : { label: '부캐', id: m.altId, rank: v ? v.rank : null };
+      const mark = low.rank ? '<span class="inline-flex" title="' + escHtml(low.rank.name + (low.rank.div ? ' ' + low.rank.div : '')) + '">' + rankMarkSvg(low.rank.key, 16) + '</span>' : '';
+      return '<div class="flex items-center gap-1 mt-0.5 text-[11px] text-slate-500">' + low.label + ' <b class="text-slate-700 font-semibold">' + escHtml(low.id) + '</b>' + mark + '</div>';
     }
 
     function rankBadgeHtml(m) {
