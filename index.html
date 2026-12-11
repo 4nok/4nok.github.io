@@ -2242,7 +2242,10 @@
     }
 
     // 대시보드 상단: 사녹 클랜 랭킹 TOP5 + 부문별 1위
+    // 사녹티어 순위표: 본캐·부캐 중 주로 하는 아이디(대시보드와 같은 규칙)로 표시·정렬
+    function rankViewMembers(list) { return (list || []).map(m => { const d = dashShow(m); return d === m ? m : Object.assign(d, { shownId: m.altId }); }); }
     function renderRankBoard(members) {
+      members = rankViewMembers(members);
       const box = document.getElementById('rankBoard');
       if (!box) return;
       const pool = members.filter(m => m.rank && String(m.tier || '') !== '손님');
@@ -2268,7 +2271,7 @@
           ${honorIconsHtml(m, 30) ? '<div class="absolute top-2 right-2 flex flex-col items-center gap-1">' + honorIconsHtml(m, 30) + '</div>' : ''}
           ${i < 3 ? '<div class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-extrabold shadow-sm" style="' + podium[i].badge + '"><span class="text-base leading-none">' + medal[i] + '</span>' + (i + 1) + '위</div>' : '<div class="inline-block px-3 py-1 text-sm font-bold text-slate-400">' + (i + 1) + '위</div>'}
           <div class="flex justify-center my-1.5">${rankMarkSvg(m.rank.key, 72)}</div>
-          <div class="font-semibold text-slate-900 text-sm truncate">${m.id}</div>
+          <div class="font-semibold text-slate-900 text-sm truncate">${escHtml(m.shownId || m.id)}</div>
           <div class="text-xs font-bold mt-0.5" style="color:${m.rank.color}">${m.rank.name}${m.rank.div ? ' ' + m.rank.div : ''}</div>
           <div class="font-hud font-bold text-lg text-slate-900 mt-1">${m.rp.toLocaleString()} <span class="text-xs text-slate-400">RP</span></div>
           <div class="text-[11px] text-slate-400 mt-1 leading-relaxed">평딜 ${m.avgDamage} · 킬 ${(m.kills / m.games).toFixed(2)}<br>치킨 ${pct(m.wins, m.games)}%</div>
@@ -2278,7 +2281,7 @@
           <span class="text-xl">${icon}</span>
           <div class="min-w-0">
             <div class="text-[11px] text-slate-400">${name}</div>
-            <div class="text-sm font-semibold text-slate-900 truncate">${m.id} <span class="text-xs font-normal text-cyan-700">${val}</span></div>
+            <div class="text-sm font-semibold text-slate-900 truncate">${escHtml(m.shownId || m.id)} <span class="text-xs font-normal text-cyan-700">${val}</span></div>
           </div>
         </div>` : '';
       box.innerHTML = `
@@ -2295,6 +2298,7 @@
 
     // 랭킹 탭: 요약 + 전체 순위 + 배치중 목록
     function renderRankList(members) {
+      members = rankViewMembers(members);
       const listEl = document.getElementById('rankList');
       if (!listEl) return;
       const ranked = members.filter(m => m.rank).sort((a, b) => b.rp - a.rp);
@@ -2335,7 +2339,7 @@
           + '<div class="w-7 text-center font-hud font-bold text-base ' + noCls + '">' + no + '</div>'
           + rankMarkSvg(m.rank.key, 42)
           + '<div class="min-w-0 flex-1">'
-          +   '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + m.id + '</a>'
+          +   '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + escHtml(m.shownId || m.id) + '</a>'
           + (briefCellHtml(m) ? '<div class="mt-0.5">' + briefCellHtml(m) + '</div>' : '')
           +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
           + '</div>'
@@ -2357,7 +2361,7 @@
           + (unranked.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">' + unranked.map(m => {
               const est = rankFromRP(m.rp);
               return '<div class="flex items-center justify-between gap-2 rounded-lg border border-tactical-border bg-slate-50 px-3 py-2">'
-                + '<div class="min-w-0"><div class="text-sm font-semibold text-slate-900 truncate">' + m.id + '</div><div class="text-[11px] text-slate-400">' + m.games + '/' + RANK_MIN_GAMES + '판 · ' + (m.nickname || '-') + '</div></div>'
+                + '<div class="min-w-0"><div class="text-sm font-semibold text-slate-900 truncate">' + escHtml(m.shownId || m.id) + '</div><div class="text-[11px] text-slate-400">' + m.games + '/' + RANK_MIN_GAMES + '판 · ' + (m.nickname || '-') + '</div></div>'
                 + '<div class="text-right shrink-0"><div class="text-xs font-bold" style="color:' + est.color + '">예상 ' + est.name + '</div><div class="text-[11px] text-slate-400 font-hud">' + m.rp.toLocaleString() + ' RP</div></div>'
                 + '</div>';
             }).join('') + '</div>' : '<div class="text-sm text-slate-400">배치중인 클랜원이 없습니다.</div>');
