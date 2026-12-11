@@ -1065,7 +1065,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, discordId: String(raw.discordId || '').trim(), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), discordId: String(raw.discordId || '').trim(), id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -2196,17 +2196,20 @@
       const arp = Number(m.altRp);
       if (!m.altId || !arp || (Number(m.altGames) || 0) < RANK_MIN_GAMES || m.rp === null || m.rp === undefined) return null;
       const rank = rankFromRP(arp);
-      const altHigher = !m.rank || arp > m.rp;
-      return { rp: arp, rank: rank, altHigher: altHigher };
+      // 최근 2주 안에 판이 있는 계정만 대시보드에 올라감 (둘 다 없으면 본캐 유지 → 규칙대로 대기)
+      const altAct = isActive2w(m.altLast), mainAct = isActive2w(m.mainLast);
+      const altHigher = altAct && (!mainAct || !m.rank || arp > m.rp);
+      return { rp: arp, rank: rank, altHigher: altHigher, altAct: altAct, mainAct: mainAct };
     }
+    function isActive2w(d) { if (!d) return false; const n = getInactiveDays(d); return n !== null && n < 14; }
     function dashShow(m) { const v = altView(m); return v && v.altHigher ? Object.assign({}, m, { rp: v.rp, rank: v.rank, rankUnranked: false, baseRp: null, lastSeasonTier: '' }) : m; }
     function dashName(m) { const v = altView(m); return v && v.altHigher ? m.altId : m.id; }
     function altLineHtml(m) {
       if (!m.altId || String(m.altId).toLowerCase() === String(m.id).toLowerCase()) return '';
       const v = altView(m);
-      const low = v && v.altHigher ? { label: '본캐', id: m.id, rank: m.rank } : { label: '부캐', id: m.altId, rank: v ? v.rank : null };
+      const low = v && v.altHigher ? { label: '본캐', id: m.id, rank: m.rank, idle: !v.mainAct } : { label: '부캐', id: m.altId, rank: v ? v.rank : null, idle: v ? !v.altAct : false };
       const mark = low.rank ? '<span class="inline-flex" title="' + escHtml(low.rank.name + (low.rank.div ? ' ' + low.rank.div : '')) + '">' + rankMarkSvg(low.rank.key, 16) + '</span>' : '';
-      return '<div class="flex items-center gap-1 mt-0.5 text-[11px] text-slate-500">' + low.label + ' <b class="text-slate-700 font-semibold">' + escHtml(low.id) + '</b>' + mark + '</div>';
+      return '<div class="flex items-center gap-1 mt-0.5 text-[11px] text-slate-500">' + low.label + ' <b class="text-slate-700 font-semibold">' + escHtml(low.id) + '</b>' + mark + (low.idle ? '<span class="text-[10px] text-slate-400">(2주 미접속)</span>' : '') + '</div>';
     }
 
     function rankBadgeHtml(m) {
