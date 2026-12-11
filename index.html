@@ -2015,7 +2015,7 @@
                 class="group inline-flex items-center gap-1.5 font-semibold text-slate-900 hover:text-cyan-700 transition">
                 <span>${escHtml(dashName(m))}</span>
                 <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-              </a>${briefCellHtml(m)}
+              </a>${altInlineHtml(m)}${briefCellHtml(m)}
             </td>
             <td class="py-3.5 px-4 text-slate-300 text-xs sm:text-sm">${m.nickname || '-'}</td>
             <td class="py-3.5 px-4 text-right font-hud text-slate-300">${m.games}판 ${m.games < 100 ? '<span class="text-[10px] text-purple-400">(미달)</span>' : ''}</td>
@@ -2210,6 +2210,16 @@
       const info = rank ? '<span style="color:' + rank.color + '" class="font-semibold">' + rank.name + (rank.div ? ' ' + rank.div : '') + '</span> · ' + arp.toLocaleString() + ' RP' : (arp ? '배치 (' + g + '/' + RANK_MIN_GAMES + '판)' : '');
       const idle = m.mainLast && !isActive2w(m.altLast) ? '<span class="text-[10px] text-slate-400">(2주 미접속)</span>' : '';
       return '<div class="flex flex-wrap items-center gap-1 text-xs text-slate-500 mt-0.5">부캐 <b class="text-slate-700">' + escHtml(m.altId) + '</b>' + mark + (info ? '<span>' + info + '</span>' : '') + idle + '</div>';
+    }
+    // 대시보드: 주로 쓰는 아이디 옆에 다른 계정(부캐/본캐)을 티어와 함께 작게
+    function altInlineHtml(m) {
+      if (!m.altId || String(m.altId).toLowerCase() === String(m.id).toLowerCase()) return '';
+      const v = altView(m);
+      const arp = Number(m.altRp), g = Number(m.altGames) || 0;
+      const altRank = arp && g >= RANK_MIN_GAMES ? rankFromRP(arp) : null;
+      const o = v && v.altHigher ? { label: '본캐', id: m.id, rank: m.rank, idle: !v.mainAct, place: '' } : { label: '부캐', id: m.altId, rank: altRank, idle: m.mainLast ? !isActive2w(m.altLast) : false, place: arp && !altRank ? '배치' : '' };
+      const tier = o.rank ? rankMarkSvg(o.rank.key, 14) + '<span style="color:' + o.rank.color + '" class="font-semibold">' + o.rank.name + (o.rank.div ? ' ' + o.rank.div : '') + '</span>' : (o.place ? '<span>' + o.place + '</span>' : '');
+      return '<span class="ml-1.5 inline-flex items-center gap-1 align-middle text-[11px] text-slate-400 whitespace-nowrap">' + o.label + ' <span class="text-slate-600">' + escHtml(o.id) + '</span>' + tier + (o.idle ? '<span class="text-[10px]">· 2주 미접속</span>' : '') + '</span>';
     }
     function isActive2w(d) { if (!d) return false; const n = getInactiveDays(d); return n !== null && n < 14; }
     function dashShow(m) { const v = altView(m); return v && v.altHigher ? Object.assign({}, m, { rp: v.rp, rank: v.rank, rankUnranked: false, baseRp: null, lastSeasonTier: '' }) : m; }
