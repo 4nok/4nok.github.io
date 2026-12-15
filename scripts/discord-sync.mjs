@@ -55,6 +55,8 @@ for (let page = 0; page < 20; page++) {
   after = list[list.length - 1].user.id;
 }
 console.log('디코 서버: ' + guild.name + ' / 멤버 ' + names.length + '명');
+// [임시 확인] 에잇 디코 계정 찾기 (확인 후 삭제)
+for (const m of allMembers) { const s = [m.nick, m.user.global_name, m.user.username].join(' | '); if (/8x|ungi|에잇|eight/i.test(s)) console.log('[확인] ' + s); }
 
 // ── 손님 → 신입 자동 매칭 ──
 // 디코 표시 이름이 시트 닉네임과 딱 맞지 않아도, 아래 중 하나가 한 명에게만 맞으면 같은 사람으로 봄
