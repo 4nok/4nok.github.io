@@ -55,8 +55,6 @@ for (let page = 0; page < 20; page++) {
   after = list[list.length - 1].user.id;
 }
 console.log('디코 서버: ' + guild.name + ' / 멤버 ' + names.length + '명');
-// [임시 확인] 에잇 디코 계정 찾기 (확인 후 삭제)
-for (const m of allMembers) { const s = [m.nick, m.user.global_name, m.user.username].join(' | '); if (/8x|ungi|에잇|eight/i.test(s)) console.log('[확인] ' + s); }
 
 // ── 손님 → 신입 자동 매칭 ──
 // 디코 표시 이름이 시트 닉네임과 딱 맞지 않아도, 아래 중 하나가 한 명에게만 맞으면 같은 사람으로 봄
@@ -78,7 +76,7 @@ try {
   const idKey = new Map(); // 인게임 아이디 → 시트 닉네임 (디코 이름을 게임 아이디로 쓰는 신입)
   (pre.data || []).forEach(r => { const k = normA(r.id), n = String(r.nickname || '').trim(); if (k && n) idKey.set(k, idKey.has(k) ? 'DUP' : n); });
   const dcKey = new Map(); // 가입신청서 '디스코드 아이디' → 시트 닉네임 (가장 확실한 연결)
-  (pre.data || []).forEach(r => { const k = normA(r.discordId), n = String(r.nickname || '').trim(); if (k && n) dcKey.set(k, dcKey.has(k) ? 'DUP' : n); });
+  (pre.data || []).forEach(r => { if (r.idStatus === '아이디 없음') return; const k = normA(r.discordId), n = String(r.nickname || '').trim(); if (k && n) dcKey.set(k, dcKey.has(k) ? 'DUP' : n); }); // 아이디 오타 줄(중복 가입)은 제외
   const prevKey = new Map(); // 닉변신청서로 바뀐 과거 닉네임 → 현재 시트 닉네임
     (pre.data || []).forEach(r => (r.nickHist || []).forEach(h => {
       if (h.kind !== '닉네임') return;
