@@ -134,8 +134,11 @@ for (const j of info.judges || []) {
   const self = rows.find(r => norm(r.id) === norm(j.id));
   const selfIdx = self ? tierIdx(self.sanhokTier) : -1;
   if (!isXeol && selfIdx >= 0) { lo = Math.max(0, selfIdx - 1); hi = Math.min(TIERS.length - 1, selfIdx + 1); }
+  // 곰 결정(12/13): 이 심사위원이 이미 심사한 클랜원은 목록에서 뺀 (재심사 대상이어도) · 미심사 위주로 보냄
+  const mine = new Set((j.scored || []).map(norm));
   const list = [];
   for (const r of rows) {
+    if (mine.has(norm(r.id)) || mine.has(norm(r.nickname))) continue;
     if (!active(r)) continue;
     if (judgeIds.has(norm(r.id)) && !isXeol) continue; // 심사위원 심사는 설/89만
     const ranked = tierIdx(r.sanhokTier) >= 0;
@@ -144,11 +147,13 @@ for (const j of info.judges || []) {
     if (i < lo || i > hi) continue;
     const unscored = r.briefing === null || r.briefing === undefined || r.briefing === '';
     const low = !unscored && ranked && r.briefGrade && 'SABCDEF'.indexOf(r.briefGrade) > 'SABCDEF'.indexOf(LETTER[name]);
-    if (unscored || low) list.push('• ' + (r.nickname || '-') + ' (' + r.id + ') · ' + (r.sanhokTier || '배치') + ' · ' + (unscored ? '미심사' : '재심사'));
+    if (unscored || low) list.push({ unscored, line: '• ' + (r.nickname || '-') + ' (' + r.id + ') · ' + (r.sanhokTier || '배치') + ' · ' + (unscored ? '미심사' : '재심사') });
   }
+  list.sort((x, y) => (y.unscored ? 1 : 0) - (x.unscored ? 1 : 0)); // 미심사 먼저
+  const lines = list.map(x => x.line);
   if (!list.length) { console.log('심사위원 ' + j.nick + ': 심사요망 0명'); continue; }
-  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님과 비슷한 티어(' + TIERS[lo] + ' ~ ' + TIERS[hi] + ') 중 심사가 필요한 클랜원이 **' + list.length + '명** 있어요.\n'
-    + list.slice(0, 25).join('\n') + (list.length > 25 ? '\n… 외 ' + (list.length - 25) + '명' : '')
+  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님과 비슷한 티어(' + TIERS[lo] + ' ~ ' + TIERS[hi] + ') 중 아직 심사하지 않은 클랜원이 **' + list.length + '명** 있어요.\n'
+    + lines.slice(0, 25).join('\n') + (lines.length > 25 ? '\n… 외 ' + (lines.length - 25) + '명' : '')
     + '\n\n(다른 티어 클랜원도 지금처럼 심사할 수 있어요)\n홈페이지에서 심사하기: ' + SITE + ' (🎙️ 심사요망만 보기 필터를 켜면 바로 보여요)';
   const ok = await dm(member.user.id, msg);
   console.log('심사위원 ' + j.nick + ': ' + list.length + '명 알림 ' + (ok ? '보냄' : '실패(DM 차단 등)'));
