@@ -149,14 +149,19 @@ for (const j of info.judges || []) {
     const low = !unscored && ranked && r.briefGrade && 'SABCDEF'.indexOf(r.briefGrade) > 'SABCDEF'.indexOf(LETTER[name]);
     if (unscored || low) list.push({ unscored, line: '• ' + (r.nickname || '-') + ' (' + r.id + ') · ' + (r.sanhokTier || '배치') + ' · ' + (unscored ? '미심사' : '재심사') });
   }
-  list.sort((x, y) => (y.unscored ? 1 : 0) - (x.unscored ? 1 : 0)); // 미심사 먼저
-  const lines = list.map(x => x.line);
+  // 곰 결정(12/19): 하루 5명만 추천. 미심사 먼저, 같은 그룹 안에서는 심사위원·날짜별로 섞어 심사위원마다 다른 사람이 걸리게
+  const seed = norm(j.id) + '|' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const h = s => { let x = 2166136261; for (const ch of s) { x ^= ch.codePointAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
+  for (const x of list) x.k = h(seed + '|' + x.line);
+  list.sort((x, y) => ((y.unscored ? 1 : 0) - (x.unscored ? 1 : 0)) || (x.k - y.k)); // 미심사 먼저
+  const DAILY = 5;
+  const lines = list.slice(0, DAILY).map(x => x.line);
   if (!list.length) { console.log('심사위원 ' + j.nick + ': 심사요망 0명'); continue; }
-  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님과 비슷한 티어(' + TIERS[lo] + ' ~ ' + TIERS[hi] + ') 중 아직 심사하지 않은 클랜원이 **' + list.length + '명** 있어요.\n'
-    + lines.slice(0, 25).join('\n') + (lines.length > 25 ? '\n… 외 ' + (lines.length - 25) + '명' : '')
-    + '\n\n(다른 티어 클랜원도 지금처럼 심사할 수 있어요)\n홈페이지에서 심사하기: ' + SITE + ' (🎙️ 심사요망만 보기 필터를 켜면 바로 보여요)';
+  const msg = '🎙️ **4NOK 브리핑 심사 알림**\n' + j.nick + '님, 오늘의 추천 심사 ' + lines.length + '명이에요. (비슷한 티어 ' + TIERS[lo] + ' ~ ' + TIERS[hi] + ')\n'
+    + lines.join('\n')
+    + '\n\n(다른 클랜원도 지금처럼 심사할 수 있어요)\n홈페이지에서 심사하기: ' + SITE + ' (🎙️ 심사요망만 보기 필터를 켜면 바로 보여요)';
   const ok = await dm(member.user.id, msg);
-  console.log('심사위원 ' + j.nick + ': ' + list.length + '명 알림 ' + (ok ? '보냄' : '실패(DM 차단 등)'));
+  console.log('심사위원 ' + j.nick + ': ' + lines.length + '/' + list.length + '명 알림 ' + (ok ? '보냄' : '실패(DM 차단 등)'));
 }
 
 // ---- 3) 브리핑 피드백 DM
