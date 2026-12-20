@@ -283,6 +283,7 @@
           <button onclick="toggleInactiveFilter()" class="text-xs text-red-400 hover:text-red-300 underline mt-2">
             강퇴 후보 리스트 보기 →
           </button>
+          <div id="kickWithdrawn" class="hidden mt-2 pt-2 border-t border-red-500/20 text-xs text-red-400 space-y-0.5"></div>
         </div>
       </div>
 
@@ -1274,6 +1275,29 @@
       if ((state.ingameClans || []).some(c => c.name === m.ingame)) return false;
       return getInactiveDays(m.joinDate) < 7;
     }
+    // 🚪 탈퇴 처리됐는데 인게임 4NOK 클랜에 남은 사람 (곰 결정 12/20) — 운영자 전용, 인게임에서 내보내기 필요
+    //  시트에서 탈퇴라 클랜원 목록엔 없으므로 백엔드 운영자 전용 명단(withdrawnInClan)으로 따로 받아 강퇴 후보 카드에 표시
+    let withdrawnInClan = null, withdrawnLoading = false;
+    function renderKickWithdrawn(base) {
+      const el = document.getElementById('kickWithdrawn'); if (!el) return;
+      if (!isAdmin()) { el.classList.add('hidden'); return; }
+      if (withdrawnInClan === null) {
+        if (!withdrawnLoading) {
+          withdrawnLoading = true;
+          briefPost({ adminKey: getAdminKey(), action: 'withdrawnInClan' })
+            .then(j => { withdrawnInClan = (j && j.status === 'success' && Array.isArray(j.list)) ? j.list : []; })
+            .catch(() => { withdrawnInClan = []; })
+            .finally(() => { withdrawnLoading = false; renderKickWithdrawn(base); });
+        }
+        return;
+      }
+      const list = withdrawnInClan;
+      const cnt = document.getElementById('statInactiveCount'); if (cnt) cnt.textContent = base + list.length;
+      if (!list.length) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      el.innerHTML = '<div class="font-semibold">🚪 탈퇴했는데 인게임 클랜에 남음 → 인게임에서 내보내기</div>'
+        + list.map(x => '<div>· ' + escHtml(x.nick || x.id) + ' <span class="text-slate-400">' + escHtml(x.id) + ' · ' + escHtml(x.clan || '') + '</span></div>').join('');
+    }
     function getKickReasons(m) {
       if (String(m.tier || '') === '손님') return [];
       const reasons = [];
@@ -1990,6 +2014,7 @@
       const avgDmg = clanScoped.length ? Math.round(dmgSum / clanScoped.length) : 0;
       document.getElementById('statAvgDamage').textContent = avgDmg;
       document.getElementById('statInactiveCount').textContent = inactive30Count;
+      renderKickWithdrawn(inactive30Count); // + 탈퇴했는데 인게임 클랜에 남은 사람
 
       const distEl = document.getElementById('statTierDist');
       const barEl = document.getElementById('statTierBar');
