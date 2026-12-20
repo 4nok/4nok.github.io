@@ -790,8 +790,12 @@
               <h2 class="text-lg sm:text-xl font-black text-slate-900">📣 광고 복붙 <span class="text-xs font-bold text-rose-600 align-middle">운영자 전용</span></h2>
               <p class="text-xs text-slate-500 mt-1">채널 탭을 눌러 하나씩 보고, ✍️ 작성하기 → 열린 창에 붙여넣기 → [등록]. ✏️ 수정에서 문구·링크·이미지를 바꿔요.</p>
             </div>
-            <button onclick="adNew()" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">＋ 새 채널</button>
+            <span class="flex gap-1.5">
+              <button onclick="adQuick()" class="px-3 py-1.5 rounded bg-orange-500 text-white text-xs font-bold hover:bg-orange-600" title="광고 문구 복사 + 카카오 모집게시판·카카오 공식 디코 글쓰기 창을 한 번에 열기">🚀 원클릭 광고 (2곳)</button>
+              <button onclick="adNew()" class="px-3 py-1.5 rounded bg-cyan-700 text-white text-xs font-bold hover:bg-cyan-800">＋ 새 채널</button>
+            </span>
           </div>
+          <div id="adQuickPanel" class="hidden mb-3 rounded-lg border border-orange-300 bg-orange-50 p-3"></div>
           <div id="adList" class="space-y-4"><div class="text-sm text-slate-400 py-6 text-center">불러오는 중…</div></div>
         </div>
         <div class="hud-box rounded-lg p-4 border border-slate-200 bg-white">
@@ -1605,6 +1609,45 @@
       const a = adState.ads[i];
       if (!confirm('"' + a.name + '" 광고글을 삭제할까요?')) return;
       try { await adCall({ action: 'adDelete', name: a.name }); showToast('🗑️ 삭제했어요'); } catch (e) { showToast('⚠️ ' + e.message); }
+    }
+    // 🚀 원클릭 광고 (곰 결정 12/20): 문구 복사 + 2곳 글쓰기 창을 한 번에 열기 → 각 창에서 Ctrl+V 후 등록만
+    //  (카카오 게시판·디코는 글쓰기 API가 없고, 디코 계정 자동 작성은 약관 위반이라 등록 버튼은 곰이 직접 누름)
+    //  배그 한국 공식 디코는 서버 규칙 7(광고·홍보 금지)이라 제외
+    const AD_QUICK = ['카카오 배그 모집게시판', '카카오 배그 공식 디코'];
+    function adQuickList() { return AD_QUICK.map(n => adState.ads.findIndex(a => a.name === n)).filter(i => i >= 0 && /^https:\/\//.test(adState.ads[i].writeUrl || '')); }
+    async function adQuickCopy(i) {
+      const a = adState.ads[i]; if (!a) return false;
+      try { await navigator.clipboard.writeText(a.body || ''); return true; } catch (e) { return false; }
+    }
+    async function adQuick() {
+      const list = adQuickList();
+      if (!list.length) { showToast('⚠️ 광고 채널을 아직 못 불러왔어요. 잠시 후 다시 눌러주세요'); return; }
+      await adQuickCopy(list[0]);
+      let blocked = 0;
+      list.forEach(i => { const w = window.open(adState.ads[i].writeUrl, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } else blocked++; });
+      adQuickPanelShow(list);
+      showToast(blocked ? '⚠️ 팝업이 막혀 ' + blocked + '곳이 안 열렸어요 → 아래 버튼으로 열거나, 주소창 오른쪽 팝업 아이콘에서 [항상 허용]' : '📋 문구 복사 완료 → 열린 창마다 Ctrl+V 하고 [등록]/Enter');
+    }
+    function adQuickPanelShow(list) {
+      const el = document.getElementById('adQuickPanel'); if (!el) return;
+      el.classList.remove('hidden');
+      el.innerHTML = '<div class="flex items-center justify-between mb-2"><b class="text-sm text-slate-900">🚀 원클릭 광고</b><button onclick="document.getElementById(\'adQuickPanel\').classList.add(\'hidden\')" class="text-xs text-slate-400 hover:underline">닫기</button></div>'
+        + '<p class="text-[11px] text-slate-600 mb-2">문구는 복사돼 있어요. 열린 창마다 <b>Ctrl+V</b> → 카카오는 <b>[등록]</b>, 디코는 <b>Enter</b>. 창이 안 열렸으면 아래 버튼을 누르세요.</p>'
+        + list.map(i => { const a = adState.ads[i]; return `<div class="flex flex-wrap items-center gap-1.5 py-1"><span class="text-xs font-bold text-slate-800 w-40">${escHtml(a.name)}</span><button onclick="adQuickOne(${i})" class="px-2.5 py-1 rounded bg-white border border-orange-400 text-orange-700 text-xs font-bold">📋 복사 + 열기</button></div>`; }).join('')
+        + '<button onclick="adQuickDone()" class="mt-2 px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">✅ 다 올렸어요 (기록)</button>';
+    }
+    async function adQuickOne(i) {
+      await adQuickCopy(i);
+      const w = window.open(adState.ads[i].writeUrl, '_blank'); if (w) { try { w.opener = null; } catch (e) {} }
+      showToast('📋 복사했어요 → 열린 창에 Ctrl+V');
+    }
+    async function adQuickDone() {
+      const list = adQuickList();
+      try {
+        for (const i of list) await adCall({ action: 'adLog', name: adState.ads[i].name, link: '' });
+        document.getElementById('adQuickPanel').classList.add('hidden');
+        showToast('✅ ' + list.length + '곳 올린 기록을 남겼어요');
+      } catch (e) { showToast('⚠️ ' + e.message); }
     }
     async function adLogAt(i) {
       const v = adVal(i);
