@@ -1,0 +1,23 @@
+# 30분마다 디코 음성방에 있는 사람을 구글 시트 '_디코활동'에 기록 (강퇴 후보 '디코 2주 미활동' 판정용)
+name: discord-voice
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # 30분마다 (GitHub 사정으로 몇 분 늦을 수 있음)
+  workflow_dispatch: {}      # Actions 탭에서 수동 실행 가능
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 음성방 출석 체크
+        run: node scripts/discord-voice.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          BACKEND_URL: https://script.google.com/macros/s/AKfycbztpJtR1X6Chaaxxs3NHD9M_SNMUWhcV0Va00_at3OkSicO9gILmVHX_EsRPmpAyQujWw/exec
