@@ -133,6 +133,60 @@ if (out.status !== 'success') throw new Error('시트 기록 실패: ' + (out.me
 console.log('시트 반영 완료: 디코에서 찾은 클랜원 ' + out.matched + '명');
 if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 시트에 없는 닉네임: ' + out.discordOnly.join(', '));
 
+// ── 디코 활동(채팅) 기록 (곰 결정 12/20) ──
+// 최근 16일 채팅 작성자와 디코↔클랜원 연결을 시트 '_디코활동'으로 보냄 (음성방은 discord-voice.yml이 30분마다 기록)
+// → 채팅·음성 둘 다 2주 넘게 없으면 강퇴 후보 '디코 2주 미활동' + 디코 [대기]
+try {
+  const SINCE = Date.now() - 16 * 86400000;
+  const tsOf = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
+  const chans = await dget('/guilds/' + guild.id + '/channels');
+  let threads = [];
+  try { threads = (await dget('/guilds/' + guild.id + '/threads/active')).threads || []; } catch (e) {}
+  const chat = {};
+  let read = 0, msgs = 0;
+  const noAccess = [];
+  for (const c of chans.concat(threads)) {
+    if (![0, 2, 5, 10, 11, 12, 13].includes(c.type) || !c.last_message_id || tsOf(c.last_message_id) < SINCE) continue;
+    try {
+      let before = '';
+      for (let page = 0; page < 40; page++) {
+        const list = await dget('/channels/' + c.id + '/messages?limit=100' + (before ? '&before=' + before : ''));
+        let stop = list.length < 100;
+        for (const m of list) {
+          const t = Date.parse(m.timestamp);
+          if (t < SINCE) { stop = true; break; }
+          msgs++;
+          if (!m.author || m.author.bot || m.webhook_id) continue;
+          const iso = new Date(t).toISOString();
+          if (!chat[m.author.id] || chat[m.author.id] < iso) chat[m.author.id] = iso;
+        }
+        if (stop || !list.length) break;
+        before = list[list.length - 1].id;
+      }
+      read++;
+    } catch (e) { noAccess.push(c.name); }
+  }
+  // 디코 멤버 ↔ 시트 클랜원 연결 (닉네임 기준, 같은 닉네임이 2명 이상이면 연결 안 함 → 판정 안 함)
+  const pre2 = JSON.parse(await (await fetch(BACKEND + '?t=' + Date.now(), { redirect: 'follow' })).text());
+  const idByKey = new Map();
+  for (const r of pre2.data || []) { const k = normA(r.nickname); if (k && r.id) idByKey.set(k, idByKey.has(k) ? 'DUP' : r.id); }
+  const link = {};
+  for (const m of allMembers) {
+    const disp = dispOf(m);
+    const id = idByKey.get(normA(disp));
+    if (id && id !== 'DUP') link[m.user.id] = [disp, id];
+  }
+  const ar = await fetch(BACKEND, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'dcActivity', adminKey: ADMIN_KEY, chat, link }),
+    redirect: 'follow'
+  });
+  const aj = JSON.parse(await ar.text());
+  console.log('[디코활동] 채널 ' + read + '개 · 채팅 ' + msgs + '개 · 작성자 ' + Object.keys(chat).length + '명 · 클랜원 연결 ' + Object.keys(link).length + '명 → 시트 ' + (aj.status === 'success' ? '기록 (음성 기록 시작 ' + (aj.trackStart || '아직') + ')' : '실패 ' + aj.message));
+  if (noAccess.length) console.log('[디코활동] 봇이 못 읽는 채널: ' + noAccess.join(', '));
+} catch (e) { console.log('[디코활동] 실패: ' + e.message); }
+
 // ==========================================
 // 사녹티어를 디코 닉네임 앞에 붙이기  예) [ 1서 ] 희운/97 · [ 8브 ] 마요/96
 //  1서 서바이버 · 2마 마스터 · 3다 다이아몬드 · 4크 크리스탈 · 5플 플래티넘 · 6골 골드 · 7실 실버 · 8브 브론즈
@@ -144,7 +198,7 @@ if (out.discordOnly && out.discordOnly.length) console.log('디코에만 있고 
 // - 티어: 사녹티어가 있는 클랜원 (서바이버~브론즈)
 // - 배치: 클랜원인데 아직 100판이 안 된 사람
 // - 대기: 시트 B열이 '대기'이거나 강퇴 기준에 해당하는 사람
-//         (인게임 클랜 탈퇴 / PUBG 아이디 없음 / 2주 이상 미접속, 가입 2주 이내는 접속 기준 제외)
+//         (인게임 클랜 탈퇴 / PUBG 아이디 없음 / 2주 이상 미접속 / 디코 2주 미활동, 가입 2주 이내는 접속·디코 기준 제외)
 // - 손님: 시트 B열이 '손님'이거나, 시트에 없고 디코에만 있는 사람
 // - 일반: 시트 B열이 '일반' (가입신청서 '2. 일반즐겜 신청') → [9일반], '일반' 역할(빡겜방 불가). 강퇴 기준에 걸리면 대기
 // ─────────────────────────────────────────────
@@ -173,6 +227,8 @@ function kickReasons(r, clans) {
   const isNew = (daysSince(r.joinDate) ?? 999) < KICK_DAYS;
   const days = daysSince(r.lastLogin);
   if (!isNew && (days === null || days >= KICK_DAYS)) out.push('2주 미접속');
+  // 곰 결정(12/20): 디코 채팅·음성 둘 다 2주 넘게 없음 (시트가 판정, 음성 기록 2주 쌓인 뒤부터)
+  if (!isNew && r.dcIdle && String(r.discord || '').trim() === 'O') out.push('디코 2주 미활동');
   // '2주 동반 0판'은 강퇴 기준이 아님 → 디코 [대기]에 쓰지 않음 (운영자 확인 보드의 동반 독려 대상으로만 봄)
   return out;
 }
