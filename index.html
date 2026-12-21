@@ -1268,6 +1268,10 @@
 
     // 강퇴 후보 사유 (운영자 전용) - 손님 제외
     //  1) 2주 이상 게임/접속 없음  2) 2주간 클랜원과 같은 팀으로 한 판도 안 함  3) PUBG 아이디 확인 필요  4) 디코 채팅·음성 2주 없음
+    // 곰 결정(12/21): 2녹은 인게임 인원이 80명이 될 때까지 강퇴 후보에 올리지 않음 (인원 모으는 중)
+    const TWO_NOK_HOLD = 80;
+    function twoNokHoldClan() { const c2 = (state.ingameClans || []).find(c => c.label === '2녹'); return c2 && (Number(c2.memberCount) || 0) < TWO_NOK_HOLD ? c2.name : ''; }
+    function twoNokHold(m) { const n = twoNokHoldClan(); return !!(n && m && m.ingame === n); }
     // 인게임 가입 대기 중인 신입: 가입 7일 이내인데 아직 우리 클랜에 없음
     function isPendingNewbie(m) {
       const t = String(m.tier || '');
@@ -1291,7 +1295,8 @@
         }
         return;
       }
-      const list = withdrawnInClan;
+      const hold2 = twoNokHoldClan();
+      const list = withdrawnInClan.filter(x => !(hold2 && x.clan === hold2)); // 2녹 80명 될 때까지 제외
       const cnt = document.getElementById('statInactiveCount'); if (cnt) cnt.textContent = base + list.length;
       if (!list.length) { el.classList.add('hidden'); return; }
       el.classList.remove('hidden');
@@ -1299,6 +1304,7 @@
         + list.map(x => '<div>· ' + escHtml(x.nick || x.id) + ' <span class="text-slate-400">' + escHtml(x.id) + ' · ' + escHtml(x.clan || '') + '</span></div>').join('');
     }
     function getKickReasons(m) {
+      if (twoNokHold(m)) return []; // 2녹 80명 될 때까지 제외
       if (String(m.tier || '') === '손님') return [];
       const reasons = [];
       // 인게임 클랜 자동 체크 (매일 업데이트 때 PUBG에서 확인)
