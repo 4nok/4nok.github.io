@@ -2863,11 +2863,54 @@
       html += '<div class="flex flex-wrap gap-2 mt-4">'
         + '<a href="https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold hover:bg-slate-50">OP.GG 전적 ↗</a>'
         + '<a href="' + NICK_FORM_URL + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">🪪 닉변신청서 ↗</a>'
+        + modeBtnHtml(m)
         + '</div>';
       html += '<div class="mt-3 rounded-lg bg-cyan-50 border border-cyan-100 px-3 py-2"><div class="text-xs text-slate-600 mb-1.5">🎙️ 받은 브리핑 피드백을 모아서 <b>본인 디코 DM</b>으로 보내드려요 (하루 1번 · 다른 사람은 볼 수 없어요)</div><button type="button" data-id="' + escHtml(m.id) + '" onclick="requestMyFeedback(this)" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-sm font-semibold hover:bg-cyan-700">📮 내 브리핑 피드백 DM으로 받기</button><div class="fbSelfMsg text-xs mt-1.5"></div></div>';
       if (isAdmin()) html += waitAdminHtml(m); // 운영자: 수동 대기 지정·해제
       if (isAdmin()) html += '<div class="mt-4 pt-3 border-t border-slate-200"><button type="button" data-id="' + escHtml(m.id) + '" onclick="previewFeedbackDm(this.dataset.id)" class="px-3 py-1.5 rounded-lg border border-cyan-600 text-cyan-700 text-sm font-semibold hover:bg-cyan-50">📮 브리핑 피드백 총정리 DM 미리보기</button><div id="fbDmBox" class="mt-2"></div></div>';
       briefModal().innerHTML = briefShell('👤 클랜원 정보', html);
+    }
+
+    // ── 일반/경쟁티어 변경 신청 (곰 결정 12/21): 신청 → 본인 디코 DM ✅ 확인 → 반영 ──
+    function modeBtnHtml(m) {
+      const t = String(m.tier || '');
+      if (t === '손님' || t === '대기' || t.startsWith('탈퇴')) return '';
+      const toCasual = t !== '일반';
+      return '<button type="button" data-id="' + escHtml(m.id) + '" data-to="' + (toCasual ? '일반' : '경쟁티어') + '" onclick="requestModeChange(this)" class="px-3 py-1.5 rounded-lg border border-violet-500 text-violet-700 text-sm font-semibold hover:bg-violet-50">'
+        + (toCasual ? '🎮 일반으로 변경 신청' : '🏆 경쟁티어로 변경 신청') + '</button>';
+    }
+    async function requestModeChange(btn) {
+      const id = btn.dataset.id, to = btn.dataset.to;
+      const info = to === '일반'
+        ? '일반으로 바꾸면 사녹티어 순위에서 빠지고, 디코 닉네임이 [일반]으로 바뀌어요.'
+        : '경쟁티어로 바꾸면 다음 재계산 때 티어가 매겨지고, 디코 닉네임도 그때 바뀌어요.';
+      if (!confirm(id + ' 님을 ' + to + '(으)로 바꾸는 신청을 할까요?\n\n' + info + '\n\n신청 후 10분 안에 본인 디코로 확인 DM이 가요. ✅ 를 눌러야 바뀌어요.')) return;
+      btn.disabled = true;
+      try {
+        const j = await briefPost({ action: 'modeRequest', id: id, to: to });
+        showToast(j && j.status === 'success' ? '📨 ' + (j.message || '신청했어요') : '⚠️ ' + ((j && j.message) || '신청 실패'));
+      } catch (e) { showToast('⚠️ 신청 실패'); }
+      btn.disabled = false;
+    }
+    let modeAdminCache = null;
+    async function modeDecide(row, ok) {
+      if (!confirm(ok ? '이 티어 변경을 승인할까요? 바로 반영돼요.' : '이 신청을 거절할까요?')) return;
+      try {
+        const j = await briefPost({ action: 'modeDecide', adminKey: getAdminKey(), row: row, ok: !!ok });
+        showToast(j && j.status === 'success' ? (ok ? '✅ ' : '') + (j.message || '처리했어요') : '⚠️ ' + ((j && j.message) || '처리 실패'));
+      } catch (e) { showToast('⚠️ 처리 실패'); }
+      loadNickAdmin(true);
+    }
+    function modeAdminHtml() {
+      const items = modeAdminCache || [];
+      if (!items.length) return '';
+      return '<div class="mt-2 text-xs font-bold text-slate-700">🔁 일반/경쟁티어 변경 신청 ' + items.length + '건 <span class="font-normal text-slate-400">(디코로 본인 확인을 못 한 신청)</span></div>'
+        + items.map(x => '<div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs"><span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">승인 필요</span>'
+          + '<span class="text-slate-400">' + escHtml(x.date) + '</span>'
+          + '<span>' + escHtml(x.nick || x.id) + ' (' + escHtml(x.id) + ') · ' + escHtml(x.from) + ' → <b>' + escHtml(x.to) + '</b></span>'
+          + (x.memo ? '<span class="text-slate-400">(' + escHtml(x.memo) + ')</span>' : '')
+          + '<button type="button" onclick="modeDecide(' + x.row + ', true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>'
+          + '<button type="button" onclick="modeDecide(' + x.row + ', false)" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">거절</button></div>').join('');
     }
 
     // ── 운영자: 닉변 신청 승인 (디코 ✅ 대기 / 승인 필요 / 확인 필요) ──
@@ -2947,12 +2990,13 @@
       if (!isAdmin() || !document.getElementById('nickAdminBox')) return;
       if (force || !nickAdminCache || Date.now() - nickAdminAt > 60000) {
         try { const j = await briefPost({ action: 'nickAdminList', adminKey: getAdminKey() }); nickAdminCache = (j && j.items) || []; } catch (e) { nickAdminCache = []; }
+        try { const j2 = await briefPost({ action: 'modeAdminList', adminKey: getAdminKey() }); modeAdminCache = (j2 && j2.items) || []; } catch (e) { modeAdminCache = []; }
         nickAdminAt = Date.now();
       }
       const box = document.getElementById('nickAdminBox');
       if (!box) return;
       const items = nickAdminCache || [];
-      if (!items.length) { box.innerHTML = ''; return; }
+      if (!items.length) { box.innerHTML = modeAdminHtml(); return; }
       const badge = s => s === '확인대기' ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">디코 ✅ 대기</span>'
         : s === '승인필요' ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">승인 필요</span>'
         : '<span class="px-1.5 py-0.5 rounded bg-red-50 text-red-600">확인 필요</span>';
@@ -2962,7 +3006,8 @@
           + '<span>' + escHtml(x.id) + ' · ' + (x.kind === '아이디' ? '아이디 ' : '') + '<s class="text-slate-400">' + escHtml(x.from) + '</s> → <b>' + escHtml(x.to) + '</b></span>'
           + (x.memo ? '<span class="text-slate-400">(' + escHtml(x.memo) + ')</span>' : '')
           + (x.kind === '닉네임' && x.status !== '확인필요' ? '<button type="button" onclick="nickDecide(' + x.row + ', true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>' : '')
-          + '<button type="button" onclick="nickDecide(' + x.row + ', false)" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">' + (x.status === '확인필요' ? '닫기' : '거절') + '</button></div>').join('');
+          + '<button type="button" onclick="nickDecide(' + x.row + ', false)" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">' + (x.status === '확인필요' ? '닫기' : '거절') + '</button></div>').join('')
+        + modeAdminHtml();
     }
     async function nickDecide(row, ok) {
       if (!window.confirm(ok ? '이 닉변을 승인할까요? 시트 닉네임이 바로 바뀌어요.' : '이 신청을 거절(닫기)할까요?')) return;
