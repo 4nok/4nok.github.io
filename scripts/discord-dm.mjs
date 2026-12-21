@@ -138,6 +138,62 @@ if (nres.length) {
   }
 }
 
+// ── 일반/경쟁티어 변경 본인 확인 (곰 결정 12/21): 홈페이지 신청 → 본인 디코 DM → ✅ 누르면 반영 (24시간 지나면 만료) ──
+try {
+  const mp = await post({ action: 'modePending' });
+  const mres = [];
+  const mitems = (mp && mp.items) || [];
+  for (const it of mitems) {
+    try {
+      if (it.msg) {
+        const [cid, mid] = String(it.msg).split(':');
+        const rr = await dreq('GET', '/channels/' + cid + '/messages/' + mid + '/reactions/' + OK + '?limit=100');
+        const users = rr.ok ? await rr.json() : [];
+        if (users.some(u => u.id === it.userId)) { mres.push({ row: it.row, result: 'confirmed' }); console.log('티어 변경 본인 확인: ' + it.nick + ' → ' + it.to); }
+        else if (it.ageHours >= 24) { mres.push({ row: it.row, result: 'expired' }); console.log('티어 변경 확인 만료: ' + it.nick); }
+        continue;
+      }
+      const l = byNick.get(nickKey(it.nick)) || [];
+      if (l.length !== 1) { mres.push({ row: it.row, result: 'nodiscord', note: l.length ? '디코에 같은 닉네임 ' + l.length + '명' : '디코에서 닉네임을 못 찾음' }); console.log('티어 변경 운영진 승인 필요: ' + it.nick); continue; }
+      const ch = await dreq('POST', '/users/@me/channels', { recipient_id: l[0].user.id });
+      if (!ch.ok) { mres.push({ row: it.row, result: 'nodiscord', note: 'DM 채널 실패 ' + ch.status }); continue; }
+      const c = await ch.json();
+      const content = [
+        '🔁 **[4NOK] 일반/경쟁티어 변경 확인**',
+        '',
+        '홈페이지에서 아래 신청이 들어왔어요.',
+        '• ' + it.nick + ' (' + it.id + '): **' + it.from + ' → ' + it.to + '**',
+        it.to === '일반'
+          ? '   (일반으로 바꾸면 사녹티어 순위에서 빠지고, 디코 닉네임이 [일반]으로 바뀌어요)'
+          : '   (경쟁티어로 바꾸면 다음 재계산 때 티어가 매겨지고, 디코 닉네임도 그때 바뀌어요)',
+        '',
+        '✅ **본인이 신청한 게 맞다면 이 메시지 아래 ✅ 를 눌러주세요.** (24시간 안에)',
+        '   → 누르면 보통 10분 안에 반영돼요.',
+        '',
+        '본인이 신청한 게 아니라면 누르지 말고 운영진방에 알려주세요.',
+        '  👉 운영진방: <https://open.kakao.com/o/gKTshH8h>'
+      ].join('\n');
+      const r = await dreq('POST', '/channels/' + c.id + '/messages', { content });
+      if (!r.ok) { mres.push({ row: it.row, result: 'nodiscord', note: 'DM 차단 등 ' + r.status }); continue; }
+      const msg = await r.json();
+      await dreq('PUT', '/channels/' + c.id + '/messages/' + msg.id + '/reactions/' + OK + '/@me');
+      mres.push({ row: it.row, result: 'sent', msg: c.id + ':' + msg.id, userId: l[0].user.id });
+      console.log('티어 변경 확인 DM 보냄: ' + it.nick + ' → ' + it.to);
+      await sleep(800);
+    } catch (e) { console.log('티어 변경 확인 오류: ' + e.message); }
+  }
+  if (mres.length) {
+    const ack = await post({ action: 'modeAck', results: mres });
+    for (const a of (ack && ack.applied) || []) {
+      const it = mitems.find(x => x.row === a.row);
+      if (!it || !it.msg || !a.dm) continue;
+      const r = await dreq('POST', '/channels/' + String(it.msg).split(':')[0] + '/messages', { content: String(a.dm).slice(0, 1990) });
+      console.log((r.ok ? '티어 변경 결과 DM: ' : '티어 변경 결과 DM 실패: ') + it.nick + (a.ok ? '' : ' (보류)'));
+      await sleep(800);
+    }
+  }
+} catch (e) { console.log('티어 변경 확인 오류: ' + e.message); }
+
 // ── 신규 손님 가입신청 권유: 디코엔 들어왔는데 가입신청서·클랜원 목록에 없는 사람 (들어온 지 1시간 뒤, 한 번만) ──
 try {
   const gi = await post({ action: 'guestInvite', members: recent });
