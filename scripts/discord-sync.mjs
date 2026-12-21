@@ -209,9 +209,16 @@ const daysSince = (d) => {
   const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00+09:00');
   return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
 };
+// 곰 결정(12/21): 2녹은 인게임 인원이 80명이 될 때까지 강퇴 후보·대기에서 제외 (인원 모으는 중)
+const TWO_NOK_HOLD = 80;
+function twoNokHold(r, clans) {
+  const c2 = (clans || []).find(c => c.label === '2녹');
+  return !!(c2 && r.ingame === c2.name && (Number(c2.memberCount) || 0) < TWO_NOK_HOLD);
+}
 function kickReasons(r, clans) {
   const cell = String(r.tier ?? '').trim();
   if (cell === '손님') return [];
+  if (twoNokHold(r, clans)) return [];
   const out = [];
   const list = clans || [];
   if (list.length && r.ingame) {
