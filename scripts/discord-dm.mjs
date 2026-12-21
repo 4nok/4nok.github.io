@@ -34,7 +34,7 @@ const nickKey = (s) => String(s || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').toLo
 const pend = await post({ action: 'dmPending' });
 if (pend.status !== 'success') throw new Error('대기 목록 실패: ' + (pend.message || ''));
 const items = pend.items || [];
-// 닉변신청서 본인 확인 대기 (디코 DM ✅)
+// 닉변 신청 본인 확인 대기 (디코 DM ✅) — 홈페이지 신청창·옛 닉변신청서 모두
 let nitems = [];
 try { const np = await post({ action: 'nickPending' }); nitems = (np && np.items) || []; } catch (e) { console.log('닉변 확인 목록 실패: ' + e.message); }
 if (!items.length && !nitems.length) console.log('보낼 DM 없음 (신규 손님 확인은 계속)');
@@ -107,7 +107,7 @@ for (const it of nitems) {
     const content = [
       '🪪 **[4NOK] 닉변 신청 확인**',
       '',
-      '닉변신청서로 아래 신청이 들어왔어요.',
+      '홈페이지에서 아래 닉변 신청이 들어왔어요.',
       '• 닉네임: **' + it.from + ' → ' + it.to + '**',
       '',
       '✅ **본인이 신청한 게 맞다면 이 메시지 아래 ✅ 를 눌러주세요.** (24시간 안에)',
