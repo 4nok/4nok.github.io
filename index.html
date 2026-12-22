@@ -439,7 +439,7 @@
                     <table class="w-full mt-1"><tbody>
                       <tr><td class="py-1 pr-2 w-24 align-top text-slate-400">판수 보정</td><td class="py-1">판수가 적으면 운이 섞이니까 <b class="text-slate-900">2,000점</b> 쪽으로 조금 당겨요<br><span class="text-slate-400">내 기록 반영 비율: 10판 25% · 50판 62% · 100판 77% · 300판 91%</span></td></tr>
                       <tr><td class="py-1 pr-2 align-top text-slate-400">클랜 동반</td><td class="py-1"><b class="text-slate-900">최근 2주 클랜원과 같이 한 판 × 3</b> <span class="text-slate-400">(최대 +140)</span></td></tr>
-                      <tr><td class="py-1 pr-2 align-top text-slate-400">상위 구간</td><td class="py-1"><b class="text-slate-900">3,000점(다이아)을 넘는 부분은 절반만</b> 올라가요<br><span class="text-slate-400">위로 갈수록 오르기 어려워요. 예) 계산값 3,600 → 3,300</span></td></tr>
+                      <tr><td class="py-1 pr-2 align-top text-slate-400">상위 구간</td><td class="py-1"><b class="text-slate-900">3,000점(다이아)을 넘는 부분은 45%만</b> 올라가요<br><span class="text-slate-400">위로 갈수록 오르기 어려워요. 예) 계산값 3,600 → 3,270</span></td></tr>
                     </tbody></table>
                   </div>
 
@@ -2202,7 +2202,7 @@
       const comp = Math.min(RP_W.compMax, (Number(m.companions) || 0) * RP_W.comp); // 2주 클랜 동반 보너스
       const idle = (inactiveDays !== null && inactiveDays !== undefined && inactiveDays > 14) ? (inactiveDays - 14) * RP_W.idle : 0; // 휴면 감점
       rp += comp - idle;
-      const over = rp > RP_W.knee ? (rp - RP_W.knee) / 2 : 0; // 3,000 넘는 부분은 절반
+      const over = rp > RP_W.knee ? (rp - RP_W.knee) * 0.55 : 0; // 3,000 넘는 부분은 45%만 (곰 12/22)
       rp -= over;
       return { items, score, f, shrink: (score - RP_W.pivot) * (f - 1), comp, idle, over, total: Math.max(1000, Math.round(rp)) };
     }
@@ -2884,7 +2884,7 @@
           ['클랜 동반 보너스', (m.companions || 0) + '판 × 3 (최대 140)', p.comp]
         ];
         if (p.idle) parts.push(['휴면 감점', days + '일 미접속 (14일 초과분 × 22)', -p.idle]);
-        if (p.over) parts.push(['상위 구간 절반', '3,000점 넘는 부분은 절반만', -p.over]);
+        if (p.over) parts.push(['상위 구간', '3,000점 넘는 부분은 45%만', -p.over]);
         html += '<div class="mb-4"><div class="font-bold mb-1.5">📊 점수 개요</div><div class="rounded-lg border border-slate-200 overflow-hidden"><table class="w-full text-sm">'
           + parts.map(p => '<tr class="border-b border-slate-100"><td class="px-3 py-1.5 text-slate-700">' + p[0] + '</td><td class="px-3 py-1.5 text-xs text-slate-400">' + escHtml(String(p[1])) + '</td><td class="px-3 py-1.5 text-right font-semibold ' + (p[2] < 0 ? 'text-red-500' : 'text-slate-900') + '">' + sg(p[2]) + '</td></tr>').join('')
           + '<tr class="bg-slate-50"><td class="px-3 py-2 font-bold">합계</td><td class="px-3 py-2 text-xs text-slate-400">최소 1,000</td><td class="px-3 py-2 text-right font-black">' + (m.rp != null ? m.rp.toLocaleString() : '-') + ' RP</td></tr>'
