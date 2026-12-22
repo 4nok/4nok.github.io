@@ -265,6 +265,10 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     const TREES = /[\u{1F333}\u{1F384}\u{1F332}\u{1F334}\u{1F331}\u{1FAB4}\u{1F38B}\u{1F33F}]\uFE0F?/gu; // 나무 이모지 🌳🎄🌲🌴🌱🪴🎋🌿
     const byNick = new Map();
     const aimByNick = new Map();
+    // 교관 (곰 12/22): 디코 닉네임 끝에 ⛑️ — 설·파고·고기·비니
+    const INSTRUCTOR_IDS = new Set(['4nok_xeol', '4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
+    const INSTRUCTOR_MARK = '\u26D1\uFE0F';
+    const instByNick = new Map();
       const prevByKey = new Map(), oldByKey = new Map(); // 닉변 30일 (과거닉) 표시용 // 에임스코어 기준 [AIM] (C열 55↑ + E열 40↑)
     for (const r of rows) {
       const key = norm(r.nickname);
@@ -275,6 +279,7 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
         prevByKey.set(key, r.prevNick ? String(r.prevNick).split('/')[0].replace(/[_\s]*\d+$/, '').trim() : ''); // 과거닉은 년생 빼고 닉만
         oldByKey.set(key, new Set((r.nickHist || []).filter(h => h.kind === '닉네임').flatMap(h => [norm(h.from), norm(String(h.from).split('/')[0].replace(/[_\s]*\d+$/, ''))])));
       aimByNick.set(key, !!r.aim); // 같은 닉네임이 2명 이상이면 건너뜀
+      instByNick.set(key, INSTRUCTOR_IDS.has(String(r.id || '').trim().toLowerCase()));
     }
 
     async function dpatch(path, body) {
@@ -308,8 +313,8 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       if (no && no !== 'DUP') {
         // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) — [AIM] 표시는 폐지 (곰 12/22, 시트 기록은 유지)
         const head = '[' + no + '] '; // 대괄호 안 공백 없음
-        const tail = '';
-        let base = display.replace(PREFIX, '').replace(TREES, '').replace(/\[\s*AIM\s*\]/gi, '').replace(/\s{2,}/g, ' ').trim();
+        const tail = instByNick.get(key) ? ' ' + INSTRUCTOR_MARK : ''; // 교관 ⛑️
+        let base = display.replace(PREFIX, '').replace(TREES, '').replace(/\[\s*AIM\s*\]/gi, '').replace(/\u26D1\uFE0F?/gu, '').replace(/\s{2,}/g, ' ').trim();
         const olds = oldByKey.get(key);
         base = base.replace(/\s*\(([^)]*)\)\s*$/, (s0, inner) => (olds && olds.has(norm(inner))) ? '' : s0).trim(); // 지난 (과거닉) 표시 떼기
         const pvTag = prevByKey.get(key) ? ' (' + prevByKey.get(key) + ')' : ''; // 닉변 후 30일은 (과거닉)
