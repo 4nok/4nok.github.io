@@ -1794,17 +1794,8 @@
           renderDashboard();
           return;
         }
-        const jj = await briefPost({ action: 'judgeLogin', code: key });
-        if (jj.status === 'success') {
-          try { localStorage.setItem('4nok_judge_code', key); localStorage.setItem('4nok_judge_nick', jj.judge.nick); } catch (e) {}
-          setJudgeRange(jj.judge);
-          judgeMine = jj.mine || {};
-          if (jj.manual) showJudgeManual(jj.manual); // 심사위원 전용 평가 매뉴얼 팝업
-          showToast('🎙️ 심사위원 모드가 켜졌습니다. (' + jj.judge.nick + ') 클랜원 대시보드에서 브리핑 심사를 할 수 있어요.');
-          renderDashboard();
-          return;
-        }
-        showToast('❌ 비밀번호 또는 코드가 올바르지 않습니다.');
+        // 심사위원 코드 로그인 삭제 (곰 12/22, 브리핑 심사 폐지) — 관리자 비밀번호만
+        showToast('❌ 비밀번호가 올바르지 않습니다.');
       } catch (e) {
         showToast('⚠️ 서버 연결 실패: ' + e.message);
       }
@@ -2682,7 +2673,7 @@
     // 항목별 S~F 선택 → 100점 만점 점수로 브리핑보드 시트에 기록 (심사위원 평균 → 브리핑 RP)
     let judgeInfo = null; // 로그인한 심사자 정보 {id, nick, self}
     let judgeMine = null; // 이 심사위원이 준 점수 {아이디(소문자): 점수}
-    function getJudgeCode() { try { return localStorage.getItem('4nok_judge_code') || ''; } catch (e) { return ''; } }
+    function getJudgeCode() { try { ['4nok_judge_code', '4nok_judge_nick', '4nok_judge_range'].forEach(k => localStorage.removeItem(k)); } catch (e) {} return ''; } // 심사위원 로그인 폐지 (곰 12/22): 남은 코드도 지움
     function isJudge() { return false; } // 브리핑 심사 폐지 (곰 결정 12/22) — 심사위원 모드 없음
     // 심사 요청 인증: 관리자는 관리자 비밀번호(4nok_Gom · 곰/89로 평가), 심사위원은 코드
     const JUDGE_TIERS = ['서바이버', '마스터', '다이아몬드', '크리스탈', '플래티넘', '골드', '실버', '브론즈'];
