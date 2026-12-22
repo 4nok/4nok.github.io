@@ -2804,7 +2804,7 @@
       const m = id ? (state.members || []).find(x => x.id === id) : null;
       const inp = (label, idName, val, ph, ro) => '<label class="block mb-3"><span class="block text-xs font-semibold text-slate-600 mb-1">' + label + '</span>'
         + '<input id="' + idName + '" type="text" maxlength="30" value="' + escHtml(val) + '" placeholder="' + escHtml(ph) + '"' + (ro ? ' readonly' : '') + ' class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm ' + (ro ? 'bg-slate-100 text-slate-500' : 'bg-white') + '"></label>';
-      const html = '<p class="text-sm text-slate-600 mb-4">바뀐 것만 적으면 돼요.<br>· <b>인게임 아이디</b>: PUBG에서 같은 계정인지 확인하고 바로 바뀌어요.<br>· <b>닉네임</b>: 본인 디코로 가는 확인 DM에서 ✅ 를 눌러야 바뀌어요 (10분 안에 DM이 가요).</p>'
+      const html = '<p class="text-sm text-slate-600 mb-4">바뀐 것만 적으면 돼요.<br>· <b>인게임 아이디</b>: PUBG에서 같은 계정인지 확인하고 바로 바뀌어요.<br>· <b>닉네임</b>: 신청하면 바로 본인 디코로 확인 DM이 가요. ✅ 를 누르면 1분 안에 바뀌어요.</p>'
         + inp('지금 인게임 아이디', 'nrOld', m ? m.id : '', '예: 4nok_Gom', !!m)
         + inp('새 인게임 아이디 (바뀐 경우만)', 'nrNewId', '', m ? '지금: ' + m.id : '')
         + inp('새 닉네임 (바뀐 경우만 · 닉네임/년생)', 'nrNewNick', '', m && m.nickname ? '지금: ' + m.nickname : '예: 곰/89')
@@ -2919,7 +2919,7 @@
       const info = to === '일반'
         ? '일반으로 바꾸면 사녹티어 순위에서 빠지고, 디코 닉네임이 [일반]으로 바뀌어요.'
         : '경쟁티어로 바꾸면 다음 재계산 때 티어가 매겨지고, 디코 닉네임도 그때 바뀌어요.';
-      if (!confirm(id + ' 님을 ' + to + '(으)로 바꾸는 신청을 할까요?\n\n' + info + '\n\n신청 후 10분 안에 본인 디코로 확인 DM이 가요. ✅ 를 눌러야 바뀌어요.')) return;
+      if (!confirm(id + ' 님을 ' + to + '(으)로 바꾸는 신청을 할까요?\n\n' + info + '\n\n신청하면 바로 본인 디코로 확인 DM이 가요. ✅ 를 누르면 1분 안에 바뀌어요.')) return;
       btn.disabled = true;
       try {
         const j = await briefPost({ action: 'modeRequest', id: id, to: to });
