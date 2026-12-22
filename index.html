@@ -2658,13 +2658,13 @@
     }
     // 교관 마크 (곰 12/22): 설·파고·고기·비니
     const INSTRUCTOR_IDS = new Set(['4nok_xeol', '4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
-    function instructorSvg(size) {
+    function instructorSvg(size) { // 빨간 헬멧 (곰 12/22, 디코 ⛑️와 같은 느낌)
       return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" class="shrink-0 drop-shadow-sm"><title>교관</title>'
-        + '<circle cx="16" cy="16" r="14" fill="#0e7490" stroke="#67e8f9" stroke-width="1.6"/>'
-        + '<path d="M16 8.5 L26.5 13.4 L16 18.3 L5.5 13.4 Z" fill="#ffffff"/>'
-        + '<path d="M10.4 15.9 V20.2 C10.4 22.3 21.6 22.3 21.6 20.2 V15.9 L16 18.5 Z" fill="#cffafe"/>'
-        + '<path d="M24.3 14.5 V20.4" stroke="#fde047" stroke-width="1.5" stroke-linecap="round"/>'
-        + '<circle cx="24.3" cy="21.2" r="1.4" fill="#fde047"/></svg>';
+        + '<path d="M5 21 C5 11.5 10.2 6 16 6 C21.8 6 27 11.5 27 21 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>'
+        + '<rect x="2.5" y="20" width="27" height="4.2" rx="2.1" fill="#b91c1c" stroke="#7f1d1d" stroke-width="0.8"/>'
+        + '<rect x="14.1" y="9.6" width="3.8" height="9.4" rx="0.7" fill="#ffffff"/>'
+        + '<rect x="11.3" y="12.4" width="9.4" height="3.8" rx="0.7" fill="#ffffff"/>'
+        + '<path d="M8.6 14.5 C9.4 11.2 11.4 9 13.6 8.2" stroke="#fca5a5" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
     }
     function honorIconsHtml(m, size) {
       // 명예 장식: 교관 마크만 (브리핑 훈장·AIM 메달 폐지, 곰 12/22)
