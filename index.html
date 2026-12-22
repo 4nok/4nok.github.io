@@ -1891,7 +1891,7 @@
       if (kickLabel) kickLabel.classList.toggle('hidden', !admin);
       if (!admin) document.getElementById('inactiveOnlyCheckbox').checked = false;
       const briefLabel = document.getElementById('briefFilterLabel'); // 심사요망 필터: 관리자·심사위원만
-      if (briefLabel) briefLabel.classList.toggle('hidden', !(admin || isJudge()));
+      if (briefLabel) briefLabel.classList.add('hidden'); // 브리핑 심사 폐지 (곰 12/22)
       if (!(admin || isJudge())) document.getElementById('briefOnlyCheckbox').checked = false;
       // 업데이트 실패 배너 (관리자만)
       let errBanner = document.getElementById('updErrBanner');
