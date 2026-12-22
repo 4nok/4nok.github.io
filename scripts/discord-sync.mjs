@@ -306,9 +306,9 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       if (!byNick.has(key) && !m.roles.some(id => STAFF_IDS.has(id))) no = '손님'; // 시트에 없고 디코에만 있는 사람 = 손님
       let next;
       if (no && no !== 'DUP') {
-        // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) + 에임 기준 충족 시 맨 뒤에 [AIM]
+        // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) — [AIM] 표시는 폐지 (곰 12/22, 시트 기록은 유지)
         const head = '[' + no + '] '; // 대괄호 안 공백 없음
-        const tail = aimByNick.get(key) ? ' [AIM]' : '';
+        const tail = '';
         let base = display.replace(PREFIX, '').replace(TREES, '').replace(/\[\s*AIM\s*\]/gi, '').replace(/\s{2,}/g, ' ').trim();
         const olds = oldByKey.get(key);
         base = base.replace(/\s*\(([^)]*)\)\s*$/, (s0, inner) => (olds && olds.has(norm(inner))) ? '' : s0).trim(); // 지난 (과거닉) 표시 떼기
