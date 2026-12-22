@@ -1849,7 +1849,7 @@
     }
 
     function getSortValue(m, key) {
-      if (key === 'rp') return (m.rp === null || m.rp === undefined) ? null : (m.rank ? m.rp : m.rp - 100000);
+      if (key === 'rp') { const d = dashShow(m); return (d.rp === null || d.rp === undefined) ? null : (d.rank ? d.rp : d.rp - 100000); } // 화면에 보이는 계정(본캐/부캐) 기준
       if (key === 'joinDate' || key === 'lastLogin') {
         const t = m[key] ? new Date(m[key]).getTime() : NaN;
         return isNaN(t) ? null : t;
@@ -2025,6 +2025,11 @@
           if (vb === null) return -1;
           return (va - vb) * d;
         });
+      } else {
+        // 기본 정렬 (곰 12/22): 티어·RP 높은 순 → 배치 → 일반 → 대기 → 손님
+        const grp = m => m.tier === '손님' ? 4 : m.tier === '대기' ? 3 : m.tier === '일반' ? 2 : dashShow(m).rank ? 0 : 1;
+        const val = m => { const d = dashShow(m); return (d.rp === null || d.rp === undefined) ? -1 : Number(d.rp); };
+        filtered.sort((a, b) => (grp(a) - grp(b)) || (val(b) - val(a)) || ((Number(b.avgDamage) || 0) - (Number(a.avgDamage) || 0)));
       }
       ['rp', 'games', 'avgDamage', 'joinDate', 'lastLogin'].forEach(k => {
         const el = document.getElementById('sort-' + k);
@@ -2305,8 +2310,9 @@
 
     function rankBadgeHtml(m) {
       if (m.tier === '손님' || m.tier === '대기') return getTierBadgeHtml(m.tier);
+      if (m.tier === '일반') return '<span class="inline-flex flex-col items-start gap-0.5">' + getTierBadgeHtml('일반') + '<span class="text-[11px] text-slate-400">일반 즐겜 · 티어 없음</span></span>'; // 곰 12/22
       if (!m.rank) {
-        if (m.rp === null || m.rp === undefined) return '<span class="text-xs text-slate-500">-</span>';
+        if (m.rp === null || m.rp === undefined) return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg('unranked', 26)}<span class="leading-tight"><span class="block text-xs font-bold text-slate-400">배치중</span><span class="block text-[11px] text-slate-400">전적 확인 전 (매일 새벽 갱신)</span></span></span>`; // 신규 가입: 첫 업데이트 전
         return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg('unranked', 26)}<span class="leading-tight"><span class="block text-xs font-bold text-slate-400">배치중</span><span class="block text-[11px] text-slate-500">${m.games}/${RANK_MIN_GAMES}판 · 예상 ${m.rp.toLocaleString()} RP</span></span></span>`;
       }
       return `<span class="inline-flex items-center gap-1.5">${rankMarkSvg(m.rank.key, 36)}<span class="leading-tight"><span class="block text-xs font-bold whitespace-nowrap" style="color:${m.rank.color}">${m.rank.name}${m.rank.div ? ' ' + m.rank.div : ''}</span><span class="block text-[11px] text-slate-400 font-hud whitespace-nowrap">${m.rp.toLocaleString()} RP${rpDeltaHtml(m)}</span>${m.lastSeasonTier ? '<span class="block text-[10px] text-slate-400 whitespace-nowrap" title="지난 시즌 최종 사녹티어">' + escHtml(state.lastSeasonLabel || '지난 시즌') + ' ' + escHtml(m.lastSeasonTier) + '</span>' : ''}</span></span>`;
