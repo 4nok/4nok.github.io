@@ -265,8 +265,8 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     const TREES = /[\u{1F333}\u{1F384}\u{1F332}\u{1F334}\u{1F331}\u{1FAB4}\u{1F38B}\u{1F33F}]\uFE0F?/gu; // 나무 이모지 🌳🎄🌲🌴🌱🪴🎋🌿
     const byNick = new Map();
     const aimByNick = new Map();
-    // 교관 (곰 12/22): 디코 닉네임 끝에 ⛑️ — 설·파고·고기·비니
-    const INSTRUCTOR_IDS = new Set(['4nok_xeol', '4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
+    // 교관 (곰 12/22): 디코 닉네임 끝에 ⛑️ — 파고·고기·비니 (설 제외 12/23)
+    const INSTRUCTOR_IDS = new Set(['4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
     const INSTRUCTOR_MARK = '\u26D1\uFE0F';
     const instByNick = new Map();
     const dcIdByKey = new Map(); // 곰 12/23: 같은 닉네임 디코 계정이 여럿이면 가입신청서 '디코아이디'와 맞는 계정만 클랜원
