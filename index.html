@@ -1958,11 +1958,11 @@
           const btnCls = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold whitespace-nowrap ';
           // 📝 최근 가입신청 (가입신청서 → 클랜원리스트에 들어온 지 7일 이내)
           const ourNames = (state.ingameClans || []).map(c => c.name);
-          const recentJoin = state.members.filter(m => { const d = m.joinDate ? getInactiveDays(m.joinDate) : null; return d !== null && d <= 7 && !String(m.tier || '').startsWith('탈퇴'); })
+          const recentJoin = state.members.filter(m => { const d = m.joinDate ? getInactiveDays(m.joinDate) : null; return d !== null && d <= 7 && !String(m.tier || '').startsWith('탈퇴') && !(ourNames.includes(m.ingame) && m.discord === 'O'); }) // 곰 12/23: 인게임 클랜·디코 둘 다 가입했으면 안 띄움
             .sort((a, b) => String(b.joinDate).localeCompare(String(a.joinDate)));
           const chip = (ok, yes, no) => '<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ' + (ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600') + '">' + (ok ? yes : no) + '</span>';
           const newbieHtml = recentJoin.length
-            ? '<div class="rounded-lg border border-sky-200 bg-sky-50/60 p-3"><div class="text-sm font-bold text-slate-900 mb-1.5">📝 최근 가입신청 ' + recentJoin.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 · 가입신청서 기준)</span></div><div class="space-y-1">'
+            ? '<div class="rounded-lg border border-sky-200 bg-sky-50/60 p-3"><div class="text-sm font-bold text-slate-900 mb-1.5">📝 최근 가입신청 ' + recentJoin.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 · 인게임·디코 가입 다 끝난 사람은 빠짐)</span></div><div class="space-y-1">'
               + recentJoin.map(m => { const d = getInactiveDays(m.joinDate); const inClan = ourNames.includes(m.ingame); return '<div class="flex flex-wrap items-center gap-1.5 text-xs"><b class="text-slate-900">' + escHtml(m.nickname || m.id) + '</b><span class="text-slate-400">' + escHtml(m.id) + ' · ' + (d === 0 ? '오늘' : d + '일 전') + '</span>' + chip(inClan, '인게임 ' + escHtml(m.ingame), '인게임 미가입') + chip(m.discord === 'O', '디코 연결', '디코 미연결') + '<span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600">' + (m.tier === '일반' ? '일반즐겜' : '경쟁티어') + '</span></div>'; }).join('')
               + '</div></div>'
             : '';
