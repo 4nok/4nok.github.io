@@ -1847,6 +1847,14 @@
       const ch = h ? day(h.date) : NaN;
       return !isNaN(join) && !isNaN(ch) && ch - join <= 30 * 86400000;
     }
+    // 소속 표시 = 실제 인게임 클랜 (곰 12/23): 매일 새벽 확인한 본캐·부캐 가입 상태. 4NOK / 4NOK2 / 미가입 / 다른 클랜
+    function ingameLabel(m) {
+      const g = String(m.ingame || '').trim();
+      if (/^4NOK2$/i.test(g)) return '4NOK2';
+      if (/^4NOK$/i.test(g)) return '4NOK';
+      if (!g || g === '없음') return '미가입';
+      return '다른 클랜';
+    }
     function getSortValue(m, key) {
       if (key === 'rp') { const d = dashShow(m); return (d.rp === null || d.rp === undefined) ? null : (d.rank ? d.rp : d.rp - 100000); } // 화면에 보이는 계정(본캐/부캐) 기준
       if (key === 'joinDate' || key === 'lastLogin') {
@@ -2071,7 +2079,7 @@
         return `
           <tr class="${isWarn ? 'bg-red-500/10 ' : ''}hover:bg-tactical-card/60 transition ${isWarn ? 'bg-red-950/10' : ''}">
               <td class="py-3 px-4 whitespace-nowrap">${rankBadgeHtml(dashShow(m))}</td>
-            <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-400">${m.clan}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-xs ${ingameLabel(m) === '미가입' ? 'text-red-400 font-semibold' : 'text-slate-400'}">${ingameLabel(m)}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <a href="#" data-id="${escHtml(m.id)}" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록"
                 class="group inline-flex items-center gap-1.5 font-semibold text-slate-900 hover:text-cyan-700 transition">
@@ -2417,7 +2425,7 @@
           + '<div class="min-w-0 flex-1">'
           +   '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록" class="block font-semibold text-slate-900 truncate hover:text-cyan-700">' + escHtml(m.shownId || m.id) + '</a>'
           + (briefCellHtml(m) ? '<div class="mt-0.5">' + briefCellHtml(m) + '</div>' : '')
-          +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + m.clan + '</span></div>'
+          +   '<div class="text-xs truncate"><span class="font-bold" style="color:' + m.rank.color + '">' + m.rank.name + (m.rank.div ? ' ' + m.rank.div : '') + '</span><span class="text-slate-400"> · ' + (m.nickname || '-') + ' · ' + ingameLabel(m) + '</span></div>'
           + '</div>'
           + '<div class="w-10 sm:w-16 shrink-0 flex items-center justify-end gap-0.5 sm:gap-1">' + honorIconsHtml(m, 26) + '</div>'
           + '<div class="text-right md:text-left w-24 md:w-28 shrink-0 md:pl-2">'
@@ -3723,7 +3731,7 @@
         return '<div class="px-4 py-3.5 ' + (isWarn ? 'bg-red-500/10' : '') + '">'
           + '<div class="flex items-start justify-between gap-3">'
           +   '<div class="min-w-0">'
-          +     '<div class="flex items-center gap-2"><span class="text-[11px] text-slate-400">' + m.clan + '</span></div>'
+          +     '<div class="flex items-center gap-2"><span class="text-[11px] ' + (ingameLabel(m) === '미가입' ? 'text-red-400 font-semibold' : 'text-slate-400') + '">' + ingameLabel(m) + '</span></div>'
           +     '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" class="mt-1.5 block font-semibold text-[15px] text-slate-900 truncate">' + m.id + ' <span class="text-slate-400 text-xs">›</span></a>'
           +     '<div class="text-xs text-slate-400 mt-0.5 truncate">' + (m.nickname || '-') + '</div>'
           +     (briefCellHtml(m) ? '<div class="mt-1">' + briefCellHtml(m) + '</div>' : '')
