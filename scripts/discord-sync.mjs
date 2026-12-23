@@ -269,6 +269,8 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     const INSTRUCTOR_IDS = new Set(['4nok_xeol', '4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
     const INSTRUCTOR_MARK = '\u26D1\uFE0F';
     const instByNick = new Map();
+    const dcIdByKey = new Map(); // 곰 12/23: 같은 닉네임 디코 계정이 여럿이면 가입신청서 '디코아이디'와 맞는 계정만 클랜원
+    const normU = (s) => String(s || '').trim().toLowerCase().replace(/^@/, '');
       const prevByKey = new Map(), oldByKey = new Map(); // 닉변 30일 (과거닉) 표시용 // 에임스코어 기준 [AIM] (C열 55↑ + E열 40↑)
     for (const r of rows) {
       const key = norm(r.nickname);
@@ -276,10 +278,11 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const t0 = targetOf(r, sheet.clans).code;
             const no = t0; // 브리핑 등급은 닉네임에 붙이지 않음 (티어만)
       byNick.set(key, byNick.has(key) ? 'DUP' : no);
-        prevByKey.set(key, r.prevNick ? String(r.prevNick).split('/')[0].replace(/[_\s]*\d+$/, '').trim() : ''); // 과거닉은 년생 빼고 닉만
+        prevByKey.set(key, (r.prevNick && !earlyNickChange(r)) ? String(r.prevNick).split('/')[0].replace(/[_\s]*\d+$/, '').trim() : ''); // 과거닉은 년생 빼고 닉만 · 가입 1달 안 닉변은 표시 안 함 (곰 12/23)
         oldByKey.set(key, new Set((r.nickHist || []).filter(h => h.kind === '닉네임').flatMap(h => [norm(h.from), norm(String(h.from).split('/')[0].replace(/[_\s]*\d+$/, ''))])));
       aimByNick.set(key, !!r.aim); // 같은 닉네임이 2명 이상이면 건너뜀
       instByNick.set(key, INSTRUCTOR_IDS.has(String(r.id || '').trim().toLowerCase()));
+      if (r.discordId) dcIdByKey.set(key, normU(r.discordId));
     }
 
     async function dpatch(path, body) {
@@ -302,6 +305,8 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
     const botTopRole = topRole(meM.roles);
     console.log('봇 최고 역할: ' + (botTopRole ? botTopRole.name + ' (위치 ' + botTopRole.position + ')' : '없음'));
     const STAFF_IDS = new Set(gInfo.roles.filter(x => x.name === '관리자' || x.name === '디코관리자').map(x => x.id));
+    const dcCount = new Map(); // 같은 닉네임 디코 계정 수
+    for (const m of allMembers) { const k = norm(dispOf(m)); if (k) dcCount.set(k, (dcCount.get(k) || 0) + 1); }
     let changed = 0, same = 0, denied = 0;
     const deniedNames = [];
     for (const m of allMembers) {
@@ -309,6 +314,10 @@ if ((process.env.RENAME_NICKS || 'on') !== 'off') {
       const key = norm(display);
       let no = byNick.has(key) ? byNick.get(key) : '';
       if (!byNick.has(key) && !m.roles.some(id => STAFF_IDS.has(id))) no = '손님'; // 시트에 없고 디코에만 있는 사람 = 손님
+      if (no && no !== 'DUP' && no !== '손님' && (dcCount.get(key) || 0) > 1 && dcIdByKey.get(key) && normU(m.user.username) !== dcIdByKey.get(key)) {
+        console.log('같은 닉네임 다른 계정 → 손님: ' + display + ' (@' + m.user.username + ', 가입신청서 디코아이디 ' + dcIdByKey.get(key) + ')');
+        no = m.roles.some(id => STAFF_IDS.has(id)) ? '' : '손님';
+      }
       let next;
       if (no && no !== 'DUP') {
         // 클랜원: [ 티어 ] + 이름 (나무 이모지·기존 [AIM] 제거) — [AIM] 표시는 폐지 (곰 12/22, 시트 기록은 유지)
@@ -544,4 +553,13 @@ if ((process.env.ROLE_REPORT || 'on') !== 'off') {
       console.log('[역할목록] ' + x.position + ' | ' + x.name + ' | id ' + x.id + ' | 인원 ' + (cnt[x.id] || 0) + ' | 채널권한 ' + (ch[x.id] || 0) + ' | 아이콘 ' + (x.icon ? 'O' : (x.unicode_emoji || 'X')) + (x.managed ? ' | 봇역할' : ''));
     }
   } catch (e) { console.log('[역할목록] 실패: ' + e.message); }
+}
+
+// 가입 후 1달(30일) 안에 닉네임을 바꾼 사람은 (과거닉) 표시를 하지 않음 (곰 12/23)
+function earlyNickChange(r) {
+  const day = (x) => { const t = String(x || '').trim(); let m = t.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/); if (m) return Date.UTC(+m[1], m[2] - 1, +m[3]); m = t.match(/^(\d{1,2})[-./](\d{1,2})/); if (m) return Date.UTC(new Date().getUTCFullYear(), m[1] - 1, +m[2]); return NaN; };
+  const join = day(r.joinDate);
+  const h = (r.nickHist || []).filter(x => x.kind === '닉네임').slice(-1)[0];
+  const ch = h ? day(h.date) : NaN;
+  return !isNaN(join) && !isNaN(ch) && ch - join <= 30 * 86400000;
 }
