@@ -1932,7 +1932,8 @@
         const dcFail = admin ? state.members.filter(m => m.discordId && m.discord === 'X').map(m => (m.nickname || m.id) + ' → 디코 "' + m.discordId + '"') : [];
         const noDiscord2 = noDiscord.filter(s => !dcFail.some(d => s.startsWith(d.split(' → ')[0])));
         // 부캐: PUBG에서 못 찾음(오타) · 4NOK/4NOK2에 없음
-        const altIss = admin ? (state.altIssues || []).map(x => x.id + ' → 부캐 "' + x.alt + '" (' + x.kind + ')') : [];
+        const altIss = admin ? (state.altIssues || []).filter(x => !/미가입/.test(x.kind || '')).map(x => // 곰 12/23: 부캐 클랜 미가입은 알림 대신 개인정보에만 표시
+          x.id + ' → 부캐 "' + x.alt + '" (' + x.kind + ')') : [];
         const warnParts = [];
         if (noDiscord2.length) warnParts.push('<div><span class="font-semibold text-amber-300">🎧 디코 서버에서 확인 안 됨 ' + noDiscord2.length + '명</span> — 디코 닉네임이 시트 닉네임과 같은지 확인 후, 다르면 둘 중 하나를 맞춰주세요:</div><div class="text-amber-100">' + escHtml(noDiscord2.join(', ')) + '</div>');
         if (dcFail.length) warnParts.push('<div><span class="font-semibold text-amber-300">🆔 가입신청서 디스코드 아이디로 못 찾음 ' + dcFail.length + '명</span> — 아이디 오타인지 확인 후 시트 \'디코아이디\' 열을 고쳐 주세요:</div><div class="text-amber-100">' + escHtml(dcFail.join(', ')) + '</div>');
@@ -2314,7 +2315,8 @@
       const mark = rank ? '<span class="inline-flex">' + rankMarkSvg(rank.key, 18) + '</span>' : '';
       const info = rank ? '<span style="color:' + rank.color + '" class="font-semibold">' + rank.name + (rank.div ? ' ' + rank.div : '') + '</span> · ' + arp.toLocaleString() + ' RP' : (arp ? '배치 (' + g + '/' + RANK_MIN_GAMES + '판)' : '');
       const idle = m.mainLast && !isActive2w(m.altLast) ? '<span class="text-[10px] text-slate-400">(2주 미접속)</span>' : '';
-      return '<div class="flex flex-wrap items-center gap-1 text-xs text-slate-500 mt-0.5">부캐 <b class="text-slate-700">' + escHtml(m.altId) + '</b>' + mark + (info ? '<span>' + info + '</span>' : '') + idle + '</div>';
+      const notIn = (state.altIssues || []).some(x => x.id === m.id && /미가입/.test(x.kind || '')) ? '<span class="text-[11px] font-semibold text-red-500">· 클랜 미가입</span>' : ''; // 곰 12/23
+      return '<div class="flex flex-wrap items-center gap-1 text-xs text-slate-500 mt-0.5">부캐 <b class="text-slate-700">' + escHtml(m.altId) + '</b>' + mark + (info ? '<span>' + info + '</span>' : '') + idle + notIn + '</div>';
     }
     // 대시보드: 주로 쓰는 아이디 옆에 다른 계정(부캐/본캐)을 티어와 함께 작게
     function altInlineHtml(m) {
