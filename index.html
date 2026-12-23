@@ -693,8 +693,8 @@
           <div class="px-4 sm:px-5 pb-4 text-sm text-slate-300 leading-relaxed space-y-2">
             <p><b class="text-slate-900">교관(Instructor) 시스템</b> — 배그가 어렵다면? 편하게 물어보세요!</p>
             <ul class="list-disc pl-5 space-y-1">
-              <li>현 교관: <b class="text-slate-900">설_89 · 파고_95 · 고기_89 · 비니_95</b> (샷, 투척, 피드백, 세팅 및 장비 추천 등) — 홈페이지에서 아이디 옆 교관 마크로 표시돼요</li>
-              <li>노하우를 공유해 주실 열정 가득한 교관님 상시 모집 중 (설에게 DM · 아이디 <b class="text-slate-900">4nok_Xeol</b>)</li>
+              <li>현 교관: <b class="text-slate-900">파고_95 · 고기_89 · 비니_95</b> (샷, 투척, 피드백, 세팅 및 장비 추천 등) — 홈페이지에서 아이디 옆 교관 마크로 표시돼요</li>
+              <li>노하우를 공유해 주실 열정 가득한 교관님 상시 모집 중 (운영진에게 DM)</li>
               <li>다른 상위 티어 클랜원에게 물어보는 것도 자유입니다.</li>
             </ul>
           </div>
@@ -2670,8 +2670,8 @@
         + '<circle cx="16" cy="16" r="8.6" fill="' + t.color2 + '" stroke="' + t.color + '" stroke-width="1.4"/>'
         + '<text x="16" y="20.4" text-anchor="middle" font-size="12" font-weight="900" font-family="Arial, sans-serif" fill="' + t.color + '">' + grade + '</text></svg>';
     }
-    // 교관 마크 (곰 12/22): 설·파고·고기·비니
-    const INSTRUCTOR_IDS = new Set(['4nok_xeol', '4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
+    // 교관 마크 (곰 12/22): 파고·고기·비니 (설 제외 12/23)
+    const INSTRUCTOR_IDS = new Set(['4nok_pago', '4nok_9o9i-__-', '4nok_vinee']);
     function instructorSvg(size) { // 빨간 헬멧 (곰 12/22, 디코 ⛑️와 같은 느낌)
       return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" class="shrink-0 drop-shadow-sm"><title>교관</title>'
         + '<path d="M5 21 C5 11.5 10.2 6 16 6 C21.8 6 27 11.5 27 21 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>'
