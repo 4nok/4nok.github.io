@@ -1839,6 +1839,14 @@
       renderDashboard();
     }
 
+    // 가입 후 1달(30일) 안에 닉네임을 바꾼 사람은 (과거닉) 표시를 하지 않음 (곰 12/23)
+    function earlyNickChange(r) {
+      const day = (x) => { const t = String(x || '').trim(); let m = t.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/); if (m) return Date.UTC(+m[1], m[2] - 1, +m[3]); m = t.match(/^(\d{1,2})[-./](\d{1,2})/); if (m) return Date.UTC(new Date().getUTCFullYear(), m[1] - 1, +m[2]); return NaN; };
+      const join = day(r.joinDate);
+      const h = (r.nickHist || []).filter(x => x.kind === '닉네임').slice(-1)[0];
+      const ch = h ? day(h.date) : NaN;
+      return !isNaN(join) && !isNaN(ch) && ch - join <= 30 * 86400000;
+    }
     function getSortValue(m, key) {
       if (key === 'rp') { const d = dashShow(m); return (d.rp === null || d.rp === undefined) ? null : (d.rank ? d.rp : d.rp - 100000); } // 화면에 보이는 계정(본캐/부캐) 기준
       if (key === 'joinDate' || key === 'lastLogin') {
@@ -2837,7 +2845,7 @@
       const tierTxt = r ? r.name + (r.div ? ' ' + r.div : '') : (['손님', '대기'].includes(String(m.tier || '').trim()) ? String(m.tier) : '배치');
       html += '<div class="flex items-center gap-3 mb-4">' + (r ? rankMarkSvg(r.key, 44) : '')
         + '<div class="min-w-0"><div class="text-xl font-black truncate">' + escHtml(m.id) + '</div>'
-        + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + (m.prevNick ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div>'
+        + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + ((m.prevNick && !earlyNickChange(m)) ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div>'
         + altModalHtml(m) + '</div>'
         + '<div class="ml-auto text-right"><div class="text-lg font-black" style="color:' + (r ? r.color : '#64748b') + '">' + escHtml(tierTxt) + '</div>'
         + '<div class="text-sm text-slate-500">' + (m.rp != null ? m.rp.toLocaleString() + ' RP' : '-') + (m.rankUnranked && m.rp != null ? ' · 예상' : '') + '</div></div></div>';
