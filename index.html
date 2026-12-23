@@ -1295,7 +1295,23 @@
       if (!isNew && (days === null || days >= KICK_DAYS)) reasons.push('2주 이상 게임/접속 없음');
       if (!isNew && m.dcIdle && m.discord === 'O') reasons.push('디코 2주 미활동 (채팅·음성)'); // 곰 결정 12/20
       if (!isNew && m.companions === 0) reasons.push('2주간 클랜원 동반 0판');
+      // 곰 결정 12/23: 동반독려 대상(최근 7일 접속 · 2주 동반 1~5판)도 강퇴 후보, 독려 DM 보낸 횟수 함께
+      const cmp = Number(m.companions) || 0;
+      if (cmp >= 1 && cmp <= 5 && days !== null && days <= 7 && String(m.tier || '') !== '대기' && m.nickname) {
+        const hh = kickNudgeHist || {}, h = hh[m.id] || hh[String(m.id).toLowerCase()];
+        reasons.push('🤝 동반 적음 (2주 ' + cmp + '판) · 독려DM ' + ((h && h.n) || 0) + '회');
+      }
       return reasons;
+    }
+    // 동반 독려 DM 보낸 횟수 (운영자 전용, 백엔드 dmHistory)
+    var kickNudgeHist = null, kickNudgeLoading = false;
+    function loadKickNudgeHist() {
+      if (kickNudgeHist !== null || kickNudgeLoading || !isAdmin()) return;
+      kickNudgeLoading = true;
+      briefPost({ action: 'dmHistory', adminKey: getAdminKey() })
+        .then(j => { kickNudgeHist = (j && j.history) || {}; })
+        .catch(() => { kickNudgeHist = {}; })
+        .finally(() => { kickNudgeLoading = false; try { renderDashboard(); } catch (e) {} });
     }
 
     function getInactiveDays(dateStr) {
@@ -1999,6 +2015,7 @@
       const counts = {};
       let dmgSum = 0;
       let inactive30Count = 0;
+      if (admin) loadKickNudgeHist();
 
       clanScoped.forEach(m => {
         if (m.rank) counts[m.rank.key] = (counts[m.rank.key] || 0) + 1;
