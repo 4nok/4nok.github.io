@@ -236,8 +236,8 @@
     <!-- ========================================== -->
     <section id="tab-dashboard" class="hidden space-y-6">
 
-      <!-- 상단 요약 카드 4종 -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- 상단 요약 카드 (클랜 평균 딜량 카드는 곰 12/23 삭제) -->
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <div class="hud-box p-3.5 sm:p-5 rounded-lg">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold tracking-wider text-slate-400">총 클랜원 수</span>
@@ -257,18 +257,6 @@
           </div>
           <div id="statTierDist" class="grid grid-cols-4 gap-1.5 text-center mt-1"></div>
           <div id="statTierBar" class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex mt-3"></div>
-        </div>
-
-        <div class="hud-box p-3.5 sm:p-5 rounded-lg">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold tracking-wider text-slate-400">클랜 평균 딜량</span>
-            <span class="p-1.5 rounded-lg bg-cyan-50 text-cyan-700">🎯</span>
-          </div>
-          <div class="flex items-baseline gap-2">
-            <span id="statAvgDamage" class="text-2xl sm:text-3xl font-hud font-bold text-cyan-700">0</span>
-            <span class="text-xs text-slate-400">평균 딜량</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-2">구글 시트 실시간 데이터 기준</p>
         </div>
 
         <div id="kickCard" class="hidden hud-box p-3.5 sm:p-5 rounded-lg border-red-500/30">
@@ -2017,7 +2005,7 @@
       });
 
       const avgDmg = clanScoped.length ? Math.round(dmgSum / clanScoped.length) : 0;
-      document.getElementById('statAvgDamage').textContent = avgDmg;
+      const avgDmgEl = document.getElementById('statAvgDamage'); if (avgDmgEl) avgDmgEl.textContent = avgDmg; // 카드 삭제됨
       document.getElementById('statInactiveCount').textContent = inactive30Count;
       renderKickWithdrawn(inactive30Count); // + 탈퇴했는데 인게임 클랜에 남은 사람
 
