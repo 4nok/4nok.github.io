@@ -3040,7 +3040,14 @@
       }
       const box = document.getElementById('nickAdminBox');
       if (!box) return;
-      const items = nickAdminCache || [];
+      // 곰 12/23: 같은 사람·같은 내용의 중복 신청은 1건만 (가장 최근 것), 처리하면 중복분도 함께 닫힘
+      const groups = new Map();
+      (nickAdminCache || []).forEach(x => {
+        const k = [String(x.id).toLowerCase(), x.kind, String(x.from).toLowerCase(), String(x.to).toLowerCase()].join('|');
+        const g = groups.get(k);
+        if (g) { g.rows.push(x.row); Object.assign(g, x, { rows: g.rows }); } else groups.set(k, Object.assign({}, x, { rows: [x.row] }));
+      });
+      const items = [...groups.values()];
       if (!items.length) { box.innerHTML = modeAdminHtml(); return; }
       const badge = s => s === '확인대기' ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">디코 ✅ 대기</span>'
         : s === '승인필요' ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">승인 필요</span>'
@@ -3050,15 +3057,18 @@
           + '<span class="text-slate-400">' + escHtml(x.date) + '</span>'
           + '<span>' + escHtml(x.id) + ' · ' + (x.kind === '아이디' ? '아이디 ' : '') + '<s class="text-slate-400">' + escHtml(x.from) + '</s> → <b>' + escHtml(x.to) + '</b></span>'
           + (x.memo ? '<span class="text-slate-400">(' + escHtml(x.memo) + ')</span>' : '')
-          + (x.kind === '닉네임' && x.status !== '확인필요' ? '<button type="button" onclick="nickDecide(' + x.row + ', true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>' : '')
-          + '<button type="button" onclick="nickDecide(' + x.row + ', false)" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">' + (x.status === '확인필요' ? '닫기' : '거절') + '</button></div>').join('')
+          + (x.rows.length > 1 ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">같은 신청 ' + x.rows.length + '번</span>' : '')
+          + (x.kind === '닉네임' && x.status !== '확인필요' ? '<button type="button" onclick="nickDecide(' + x.row + ', true, \'' + x.rows.join(',') + '\')" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>' : '')
+          + '<button type="button" onclick="nickDecide(' + x.row + ', false, \'' + x.rows.join(',') + '\')" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">' + (x.status === '확인필요' ? '닫기' : '거절') + '</button></div>').join('')
         + modeAdminHtml();
     }
-    async function nickDecide(row, ok) {
-      if (!window.confirm(ok ? '이 닉변을 승인할까요? 시트 닉네임이 바로 바뀌어요.' : '이 신청을 거절(닫기)할까요?')) return;
+    async function nickDecide(row, ok, allRows) {
+      const dups = String(allRows || '').split(',').map(Number).filter(r => r && r !== row);
+      if (!window.confirm((ok ? '이 닉변을 승인할까요? 시트 닉네임이 바로 바뀌어요.' : '이 신청을 거절(닫기)할까요?') + (dups.length ? '\n(같은 중복 신청 ' + dups.length + '건도 함께 닫혀요)' : ''))) return;
       try {
         const j = await briefPost({ action: ok ? 'nickApprove' : 'nickReject', adminKey: getAdminKey(), row: row });
-        showToast(j && j.status === 'success' ? (ok ? '✅ 닉변 승인: ' + (j.message || '') : '닫았어요') : '⚠️ ' + ((j && j.message) || '처리 실패'));
+        if (j && j.status === 'success') for (const r of dups) { try { await briefPost({ action: 'nickReject', adminKey: getAdminKey(), row: r }); } catch (e) {} }
+        showToast(j && j.status === 'success' ? (ok ? '✅ 닉변 승인: ' + (j.message || '') : '닫았어요') + (dups.length ? ' (중복 ' + dups.length + '건 정리)' : '') : '⚠️ ' + ((j && j.message) || '처리 실패'));
       } catch (e) { showToast('⚠️ 처리 실패'); }
       loadNickAdmin(true);
     }
