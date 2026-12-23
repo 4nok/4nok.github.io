@@ -1053,7 +1053,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), discordId: String(raw.discordId || '').trim(), dcIdle: !!raw.dcIdle, id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { playDays14: Number(raw.playDays14) || 0, dcDays14: Number(raw.dcDays14) || 0, dcLast: String(raw.dcLast || ''), nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), discordId: String(raw.discordId || '').trim(), dcIdle: !!raw.dcIdle, id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -1105,6 +1105,7 @@
         state.updateError = payload.updateError || null; // 업데이트 실패 기록 (관리자 배너)
         state.lastSeasonLabel = payload.lastSeasonLabel || '';
         state.ingameClans = Array.isArray(payload.clans) ? payload.clans : [];
+        state.moveTrack = payload.moveTrack || {}; // 1녹 이동 추천 기록 시작일 (곰 12/23)
         state.scrims = Array.isArray(payload.scrims) ? payload.scrims : []; // 내전 기록
         state.matchScores = (payload.matchScores && typeof payload.matchScores === 'object') ? payload.matchScores : {}; // 판별 배점
         state.altIssues = Array.isArray(payload.altIssues) ? payload.altIssues : []; // 부캐 확인 필요
@@ -1958,10 +1959,24 @@
               + recentJoin.map(m => { const d = getInactiveDays(m.joinDate); const inClan = ourNames.includes(m.ingame); return '<div class="flex flex-wrap items-center gap-1.5 text-xs"><b class="text-slate-900">' + escHtml(m.nickname || m.id) + '</b><span class="text-slate-400">' + escHtml(m.id) + ' · ' + (d === 0 ? '오늘' : d + '일 전') + '</span>' + chip(inClan, '인게임 ' + escHtml(m.ingame), '인게임 미가입') + chip(m.discord === 'O', '디코 연결', '디코 미연결') + '<span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600">' + (m.tier === '일반' ? '일반즐겜' : '경쟁티어') + '</span></div>'; }).join('')
               + '</div></div>'
             : '';
+          // 🔼 1녹 이동 추천 (곰 12/23): 2녹에서 2주간 클랜원 동반 40판↑ · 플레이 8일↑ · 디코 5일↑
+          const mt = state.moveTrack || {};
+          const trackDays = s => s ? Math.floor((Date.now() - Date.parse(s + 'T00:00:00+09:00')) / 86400000) : 0;
+          const moveFull = trackDays(mt.play) >= 14 && trackDays(mt.dc) >= 14;
+          const oneClan = (state.ingameClans || []).find(x => x.label === '1녹');
+          const movePool = state.members.filter(m => ingameLabel(m) === '4NOK2' && !/^(손님|대기|탈퇴)/.test(String(m.tier || '')) && m.joinDate && getInactiveDays(m.joinDate) >= 14);
+          const moveOk = m => { const comp = Number(m.companions) || 0; if (moveFull) return comp >= 40 && (m.playDays14 || 0) >= 8 && (m.dcDays14 || 0) >= 5; const ld = m.lastLogin ? getInactiveDays(m.lastLogin) : 99; const dd = m.dcLast ? getInactiveDays(m.dcLast) : 99; return comp >= 40 && ld <= 3 && dd <= 7; };
+          const moveRec = movePool.filter(moveOk).sort((a, b) => (Number(b.companions) || 0) - (Number(a.companions) || 0));
+          const moveStat = m => '동반 ' + (Number(m.companions) || 0) + '판' + (moveFull ? ' · 플레이 ' + (m.playDays14 || 0) + '일 · 디코 ' + (m.dcDays14 || 0) + '일' : ' · 최근 접속 ' + (m.lastLogin || '-') + ' · 디코 ' + (m.dcLast || '-'));
+          const moveHtml = '<div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3"><div class="text-sm font-bold text-slate-900 mb-1">🔼 1녹 이동 추천 ' + moveRec.length + '명 <span class="text-xs font-normal text-slate-400">(2녹 · 최근 2주 · 1녹 지금 ' + (oneClan ? oneClan.memberCount + '명' : '-') + ')</span></div>'
+            + '<div class="text-[11px] text-slate-500 mb-1.5">기준: 클랜원 동반 40판↑ · 2주 중 플레이 8일↑ · 디코 채팅·음성 5일↑ (2녹 가입 2주 지난 사람)' + (moveFull ? '' : '<br>⏳ 날짜별 기록을 모으는 중이라 ' + (mt.play || '오늘') + '부터 2주 동안은 임시 기준(동반 40판↑ · 3일 안 접속 · 7일 안 디코 활동)으로 판단해요') + '</div>'
+            + (moveRec.length ? moveRec.map(m => '<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded bg-white border border-emerald-200 text-xs text-slate-700"><b>' + escHtml(m.nickname || m.id) + '</b> <span class="text-slate-400">' + escHtml(moveStat(m)) + '</span></span>').join('') : '<span class="text-xs text-slate-400">지금은 대상자가 없어요. (2녹 관찰 ' + movePool.length + '명)</span>')
+            + '</div>';
           ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-amber-500 space-y-3';
           ccBox.innerHTML = '<div class="font-bold text-slate-900">🛡️ 운영자 확인 <span class="text-xs font-normal text-slate-400">(운영자 전용)</span></div>'
             + newbieHtml
             + (igHtml ? '<div class="rounded-lg border border-slate-200 bg-white/70 p-3 text-sm">' + igHtml + '</div>' : '')
+            + moveHtml
             + (warnHtml ? '<div class="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200 space-y-1"><div class="text-sm font-bold text-slate-900 mb-1">⚠️ 확인 필요</div>' + warnHtml + '</div>' : '')
             + '<div id="nickAdminBox"></div>'
             + sec('📨 DM 보내기', ''
