@@ -1916,7 +1916,7 @@
       const ccBox = document.getElementById('clanCountBox');
       if (ccBox) {
         const ig = state.ingameClans || [];
-        if (isAdmin() && ig.length) {
+        if ((isAdmin() || isStaff()) && ig.length) { // 곰 12/24: 신입맞이도 봄 (미추방 줄은 관리자만)
           const mainClan = ig[0] || {}; const inGameTotal = Number(mainClan.memberCount) || 0; // 누락 계산은 1녹(4NOK) 기준 — 2녹은 시트에서 관리하지 않음
           const sheetActive = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기').length;
           const notJoined = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기' && m.ingame && !ig.some(c => c.name === m.ingame) && !isPendingNewbie(m)).map(m => m.id);
@@ -1930,7 +1930,7 @@
             + (missing > 0 ? ' → <b class="text-red-400">인게임에는 있는데 시트에 없는 사람 ' + missing + '명</b> (신규 가입자 누락 확인)' : ' → <span class="text-emerald-400">누락 없음</span>') + '</div>'
             + (pending.length ? '<div class="mt-1 text-xs text-sky-600">⏳ 인게임 가입 대기 중인 신입 ' + pending.length + '명 (시트엔 있는데 아직 클랜 가입 안 함): ' + pending.map(m => escHtml(m.nickname || m.id) + ' (가입 ' + getInactiveDays(m.joinDate) + '일째)').join(', ') + ' · 가입 48시간 뒤에도 미가입이면 가입 안내 DM이 자동으로 가요</div>' : '')
             + (notJoined.length ? '<div class="mt-1 text-xs text-red-400">🚪 인게임 탈퇴됨 (시트 정리 필요): ' + notJoined.join(', ') + '</div>' : '')
-            + (notKicked.length ? '<div class="mt-1 text-xs text-amber-400">⚠️ 인게임 미추방 (대기인데 아직 클랜에 있음): ' + notKicked.join(', ') + '</div>' : '');
+            + (notKicked.length && isAdmin() ? '<div class="mt-1 text-xs text-amber-400">⚠️ 인게임 미추방 (대기인데 아직 클랜에 있음): ' + notKicked.join(', ') + '</div>' : '');
           } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       renderRankGuide();
@@ -1940,12 +1940,12 @@
       // 운영자 전용 경고: 디코에서 확인 안 되는 클랜원 (닉네임 확인 후 체크)
       const adminWarn = document.getElementById('adminWarnBanner');
       if (adminWarn) {
-        const noDiscord = admin ? state.members.filter(m => m.discord === 'X' && String(m.tier || '') !== '손님').map(m => (m.nickname || '-') + ' (' + m.id + ')') : [];
+        const noDiscord = (admin || isStaff()) ? state.members.filter(m => m.discord === 'X' && String(m.tier || '') !== '손님').map(m => (m.nickname || '-') + ' (' + m.id + ')') : [];
         // 가입신청서에 디스코드 아이디를 적었는데 디코에서 못 찾은 사람 (아이디 오타 가능성)
-        const dcFail = admin ? state.members.filter(m => m.discordId && m.discord === 'X').map(m => (m.nickname || m.id) + ' → 디코 "' + m.discordId + '"') : [];
+        const dcFail = (admin || isStaff()) ? state.members.filter(m => m.discordId && m.discord === 'X').map(m => (m.nickname || m.id) + ' → 디코 "' + m.discordId + '"') : [];
         const noDiscord2 = noDiscord.filter(s => !dcFail.some(d => s.startsWith(d.split(' → ')[0])));
         // 부캐: PUBG에서 못 찾음(오타) · 4NOK/4NOK2에 없음
-        const altIss = admin ? (state.altIssues || []).filter(x => !/미가입/.test(x.kind || '')).map(x => // 곰 12/23: 부캐 클랜 미가입은 알림 대신 개인정보에만 표시
+        const altIss = (admin || isStaff()) ? (state.altIssues || []).filter(x => !/미가입/.test(x.kind || '')).map(x => // 곰 12/23: 부캐 클랜 미가입은 알림 대신 개인정보에만 표시
           x.id + ' → 부캐 "' + x.alt + '" (' + x.kind + ')') : [];
         const warnParts = [];
         if (noDiscord2.length) warnParts.push('<div><span class="font-semibold text-amber-300">🎧 디코 서버에서 확인 안 됨 ' + noDiscord2.length + '명</span> — 디코 닉네임이 시트 닉네임과 같은지 확인 후, 다르면 둘 중 하나를 맞춰주세요:</div><div class="text-amber-100">' + escHtml(noDiscord2.join(', ')) + '</div>');
@@ -2008,6 +2008,9 @@
             ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-sky-500 space-y-3';
             ccBox.innerHTML = '<div class="font-bold text-slate-900">🙋 신입맞이 <span class="text-xs font-normal text-slate-400">(' + escHtml(getStaffName()) + ' · 신입 가입·닉변·아이디 변경 확인)</span></div>'
               + (newbieHtml || '<div class="text-xs text-slate-400">최근 7일 가입신청 중 따로 확인할 사람이 없어요.</div>')
+              + (igHtml ? '<div class="rounded-lg border border-slate-200 bg-white/70 p-3 text-sm">' + igHtml + '</div>' : '') // 곰 12/24: 인게임 클랜 체크·1녹 이동 추천·확인 필요도
+              + moveHtml
+              + (warnHtml ? '<div class="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200 space-y-1"><div class="text-sm font-bold text-slate-900 mb-1">⚠️ 확인 필요</div>' + warnHtml + '</div>' : '')
               + '<div id="nickAdminBox"><div class="text-xs text-slate-400">닉변·아이디 변경 신청 불러오는 중…</div></div>';
           }
           loadNickAdmin(); if (admin) { loadGuestBc(); loadStaffAdmin(); }
