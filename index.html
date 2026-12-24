@@ -1297,7 +1297,7 @@
       if (!isNew && m.companions === 0) reasons.push('2주간 클랜원 동반 0판');
       // 곰 결정 12/23: 동반독려 대상(최근 7일 접속 · 2주 동반 1~5판)도 강퇴 후보, 독려 DM 보낸 횟수 함께
       const cmp = Number(m.companions) || 0;
-      if (cmp >= 1 && cmp <= 5 && days !== null && days <= 7 && String(m.tier || '') !== '대기' && m.nickname) {
+      if (!isNew && cmp >= 1 && cmp <= 5 && days !== null && days <= 7 && String(m.tier || '') !== '대기' && m.nickname) {
         const hh = kickNudgeHist || {}, h = hh[m.id] || hh[String(m.id).toLowerCase()];
         reasons.push('🤝 동반 적음 (2주 ' + cmp + '판) · 독려DM ' + ((h && h.n) || 0) + '회');
       }
@@ -3649,6 +3649,7 @@
         const t = String(m.tier || '');
         if (t === '손님' || t === '대기' || t.startsWith('탈퇴') || !m.nickname) return false;
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
+        if (m.joinDate && getInactiveDays(m.joinDate) < KICK_DAYS) return false; // 곰 12/24: 가입 2주 이내 신입은 제외
         return days !== null && days <= 7 && (Number(m.companions) || 0) <= 5; // 판수와 상관없이 최근 접속했는데 클랜원과 안 하는 사람
       }).sort((a, b) => (Number(b.games) || 0) - (Number(a.games) || 0));
     }
