@@ -3085,13 +3085,13 @@
           + '<span>' + escHtml(x.id) + ' · ' + (x.kind === '아이디' ? '아이디 ' : '') + '<s class="text-slate-400">' + escHtml(x.from) + '</s> → <b>' + escHtml(x.to) + '</b></span>'
           + (x.memo ? '<span class="text-slate-400">(' + escHtml(x.memo) + ')</span>' : '')
           + (x.rows.length > 1 ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">같은 신청 ' + x.rows.length + '번</span>' : '')
-          + (x.kind === '닉네임' && x.status !== '확인필요' ? '<button type="button" onclick="nickDecide(' + x.row + ', true, \'' + x.rows.join(',') + '\')" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>' : '')
+          + ((x.kind === '닉네임' && x.status !== '확인필요') || x.kind === '아이디' ? '<button type="button" onclick="nickDecide(' + x.row + ', true, \'' + x.rows.join(',') + '\')" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold">승인</button>' : '') // 곰 12/24: 아이디 변경도 승인 (PUBG 다시 확인 후 시트 반영)
           + '<button type="button" onclick="nickDecide(' + x.row + ', false, \'' + x.rows.join(',') + '\')" class="px-2 py-0.5 rounded border border-slate-300 text-slate-600">' + (x.status === '확인필요' ? '닫기' : '거절') + '</button></div>').join('')
         + modeAdminHtml();
     }
     async function nickDecide(row, ok, allRows) {
       const dups = String(allRows || '').split(',').map(Number).filter(r => r && r !== row);
-      if (!window.confirm((ok ? '이 닉변을 승인할까요? 시트 닉네임이 바로 바뀌어요.' : '이 신청을 거절(닫기)할까요?') + (dups.length ? '\n(같은 중복 신청 ' + dups.length + '건도 함께 닫혀요)' : ''))) return;
+      if (!window.confirm((ok ? '이 변경을 승인할까요? 시트에 바로 반영돼요.\n(아이디 변경은 PUBG에서 새 아이디를 다시 확인한 뒤 바뀌어요)' : '이 신청을 거절(닫기)할까요?') + (dups.length ? '\n(같은 중복 신청 ' + dups.length + '건도 함께 닫혀요)' : ''))) return;
       try {
         const j = await briefPost({ action: ok ? 'nickApprove' : 'nickReject', adminKey: getAdminKey(), row: row });
         if (j && j.status === 'success') for (const r of dups) { try { await briefPost({ action: 'nickReject', adminKey: getAdminKey(), row: r }); } catch (e) {} }
