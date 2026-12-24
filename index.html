@@ -3106,12 +3106,11 @@
         + '<div class="text-2xl font-black text-cyan-600">→</div>'
         + '<div class="min-w-0"><div class="text-[11px] text-slate-400">변경 후</div><div class="text-lg font-black text-slate-900 break-all">' + escHtml(y.to) + '</div></div>'
         + '</div></div>';
-      let html = change(x)
-        + '<div class="mt-2">' + tbl(
+      let html = '<div class="font-bold mb-1.5">📝 신청 정보</div>' + tbl(
         row('신청 시각', escHtml(x.date))
         + row('상태', escHtml(st))
         + (x.rows && x.rows.length > 1 ? row('같은 신청', x.rows.length + '번 (가장 최근 것 기준)') : '')
-        + (x.memoFull || x.memo ? row('처리 메모', escHtml(x.memoFull || x.memo)) : '')) + '</div>';
+        + (x.memoFull || x.memo ? row('처리 메모', escHtml(x.memoFull || x.memo)) : ''));
       const others = (window._nickItems || []).filter(y => y !== x && lc(y.id) === lc(x.id));
       if (others.length) html += '<div class="mt-2 text-xs text-slate-500">같은 사람의 다른 신청: ' + others.map(y => '<button type="button" onclick="nickDetail(' + (window._nickItems || []).indexOf(y) + ')" class="underline text-cyan-700">' + (y.kind === '아이디' ? '아이디 ' : '닉네임 ') + escHtml(y.from) + ' → ' + escHtml(y.to) + '</button>').join(' · ') + '</div>';
       html += '<div class="font-bold mt-4 mb-1.5">👤 지금 시트 정보</div>' + (m ? tbl(
@@ -3124,6 +3123,7 @@
       const hist = m ? (m.nickHist || []).slice().reverse() : [];
       if (hist.length) html += '<div class="font-bold mt-4 mb-1.5">🪪 지난 변경 기록</div><div class="rounded-lg border border-slate-200 divide-y divide-slate-100 text-sm">'
         + hist.map(h => '<div class="px-3 py-1.5 flex items-center gap-2"><span class="text-xs text-slate-400 w-20 flex-none">' + escHtml(h.date) + '</span><span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">' + escHtml(h.kind) + '</span><span class="text-slate-400">' + escHtml(h.from) + '</span> → <b>' + escHtml(h.to) + '</b></div>').join('') + '</div>';
+      html += '<div class="mt-4">' + change(x) + '</div>'; // 곰 12/24: 변경 내용은 맨 아래 (버튼 바로 위)
       const canOk = (x.kind === '닉네임' && x.status !== '확인필요') || x.kind === '아이디';
       html += '<div class="flex flex-wrap gap-2 mt-4">'
         + (canOk ? '<button type="button" onclick="nickDecide(' + x.row + ', true, \'' + x.rows.join(',') + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold">승인</button>' : '')
