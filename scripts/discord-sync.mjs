@@ -116,6 +116,16 @@ try {
   for (const [n, ids] of cand) if (ids.length === 1) ALIAS.set(ids[0], n);
   if (ALIAS.size) console.log('손님→클랜원 자동 매칭 ' + ALIAS.size + '명: ' + [...ALIAS.values()].join(', '));
   for (const n of ALIAS.values()) names.push(n); // 시트 '디코' 열 O 표시
+  // 곰 12/24: 가입신청서 디코아이디로 못 찾은 사람 → 서버에 비슷한 계정이 있는지 진단 로그
+  try {
+    const matchedNicks = new Set([...ALIAS.values()].map(normA));
+    for (const m of allMembers) matchedNicks.add(normA(m.nick || m.user.global_name || m.user.username));
+    for (const r of (pre.data || [])) {
+      const want = normA(r.discordId); if (!want || matchedNicks.has(normA(r.nickname))) continue;
+      const near = allMembers.filter(m => [m.user.username, m.user.global_name, m.nick].some(x => { const k = normA(x); return k && (k === want || k.includes(want) || want.includes(k) && k.length >= 3); }));
+      console.log('[디코진단] ' + r.nickname + ' (가입신청서 디코아이디 ' + r.discordId + ') → 서버 후보 ' + (near.length ? near.map(m => '@' + m.user.username + ' / ' + (m.user.global_name || '-') + ' / ' + (m.nick || '-')).join(' ; ') : '없음 (서버 미입장 또는 아이디 다름)'));
+    }
+  } catch (e) { console.log('[디코진단] 오류 ' + e.message); }
 } catch (e) { console.log('자동 매칭 실패: ' + e.message); }
 const dispOf = (m) => ALIAS.has(m.user.id) ? ALIAS.get(m.user.id).replace(/\//g, '_') : (m.nick || m.user.global_name || m.user.username || '');
 
