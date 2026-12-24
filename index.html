@@ -1764,12 +1764,16 @@
     function isAdmin() {
       return !!getAdminKey();
     }
+    // 곰 12/24: 신입맞이 운영진 (코드 로그인 · 신입 가입·닉변·아이디 변경 확인/처리만)
+    function getStaffCode() { try { return localStorage.getItem('4nok_staff_code') || ''; } catch (e) { return ''; } }
+    function getStaffName() { try { return localStorage.getItem('4nok_staff_name') || ''; } catch (e) { return ''; } }
+    function isStaff() { return !isAdmin() && !!getStaffCode(); }
 
     function renderAdminButton() {
       try { if (!(isJudge() || isAdmin())) judgeMine = null; else ensureJudgeMine(); } catch (e) {}
       const btn = document.getElementById('adminBtn');
       if (!isAdmin()) { const sb = document.getElementById('syncBanner'); if (sb) sb.classList.add('hidden'); } // 동기화 알림은 운영자만
-      if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : isJudge() ? '🎙️ 심사위원 모드 (로그아웃)' : '🔒 관리자 로그인';
+      if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : isStaff() ? '🙋 신입맞이 ' + getStaffName() + ' (로그아웃)' : isJudge() ? '🎙️ 심사위원 모드 (로그아웃)' : '🔒 관리자 로그인';
       const upBtn = document.getElementById('oneClickUpdateBtn');
       if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
       const rBtn = document.getElementById('judgeRecordBtn');
@@ -1784,14 +1788,15 @@
     }
 
     async function toggleAdmin() {
-      if (isAdmin() || isJudge()) {
-        if (!confirm('관리자 모드를 끝낼까요?')) return;
+      if (isAdmin() || isJudge() || isStaff()) {
+        if (!confirm(isStaff() ? '신입맞이 모드를 끝낼까요?' : '관리자 모드를 끝낼까요?')) return;
+        try { localStorage.removeItem('4nok_staff_code'); localStorage.removeItem('4nok_staff_name'); } catch (e) {}
         try { localStorage.removeItem('4nok_admin_key'); localStorage.removeItem('4nok_judge_code'); localStorage.removeItem('4nok_judge_nick'); localStorage.removeItem('4nok_judge_range'); } catch (e) {}
         judgeMine = null;
         renderDashboard();
         return;
       }
-      const key = (window.prompt('관리자 비밀번호를 입력하세요') || '').trim();
+      const key = (window.prompt('관리자 비밀번호 또는 신입맞이 코드를 입력하세요') || '').trim();
       if (!key) return;
       try {
         const json = await briefPost({ action: 'verify', adminKey: key });
@@ -1801,8 +1806,16 @@
           renderDashboard();
           return;
         }
-        // 심사위원 코드 로그인 삭제 (곰 12/22, 브리핑 심사 폐지) — 관리자 비밀번호만
-        showToast('❌ 비밀번호가 올바르지 않습니다.');
+        // 심사위원 코드 로그인 삭제 (곰 12/22, 브리핑 심사 폐지)
+        // 곰 12/24: 신입맞이 운영진 코드 로그인
+        const sj = await briefPost({ action: 'staffLogin', staffCode: key });
+        if (sj && sj.status === 'success') {
+          try { localStorage.setItem('4nok_staff_code', key); localStorage.setItem('4nok_staff_name', sj.name || ''); } catch (e) {}
+          showToast('🙋 신입맞이 ' + escHtml(sj.name || '') + '님, 로그인됐어요');
+          renderAdminButton(); renderDashboard();
+          return;
+        }
+        showToast('❌ ' + ((sj && sj.message) || '비밀번호가 올바르지 않습니다.'));
       } catch (e) {
         showToast('⚠️ 서버 연결 실패: ' + e.message);
       }
@@ -1943,7 +1956,7 @@
       }
       // 운영자 확인 카드 하나로 합치기: 인게임 클랜 체크 + 디코 확인 필요 + 동반 독려 대상 (관리자만)
       if (ccBox) {
-        if (admin) {
+        if (admin || isStaff()) { // 곰 12/24: 신입맞이 운영진은 가입·닉변 부분만
           const igHtml = ccBox.className === 'hidden' ? '' : ccBox.innerHTML;
           const warnList = document.getElementById('adminWarnList');
           const warnHtml = warnList ? warnList.innerHTML.trim() : '';
@@ -1986,11 +1999,18 @@
             + moveHtml
             + (warnHtml ? '<div class="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-200 space-y-1"><div class="text-sm font-bold text-slate-900 mb-1">⚠️ 확인 필요</div>' + warnHtml + '</div>' : '')
             + '<div id="nickAdminBox"></div>'
+            + '<div id="staffAdminBox"></div>'
             + sec('📨 DM 보내기', ''
               + dmRow('🤝 동반 독려 <span class="text-xs font-normal text-slate-400">' + nudge.length + '명</span>', '최근 7일 접속 · 2주 클랜원 동반 5판 이하<div class="mt-1">' + nudgeHtml + '</div>',
                   '<div class="flex flex-wrap justify-end gap-2"><button type="button" onclick="openNudgeModal()" class="' + btnCls + 'border-amber-300 bg-white text-amber-700 hover:bg-amber-50">📨 동반 독려 DM' + (nudge.length ? ' (' + nudge.length + '명)' : '') + '</button><button type="button" onclick="nudgePreviewShow()" class="' + btnCls + 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50">문구 보기</button></div>')
               + dmRow('🏝️ [손님] 사녹클랜 권유', '디코 [손님] 중 미가입자에게 10분마다 20명씩, 한 번만<div id="guestBcStatus" class="mt-1"></div>', '<div id="guestBcBox"></div>'));
-          loadNickAdmin(); loadGuestBc();
+          if (!admin) {
+            ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-sky-500 space-y-3';
+            ccBox.innerHTML = '<div class="font-bold text-slate-900">🙋 신입맞이 <span class="text-xs font-normal text-slate-400">(' + escHtml(getStaffName()) + ' · 신입 가입·닉변·아이디 변경 확인)</span></div>'
+              + (newbieHtml || '<div class="text-xs text-slate-400">최근 7일 가입신청 중 따로 확인할 사람이 없어요.</div>')
+              + '<div id="nickAdminBox"><div class="text-xs text-slate-400">닉변·아이디 변경 신청 불러오는 중…</div></div>';
+          }
+          loadNickAdmin(); if (admin) { loadGuestBc(); loadStaffAdmin(); }
           } else { ccBox.className = 'hidden'; ccBox.innerHTML = ''; }
       }
       const idWarn = document.getElementById('idWarnBanner');
@@ -2732,6 +2752,7 @@
     function judgeAuth(p) { return isAdmin() ? Object.assign(p, { adminKey: getAdminKey() }) : Object.assign(p, { code: getJudgeCode() }); }
     function escHtml(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
     async function briefPost(payload) {
+      if (payload && !payload.adminKey && !payload.staffCode && typeof isStaff === 'function' && isStaff()) payload = Object.assign({}, payload, { staffCode: getStaffCode() }); // 곰 12/24: 신입맞이
       const res = await fetch(BACKEND_WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
       return res.json();
     }
@@ -3058,8 +3079,34 @@
       document.body.appendChild(ov);
     }
 
+    // 곰 12/24: 신입맞이 운영진 관리 (관리자 전용) — 코드는 서버에 해시로만 저장
+    async function loadStaffAdmin() {
+      const box = document.getElementById('staffAdminBox');
+      if (!box || !isAdmin()) return;
+      let list = [];
+      try { const j = await briefPost({ action: 'staffList', adminKey: getAdminKey() }); list = (j && j.staff) || []; } catch (e) {}
+      box.innerHTML = '<div class="rounded-lg border border-sky-200 bg-sky-50/40 p-3"><div class="text-sm font-bold text-slate-900 mb-1.5">🙋 신입맞이 운영진 ' + list.length + '명 <span class="text-xs font-normal text-slate-400">(코드로 로그인 · 신입 가입·닉변·아이디 변경 확인과 승인만 가능)</span></div>'
+        + (list.length ? list.map(s => '<span class="inline-flex items-center gap-1 mr-1.5 mb-1 px-2 py-0.5 rounded bg-white border border-sky-200 text-xs"><b>' + escHtml(s.name) + '</b><span class="text-slate-400">' + escHtml(String(s.at || '').slice(5, 16)) + '</span><button type="button" onclick="staffRemove(\'' + encodeURIComponent(s.name) + '\')" class="text-red-500 font-bold ml-0.5" title="빼기">✕</button></span>').join('') : '<div class="text-xs text-slate-400 mb-1">아직 없어요.</div>')
+        + '<div class="flex flex-wrap items-center gap-1.5 mt-1.5"><input id="staffNameIn" placeholder="이름 (예: 설)" class="px-2 py-1 rounded border border-slate-300 text-xs w-28"><input id="staffCodeIn" type="password" autocomplete="new-password" placeholder="로그인 코드" class="px-2 py-1 rounded border border-slate-300 text-xs w-28"><button type="button" onclick="staffAdd()" class="px-2.5 py-1 rounded bg-sky-600 text-white text-xs font-bold">추가</button></div></div>';
+    }
+    async function staffAdd() {
+      const nIn = document.getElementById('staffNameIn'), cIn = document.getElementById('staffCodeIn');
+      const name = ((nIn && nIn.value) || '').trim(), code = ((cIn && cIn.value) || '').trim();
+      if (!name || !code) { showToast('이름과 코드를 적어주세요'); return; }
+      try {
+        const j = await briefPost({ action: 'staffSave', adminKey: getAdminKey(), name: name, code: code });
+        showToast(j && j.status === 'success' ? '🙋 ' + escHtml(name) + ' 추가했어요' : '⚠️ ' + ((j && j.message) || '추가 실패'));
+      } catch (e) { showToast('⚠️ 추가 실패'); }
+      loadStaffAdmin();
+    }
+    async function staffRemove(enc) {
+      const name = decodeURIComponent(enc);
+      if (!confirm(name + ' 님을 신입맞이 운영진에서 뺄까요?')) return;
+      try { const j = await briefPost({ action: 'staffSave', adminKey: getAdminKey(), name: name, remove: true }); showToast(j && j.status === 'success' ? '뺐어요' : '⚠️ 실패'); } catch (e) { showToast('⚠️ 실패'); }
+      loadStaffAdmin();
+    }
     async function loadNickAdmin(force) {
-      if (!isAdmin() || !document.getElementById('nickAdminBox')) return;
+      if (!(isAdmin() || isStaff()) || !document.getElementById('nickAdminBox')) return;
       if (force || !nickAdminCache || Date.now() - nickAdminAt > 60000) {
         try { const j = await briefPost({ action: 'nickAdminList', adminKey: getAdminKey() }); nickAdminCache = (j && j.items) || []; } catch (e) { nickAdminCache = []; }
         try { const j2 = await briefPost({ action: 'modeAdminList', adminKey: getAdminKey() }); modeAdminCache = (j2 && j2.items) || []; } catch (e) { modeAdminCache = []; }
