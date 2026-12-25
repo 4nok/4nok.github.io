@@ -2034,9 +2034,10 @@
         : state.members.filter(m => m.clan === state.selectedClan);
 
       document.getElementById('statTotalMembers').textContent = clanScoped.length;
-      document.getElementById('statClanLabel').textContent = state.selectedClan === 'ALL'
-        ? '4NOK · 4NOK2 통합 기준'
-        : `${state.selectedClan} 소속 기준`;
+      // 곰 12/25: 총 클랜원 수 아래에 1녹·2녹 인원 (인게임 소속 기준)
+      const cnt1 = clanScoped.filter(m => ingameLabel(m) === '4NOK').length, cnt2 = clanScoped.filter(m => ingameLabel(m) === '4NOK2').length;
+      const cntEtc = clanScoped.length - cnt1 - cnt2;
+      document.getElementById('statClanLabel').innerHTML = '1녹 <b>' + cnt1 + '</b>명 · 2녹 <b>' + cnt2 + '</b>명' + (cntEtc ? ' · <span class="text-slate-400">인게임 미가입 ' + cntEtc + '명</span>' : '');
 
       const counts = {};
       let dmgSum = 0;
