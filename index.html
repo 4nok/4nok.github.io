@@ -3148,6 +3148,20 @@
         + modeAdminHtml();
     }
     // 곰 12/24: 닉변·아이디 변경 신청 내용 팝업 (무엇을 어떻게 신청했는지 + 지금 시트 정보 + 지난 기록)
+    function nickHint(x, m) {
+      const t = String(x.memoFull || x.memo || '');
+      const nick = m ? (m.nickname || x.from) : x.from;
+      if (/본캐 변경/.test(t)) return '가입신청서를 새로 써서 본캐를 바꾼 경우예요. 승인하면 두 줄이 합쳐지고 예전 본캐는 부캐가 돼요 (디코아이디·가입일은 원래 것 유지).';
+      if (x.kind === '닉네임' && /디코에서 기존 닉네임을 못 찾음/.test(t)) return '디코 닉네임이 시트 닉네임(' + nick + ')과 달라서 본인 확인 DM을 못 보냈어요. 본인 신청이 맞으면 승인하고, 확인이 필요하면 디코 닉네임을 시트와 같게 맞춘 뒤 닉변 신청을 다시 하라고 안내해 주세요.';
+      if (x.status === '확인대기') return '본인이 디코 DM에서 ✅를 누르면 자동으로 반영돼요. 기다리기 어려우면 바로 승인해도 돼요.';
+      if (/닉네임이 같음/.test(t)) return '다른 클랜원과 닉네임이 겹쳐요. 다른 닉네임으로 다시 신청하라고 안내해 주세요.';
+      if (/기존 닉네임이 시트와 다름|그 사이 닉네임이 바뀜/.test(t)) return '신청서에 적은 기존 닉네임이 지금 시트와 달라요. 지금 닉네임(' + nick + ')을 확인하고 다시 신청하라고 안내해 주세요.';
+      if (/게임 아이디가 아직/.test(t)) return '게임에서 아직 아이디를 안 바꿨어요. 바꾼 뒤 승인을 누르면 반영돼요 (1시간마다 자동으로도 다시 확인해요).';
+      if (/다른 계정/.test(t)) return '그 아이디는 다른 사람 계정이에요. 본인에게 아이디를 다시 확인해 주세요.';
+      if (/시트에서 클랜원을 못 찾음|기존 줄/.test(t)) return '예전 아이디로 된 줄이 시트에 없어요. 이미 다른 줄로 가입돼 있으면 닫기 하세요.';
+      if (x.kind === '아이디' && /못 찾음|PUBG/.test(t)) return '게임에서 바꾼 직후에는 PUBG 검색에 늦게 잡힐 수 있어요. 승인을 누르면 다시 확인하고, 1시간마다 자동으로도 다시 확인해요. 계속 안 되면 대소문자까지 정확한지 본인에게 확인해 주세요.';
+      return '';
+    }
     function nickDetail(xi) {
       const x = (window._nickItems || [])[xi];
       if (!x) return;
@@ -3181,6 +3195,8 @@
       const hist = m ? (m.nickHist || []).slice().reverse() : [];
       if (hist.length) html += '<div class="font-bold mt-4 mb-1.5">🪪 지난 변경 기록</div><div class="rounded-lg border border-slate-200 divide-y divide-slate-100 text-sm">'
         + hist.map(h => '<div class="px-3 py-1.5 flex items-center gap-2"><span class="text-xs text-slate-400 w-20 flex-none">' + escHtml(h.date) + '</span><span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">' + escHtml(h.kind) + '</span><span class="text-slate-400">' + escHtml(h.from) + '</span> → <b>' + escHtml(h.to) + '</b></div>').join('') + '</div>';
+      const hint = nickHint(x, m); // 곰 12/26: 무엇을 하면 되는지 안내
+      if (hint) html += '<div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><div class="font-bold mb-0.5">📌 이렇게 하면 돼요</div>' + escHtml(hint) + '</div>';
       html += '<div class="mt-4">' + change(x) + '</div>'; // 곰 12/24: 변경 내용은 맨 아래 (버튼 바로 위)
       const canOk = (x.kind === '닉네임' && x.status !== '확인필요') || x.kind === '아이디';
       html += '<div class="flex flex-wrap gap-2 mt-4">'
