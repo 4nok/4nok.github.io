@@ -84,6 +84,17 @@ try {
       if (!k || !cur || sheetKey.has(k)) return;
       prevKey.set(k, prevKey.has(k) && prevKey.get(k) !== cur ? 'DUP' : cur);
     }));
+    // [디코아이디] 진단 (곰 12/28): 시트 닉네임과 디코 닉네임이 같은데 시트 디코아이디가 실제 디코 아이디(username)와 다른 사람
+    try {
+      const want = new Map();
+      (pre.data || []).forEach(r => { const k = normA(r.nickname); if (k) want.set(k, want.has(k) ? 'DUP' : String(r.discordId || '').trim()); });
+      for (const m of allMembers) {
+        const disp = normA(m.nick || m.user.global_name || m.user.username);
+        if (!want.has(disp) || want.get(disp) === 'DUP') continue;
+        const cur = want.get(disp);
+        if (normA(cur) !== normA(m.user.username)) console.log('[디코아이디] ' + (m.nick || m.user.global_name || '') + ' → ' + m.user.username + ' (시트: ' + (cur || '빈칸') + ')');
+      }
+    } catch (e) { console.log('[디코아이디] 진단 실패: ' + e); }
     const dispKeys = new Set(allMembers.map(m => normA(m.nick || m.user.global_name || m.user.username)));
   const cand = new Map(); // 시트 닉네임 → 후보 디코 멤버들
   for (const m of allMembers) {
