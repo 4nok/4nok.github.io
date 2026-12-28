@@ -84,17 +84,32 @@ try {
       if (!k || !cur || sheetKey.has(k)) return;
       prevKey.set(k, prevKey.has(k) && prevKey.get(k) !== cur ? 'DUP' : cur);
     }));
-    // [디코아이디] 진단 (곰 12/28): 시트 닉네임과 디코 닉네임이 같은데 시트 디코아이디가 실제 디코 아이디(username)와 다른 사람
+    // [디코아이디] 자동 정정 (곰 12/28): 시트 닉네임과 디코 닉네임이 정확히 같은데 시트 디코아이디가 실제 디코 아이디(username)와 다르면 시트·가입신청서를 고침
+    //  - 시트 닉네임이 겹치거나, 디코에서 같은 이름이 2명 이상이면 건너뜀
+    //  - 시트에 적힌 값이 서버의 다른 멤버 아이디면(부캐 등) 건너뜀
     try {
       const want = new Map();
-      (pre.data || []).forEach(r => { const k = normA(r.nickname); if (k) want.set(k, want.has(k) ? 'DUP' : String(r.discordId || '').trim()); });
+      (pre.data || []).forEach(r => { const n = String(r.nickname || '').trim(), k = normA(n); if (k) want.set(k, want.has(k) ? 'DUP' : { nick: n, cur: String(r.discordId || '').trim() }); });
+      const dispCnt = new Map();
+      allMembers.forEach(m => { const d = normA(m.nick || m.user.global_name || m.user.username); if (d) dispCnt.set(d, (dispCnt.get(d) || 0) + 1); });
+      const userSet = new Set(allMembers.map(m => String(m.user.username || '').toLowerCase()));
+      const fix = [];
       for (const m of allMembers) {
         const disp = normA(m.nick || m.user.global_name || m.user.username);
-        if (!want.has(disp) || want.get(disp) === 'DUP') continue;
-        const cur = want.get(disp);
-        if (normA(cur) !== normA(m.user.username)) console.log('[디코아이디] ' + (m.nick || m.user.global_name || '') + ' → ' + m.user.username + ' (시트: ' + (cur || '빈칸') + ')');
+        const w = want.get(disp);
+        if (!w || w === 'DUP' || dispCnt.get(disp) !== 1) continue;
+        const un = String(m.user.username || '').trim();
+        if (!un || w.cur.toLowerCase() === un.toLowerCase()) continue;
+        if (w.cur && userSet.has(w.cur.toLowerCase())) { console.log('[디코아이디] 건너뜀: ' + w.nick + ' (시트 ' + w.cur + '도 서버 멤버)'); continue; }
+        fix.push({ nick: w.nick, id: un });
       }
-    } catch (e) { console.log('[디코아이디] 진단 실패: ' + e); }
+      if (fix.length) {
+        const fr = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'dcIdFix', adminKey: ADMIN_KEY, list: fix }), redirect: 'follow' });
+        const fo = JSON.parse(await fr.text());
+        if (fo.status === 'success') console.log('[디코아이디] 시트 정정 ' + fo.changed.length + '명' + (fo.changed.length ? ': ' + fo.changed.join(', ') : ''));
+        else console.log('[디코아이디] 정정 실패: ' + (fo.message || ''));
+      } else console.log('[디코아이디] 정정할 사람 없음');
+    } catch (e) { console.log('[디코아이디] 정정 오류: ' + e); }
     const dispKeys = new Set(allMembers.map(m => normA(m.nick || m.user.global_name || m.user.username)));
   const cand = new Map(); // 시트 닉네임 → 후보 디코 멤버들
   for (const m of allMembers) {
