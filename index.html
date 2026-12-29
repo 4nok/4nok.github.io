@@ -3132,8 +3132,35 @@
         + '<a href="#" data-id="' + escHtml(r.mid) + '" onclick="openPlayerModal(this.dataset.id);return false;" class="min-w-0"><div class="font-semibold text-sm text-slate-900 truncate">' + escHtml(r.nick || '-') + (r.alt ? ' <span class="px-1 py-0.5 rounded bg-slate-100 border border-slate-300 text-[10px] text-slate-600 font-normal">부캐</span>' : '') + '</div><div class="text-xs text-slate-400 truncate">' + escHtml(r.id) + '</div></a>'
         + '<div class="shrink-0 text-right text-sm">' + dayTxt(r.days) + (r.last ? '<div class="text-[11px] text-slate-400">' + escHtml(String(r.last).slice(0, 10)) + '</div>' : '') + '</div></div>').join('') + '</div>'
         : '<div class="text-sm text-slate-400">시트에서 이 클랜 계정을 찾지 못했어요.</div>';
-      briefModal().innerHTML = briefShell('👥 ' + escHtml(name) + ' (' + label + ') 클랜원 현황', head + list);
+      // 곰 12/29: ◀ ▶ 버튼(·키보드 화살표·폰 좌우 밀기)으로 1녹 ↔ 2녹 전환
+      const names = clanRosterNames(), idx = Math.max(0, names.indexOf(name));
+      const prev = names[(idx - 1 + names.length) % names.length], next = names[(idx + 1) % names.length];
+      const lbl = n => { const cc = (state.ingameClans || []).find(x => x.name === n) || {}; return cc.label || (n === '4NOK2' ? '2녹' : '1녹'); };
+      const navBtn = (n, txt) => '<button type="button" data-n="' + escHtml(n) + '" onclick="openClanRoster(this.dataset.n)" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700">' + txt + '</button>';
+      const nav = names.length > 1 ? '<div class="flex items-center justify-between gap-2 mb-3">' + navBtn(prev, '◀ ' + escHtml(lbl(prev))) + '<div class="flex gap-1.5">' + names.map(n => '<span class="w-2 h-2 rounded-full ' + (n === name ? 'bg-cyan-600' : 'bg-slate-300') + '"></span>').join('') + '</div>' + navBtn(next, escHtml(lbl(next)) + ' ▶') + '</div>' : '';
+      briefModal().innerHTML = briefShell('👥 ' + escHtml(name) + ' (' + label + ') 클랜원 현황', '<div id="clanRosterBody" data-name="' + escHtml(name) + '">' + nav + head + list + '</div>');
     }
+    function clanRosterNames() {
+      const n = (state.ingameClans || []).map(c => c.name).filter(Boolean);
+      return n.length ? n : ['4NOK', '4NOK2'];
+    }
+    function clanRosterStep(d) {
+      const el = document.getElementById('clanRosterBody');
+      if (!el) return false;
+      const names = clanRosterNames(), i = Math.max(0, names.indexOf(el.dataset.name));
+      openClanRoster(names[(i + d + names.length) % names.length]);
+      return true;
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+      if (clanRosterStep(e.key === 'ArrowLeft' ? -1 : 1)) e.preventDefault();
+    });
+    (() => { let sx = null, sy = null;
+      document.addEventListener('touchstart', e => { if (!document.getElementById('clanRosterBody')) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true });
+      document.addEventListener('touchend', e => { if (sx === null) return; const p = e.changedTouches[0]; const dx = p.clientX - sx, dy = p.clientY - sy; sx = null;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) clanRosterStep(dx < 0 ? 1 : -1); }, { passive: true });
+    })();
     function openRestoreMgr() {
       if (!isAdmin()) return;
       briefModal().innerHTML = briefShell('↩️ 탈퇴자 복귀', '<input id="restoreSearch" oninput="renderRestoreList()" placeholder="닉네임 · 게임 아이디 · 디코 아이디로 검색" class="w-full mb-3 px-3 py-2 rounded border border-slate-300 text-sm"><div id="restoreBox"><div class="text-sm text-slate-400">불러오는 중…</div></div>');
