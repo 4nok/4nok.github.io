@@ -1829,7 +1829,12 @@
 
     async function withdrawMember(id) {
       if (!isAdmin() || !id) return;
-      if (!confirm(id + ' 님을 탈퇴 처리할까요?\n구글 시트 B열이 \'탈퇴\'로 바뀌고 홈페이지에서 사라집니다.')) return;
+      const wm = (state.members || []).find(x => x.id === id);
+      const wl = wm ? ingameLabel(wm) : '';
+      const who = id + (wm && wm.nickname ? ' (' + wm.nickname + ')' : '');
+      // 곰 12/29: 인게임 클랜에 가입중인 사람은 한 번 더 경고 (산 실수 방지)
+      const warn = (wl === '4NOK' || wl === '4NOK2') ? '⚠️ ' + who + ' 님은 지금 인게임 ' + wl + ' 클랜에 가입되어 있어요! (최근 업데이트 기준)\n\n그래도 탈퇴 처리할까요?' : who + ' 님을 탈퇴 처리할까요?\n(인게임: ' + (wl || '확인 안 됨') + ')';
+      if (!confirm(warn + '\n\n구글 시트 B열이 \'탈퇴\'로 바뀌고 홈페이지에서 사라집니다. 실수했으면 ↩️ 탈퇴자 복귀에서 되돌릴 수 있어요.')) return;
       try {
         const res = await fetch(BACKEND_WEB_APP_URL, {
           method: 'POST',
@@ -1874,6 +1879,13 @@
       return !isNaN(join) && !isNaN(ch) && ch - join <= 30 * 86400000;
     }
     // 소속 표시 = 실제 인게임 클랜 (곰 12/23): 매일 새벽 확인한 본캐·부캐 가입 상태. 4NOK / 4NOK2 / 미가입 / 다른 클랜
+    // 곰 12/29: 인게임 클랜 가입 여부를 눈에 띄게 (최근 업데이트 때 PUBG에서 확인한 소속 기준)
+    function ingameBadge(m) {
+      const l = ingameLabel(m);
+      if (l === '4NOK' || l === '4NOK2') return '<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-300 text-emerald-700 text-[11px] font-semibold whitespace-nowrap">✅ ' + l + ' 가입중</span>';
+      if (l === '미가입') return '<span class="inline-block px-1.5 py-0.5 rounded bg-red-50 border border-red-300 text-red-600 text-[11px] font-semibold whitespace-nowrap">❌ 인게임 미가입</span>';
+      return '<span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-700 text-[11px] font-semibold whitespace-nowrap">⚠️ 다른 클랜</span>';
+    }
     function ingameLabel(m) {
       const g = String(m.ingame || '').trim();
       if (/^4NOK2$/i.test(g)) return '4NOK2';
@@ -2131,7 +2143,7 @@
         return `
           <tr class="${isWarn ? 'bg-red-500/10 ' : ''}hover:bg-tactical-card/60 transition ${isWarn ? 'bg-red-950/10' : ''}">
               <td class="py-3 px-4 whitespace-nowrap">${rankBadgeHtml(dashShow(m))}</td>
-            <td class="py-3.5 px-4 whitespace-nowrap text-xs ${ingameLabel(m) === '미가입' ? 'text-red-400 font-semibold' : 'text-slate-400'}">${ingameLabel(m)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-xs ${ingameLabel(m) === '미가입' ? 'text-red-400 font-semibold' : 'text-slate-400'}">${ingameBadge(m)}</td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <a href="#" data-id="${escHtml(m.id)}" onclick="openPlayerModal(this.dataset.id);return false;" title="점수 개요 · 닉변 기록"
                 class="group inline-flex items-center gap-1.5 font-semibold text-slate-900 hover:text-cyan-700 transition">
@@ -2916,6 +2928,7 @@
         + '<div class="min-w-0"><div class="text-xl font-black truncate">' + escHtml(m.id) + '</div>'
         + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + ((m.prevNick && !earlyNickChange(m)) ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div>'
         + joinDateHtml(m) // 곰 12/23: 개인정보에 가입일
+          + '<div class="text-xs text-slate-500 mt-1">🎮 인게임 클랜 ' + ingameBadge(m) + '</div>' // 곰 12/29: 가입중/미가입 표시
         + altModalHtml(m) + '</div>'
         + '<div class="ml-auto text-right"><div class="text-lg font-black" style="color:' + (r ? r.color : '#64748b') + '">' + escHtml(tierTxt) + '</div>'
         + '<div class="text-sm text-slate-500">' + (m.rp != null ? m.rp.toLocaleString() + ' RP' : '-') + (m.rankUnranked && m.rp != null ? ' · 예상' : '') + '</div></div></div>';
@@ -3944,7 +3957,7 @@
         return '<div class="px-4 py-3.5 ' + (isWarn ? 'bg-red-500/10' : '') + '">'
           + '<div class="flex items-start justify-between gap-3">'
           +   '<div class="min-w-0">'
-          +     '<div class="flex items-center gap-2"><span class="text-[11px] ' + (ingameLabel(m) === '미가입' ? 'text-red-400 font-semibold' : 'text-slate-400') + '">' + ingameLabel(m) + '</span></div>'
+          +     '<div class="flex items-center gap-2"><span class="text-[11px] ' + (ingameLabel(m) === '미가입' ? 'text-red-400 font-semibold' : 'text-slate-400') + '">' + ingameBadge(m) + '</span></div>'
           +     '<a href="#" data-id="' + escHtml(m.id) + '" onclick="openPlayerModal(this.dataset.id);return false;" class="mt-1.5 block font-semibold text-[15px] text-slate-900 truncate">' + m.id + ' <span class="text-slate-400 text-xs">›</span></a>'
           +     '<div class="text-xs text-slate-400 mt-0.5 truncate">' + (m.nickname || '-') + '</div>'
           +     (briefCellHtml(m) ? '<div class="mt-1">' + briefCellHtml(m) + '</div>' : '')
