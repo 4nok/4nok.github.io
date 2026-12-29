@@ -1045,7 +1045,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { playDays14: Number(raw.playDays14) || 0, dcDays14: Number(raw.dcDays14) || 0, dcLast: String(raw.dcLast || ''), nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), ingameMain: String(raw.ingameMain || '').trim(), ingameAlt: String(raw.ingameAlt || '').trim(), discordId: String(raw.discordId || '').trim(), dcIdle: !!raw.dcIdle, id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { playDays14: Number(raw.playDays14) || 0, dcDays14: Number(raw.dcDays14) || 0, dcLast: String(raw.dcLast || ''), nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), ingameMain: String(raw.ingameMain || '').trim(), ingameAlt: String(raw.ingameAlt || '').trim(), immuneUntil: String(raw.immuneUntil || '').trim(), discordId: String(raw.discordId || '').trim(), dcIdle: !!raw.dcIdle, id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -1273,7 +1273,10 @@
       el.innerHTML = '<div class="font-semibold">🚪 탈퇴했는데 인게임 클랜에 남음 → 인게임에서 내보내기</div>'
         + list.map(x => '<div>· ' + escHtml(x.nick || x.id) + ' <span class="text-slate-400">' + escHtml(x.id) + ' · ' + escHtml(x.clan || '') + '</span></div>').join('');
     }
+    // 곰 12/29: 면책권 — 기간 동안 강퇴 후보·독려·미접속 경고 등 모든 규칙에서 빠짐 (백엔드 IMMUNE_JSON)
+    function isImmune(m) { return !!(m && m.immuneUntil); }
     function getKickReasons(m) {
+      if (isImmune(m)) return [];
       if (twoNokHold(m)) return []; // 2녹 80명 될 때까지 제외
       if (String(m.tier || '') === '손님') return [];
       const reasons = [];
@@ -2124,7 +2127,7 @@
         const isWarn = kickReasons.length > 0;
         const opggUrl = `https://op.gg/ko/pubg/user/${encodeURIComponent(m.id)}`;
         const idMissing = m.idStatus === '아이디 없음';
-        const statusBadge = idMissing
+        const statusBadge = isImmune(m) ? '<span class="text-xs text-emerald-400/90">● 정상</span>' : idMissing
           ? '<span class="text-xs text-red-400 font-bold">❗ PUBG 아이디 확인 필요</span>'
           : m._inactiveDays === null
           ? '<span class="text-xs text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
@@ -2929,6 +2932,7 @@
         + '<div class="text-sm text-slate-500">' + escHtml(m.nickname || '-') + ((m.prevNick && !earlyNickChange(m)) ? ' <span class="text-slate-400">(' + escHtml(m.prevNick) + ')</span>' : '') + '</div>'
         + joinDateHtml(m) // 곰 12/23: 개인정보에 가입일
           + '<div class="text-xs text-slate-500 mt-1">🎮 인게임 클랜 ' + ingameBadge(m) + '</div>' // 곰 12/29: 가입중/미가입 표시
+          + (isAdmin() && isImmune(m) ? '<div class="text-xs text-slate-500 mt-1">🛡️ 면책권 ~' + escHtml(m.immuneUntil) + ' <span class="text-slate-400">(운영자만 보임)</span></div>' : '')
         + altModalHtml(m) + '</div>'
         + '<div class="ml-auto text-right"><div class="text-lg font-black" style="color:' + (r ? r.color : '#64748b') + '">' + escHtml(tierTxt) + '</div>'
         + '<div class="text-sm text-slate-500">' + (m.rp != null ? m.rp.toLocaleString() + ' RP' : '-') + (m.rankUnranked && m.rp != null ? ' · 예상' : '') + '</div></div></div>';
@@ -3889,6 +3893,7 @@
       return (state.members || []).filter(m => {
         const t = String(m.tier || '');
         if (t === '손님' || t === '대기' || t.startsWith('탈퇴') || !m.nickname) return false;
+        if (isImmune(m)) return false; // 면책권
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
         if (m.joinDate && getInactiveDays(m.joinDate) < KICK_DAYS) return false; // 곰 12/24: 가입 2주 이내 신입은 제외
         return days !== null && days <= 7 && (Number(m.companions) || 0) <= 5; // 판수와 상관없이 최근 접속했는데 클랜원과 안 하는 사람
@@ -3998,7 +4003,7 @@
         const kickReasons = admin ? getKickReasons(m) : [];
         const isWarn = kickReasons.length > 0;
         const opggUrl = 'https://op.gg/ko/pubg/user/' + encodeURIComponent(m.id);
-        const status = m.idStatus === '아이디 없음'
+        const status = isImmune(m) ? '<span class="text-emerald-500">● 정상</span>' : m.idStatus === '아이디 없음'
           ? '<span class="text-red-400 font-bold">❗ 아이디 확인 필요</span>'
           : m._inactiveDays === null
             ? '<span class="text-amber-400 font-medium">⏳ 2주 이상 접속 안함</span>'
