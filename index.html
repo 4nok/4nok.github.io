@@ -189,6 +189,7 @@
             class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-cyan-700 hover:border-cyan-600/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
           <button id="staffMgrBtn" onclick="openStaffMgr()" style="display:none" class="px-3 py-2 rounded border border-sky-300 bg-white text-sky-700 hover:bg-sky-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🙋 관리자 관리</button><!-- 곰 12/24 -->
           <button id="restoreMgrBtn" onclick="openRestoreMgr()" style="display:none" class="px-3 py-2 rounded border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">↩️ 탈퇴자 복귀</button><!-- 곰 12/29 -->
+          <button id="opsBotBtn" onclick="openOpsBot()" style="display:none" class="px-3 py-2 rounded border border-violet-300 bg-white text-violet-700 hover:bg-violet-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🤖 운영 도우미</button><!-- 곰 12/29: 답변봇 -->
           <button id="judgeManualBtn" onclick="openJudgeManual()" class="hidden px-3 py-2 rounded border border-amber-400 text-amber-700 hover:bg-amber-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">📖 심사 매뉴얼</button>
 
           <!-- 원클릭 업데이트 버튼 -->
@@ -1783,6 +1784,8 @@
       if (smBtn) smBtn.style.display = isAdmin() ? '' : 'none'; // 곰 12/24: 관리자 관리 버튼 (운영자만)
       const rmBtn = document.getElementById('restoreMgrBtn');
       if (rmBtn) rmBtn.style.display = isAdmin() ? '' : 'none'; // 곰 12/29: 탈퇴자 복귀 버튼 (운영자만)
+      const obBtn = document.getElementById('opsBotBtn');
+      if (obBtn) obBtn.style.display = (isAdmin() || isStaff()) ? '' : 'none'; // 곰 12/29: 운영 도우미 (운영자·관리자)
       const upBtn = document.getElementById('oneClickUpdateBtn');
       if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
       const rBtn = document.getElementById('judgeRecordBtn');
@@ -3106,6 +3109,47 @@
     }
 
     // 곰 12/24: 관리자 관리 (관리자 전용) — 코드는 서버에 해시로만 저장
+    // ── 운영 도우미 답변봇 (곰 12/29): 설정된 규칙에 대해 답만 함 (Gemini, 백엔드 askBot) ──
+    let botHist = [];
+    function openOpsBot() {
+      if (!isAdmin() && !isStaff()) return;
+      briefModal().innerHTML = briefShell('🤖 운영 도우미', '<div class="text-xs text-slate-500 mb-2">클랜 규칙 · 설정 · 자동 일정 · 관리 방법을 물어보면 답해 드려요. 설정을 바꿀 수는 없어요.</div>'
+        + '<div id="botLog" class="space-y-2 max-h-[55vh] overflow-y-auto mb-3"></div>'
+        + '<form onsubmit="opsBotSend();return false;" class="flex gap-2"><input id="botQ" maxlength="500" autocomplete="off" placeholder="예: 닉변 승인은 어떻게 해?" class="flex-1 min-w-0 px-3 py-2 rounded border border-slate-300 text-sm"><button id="botSend" class="shrink-0 px-3 py-2 rounded bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">보내기</button></form>');
+      renderOpsBot();
+      setTimeout(() => { const q = document.getElementById('botQ'); if (q) q.focus(); }, 50);
+    }
+    function renderOpsBot(pending) {
+      const box = document.getElementById('botLog');
+      if (!box) return;
+      const items = botHist.length ? botHist : [{ r: 'bot', t: '안녕하세요! 클랜 운영 규칙이나 설정에 대해 물어보세요.' }];
+      const fmt = s => escHtml(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      box.innerHTML = items.map(x => '<div class="flex ' + (x.r === 'me' ? 'justify-end' : 'justify-start') + '"><div class="max-w-[85%] whitespace-pre-wrap break-words text-sm px-3 py-2 rounded-lg ' + (x.r === 'me' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-200') + '">' + fmt(x.t) + '</div></div>').join('')
+        + (pending ? '<div class="text-xs text-slate-400">답변 쓰는 중…</div>' : '');
+      box.scrollTop = box.scrollHeight;
+    }
+    async function opsBotSend() {
+      const inp = document.getElementById('botQ');
+      const q = ((inp && inp.value) || '').trim();
+      if (!q) return;
+      const history = botHist.slice(-6).map(x => ({ r: x.r === 'me' ? 'me' : 'bot', t: x.t }));
+      botHist.push({ r: 'me', t: q });
+      inp.value = '';
+      renderOpsBot(true);
+      const btn = document.getElementById('botSend');
+      if (btn) btn.disabled = true;
+      try {
+        const body = { action: 'askBot', q: q, history: history };
+        if (isAdmin()) body.adminKey = getAdminKey();
+        const j = await briefPost(body);
+        botHist.push({ r: 'bot', t: (j && j.status === 'success') ? j.answer : '⚠️ ' + ((j && j.message) || '답변을 못 받았어요') });
+      } catch (e) {
+        botHist.push({ r: 'bot', t: '⚠️ 연결 오류: ' + e.message });
+      }
+      if (btn) btn.disabled = false;
+      renderOpsBot();
+      const q2 = document.getElementById('botQ'); if (q2) q2.focus();
+    }
     // ── 탈퇴자 복귀 (곰 12/29): 실수로 탈퇴 처리한 클랜원을 찾아서 되돌림 ──
     // ── 클랜원 현황 (곰 12/29): 헤더의 4NOK / 4NOK2 버튼 → 그 클랜에 가입된 계정·마지막 접속 ──
     function clanRosterRows(name) {
