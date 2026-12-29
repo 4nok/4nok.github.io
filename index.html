@@ -188,6 +188,7 @@
           <button id="adminBtn" onclick="toggleAdmin()"
             class="px-3 py-2 rounded border border-tactical-border text-slate-300 hover:text-cyan-700 hover:border-cyan-600/50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🔒 관리자 로그인</button>
           <button id="staffMgrBtn" onclick="openStaffMgr()" style="display:none" class="px-3 py-2 rounded border border-sky-300 bg-white text-sky-700 hover:bg-sky-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">🙋 관리자 관리</button><!-- 곰 12/24 -->
+          <button id="restoreMgrBtn" onclick="openRestoreMgr()" style="display:none" class="px-3 py-2 rounded border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">↩️ 탈퇴자 복귀</button><!-- 곰 12/29 -->
           <button id="judgeManualBtn" onclick="openJudgeManual()" class="hidden px-3 py-2 rounded border border-amber-400 text-amber-700 hover:bg-amber-50 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">📖 심사 매뉴얼</button>
 
           <!-- 원클릭 업데이트 버튼 -->
@@ -1777,6 +1778,8 @@
       if (btn) btn.textContent = isAdmin() ? '🔓 관리자 모드 (로그아웃)' : isStaff() ? '🙋 관리자 ' + getStaffName() + ' (로그아웃)' : isJudge() ? '🎙️ 심사위원 모드 (로그아웃)' : '🔒 관리자 로그인';
       const smBtn = document.getElementById('staffMgrBtn');
       if (smBtn) smBtn.style.display = isAdmin() ? '' : 'none'; // 곰 12/24: 관리자 관리 버튼 (운영자만)
+      const rmBtn = document.getElementById('restoreMgrBtn');
+      if (rmBtn) rmBtn.style.display = isAdmin() ? '' : 'none'; // 곰 12/29: 탈퇴자 복귀 버튼 (운영자만)
       const upBtn = document.getElementById('oneClickUpdateBtn');
       if (upBtn) upBtn.style.display = isAdmin() ? '' : 'none';
       const rBtn = document.getElementById('judgeRecordBtn');
@@ -3086,6 +3089,58 @@
     }
 
     // 곰 12/24: 관리자 관리 (관리자 전용) — 코드는 서버에 해시로만 저장
+    // ── 탈퇴자 복귀 (곰 12/29): 실수로 탈퇴 처리한 클랜원을 찾아서 되돌림 ──
+    function openRestoreMgr() {
+      if (!isAdmin()) return;
+      briefModal().innerHTML = briefShell('↩️ 탈퇴자 복귀', '<input id="restoreSearch" oninput="renderRestoreList()" placeholder="닉네임 · 게임 아이디 · 디코 아이디로 검색" class="w-full mb-3 px-3 py-2 rounded border border-slate-300 text-sm"><div id="restoreBox"><div class="text-sm text-slate-400">불러오는 중…</div></div>');
+      window._withdrawn = null;
+      loadWithdrawn();
+    }
+    async function loadWithdrawn() {
+      const box = document.getElementById('restoreBox');
+      try {
+        const j = await briefPost({ action: 'withdrawnList', adminKey: getAdminKey() });
+        if (!j || j.status !== 'success') throw new Error((j && j.message) || '');
+        window._withdrawn = Array.isArray(j.list) ? j.list : [];
+      } catch (e) {
+        if (box) box.innerHTML = '<div class="text-sm text-red-500">목록을 못 불러왔어요. ' + escHtml(e.message || '') + '</div>';
+        return;
+      }
+      renderRestoreList();
+    }
+    function renderRestoreList() {
+      const box = document.getElementById('restoreBox');
+      if (!box || !window._withdrawn) return;
+      const q = ((document.getElementById('restoreSearch') || {}).value || '').trim().toLowerCase();
+      const list = window._withdrawn
+        .filter(x => !q || ((x.nickname || '') + ' ' + (x.id || '') + ' ' + (x.discordId || '')).toLowerCase().includes(q))
+        .sort((a, b) => (b.outDate || '').localeCompare(a.outDate || '') || (b.lastLogin || '').localeCompare(a.lastLogin || ''));
+      if (!list.length) { box.innerHTML = '<div class="text-sm text-slate-400">' + (q ? '검색 결과가 없어요.' : '탈퇴자가 없어요.') + '</div>'; return; }
+      box.innerHTML = '<div class="text-xs text-slate-500 mb-2">탈퇴자 ' + list.length + '명 · 최근에 탈퇴 처리한 사람이 위에 나와요</div>'
+        + '<div class="divide-y divide-slate-200 max-h-[60vh] overflow-y-auto">'
+        + list.map(x => '<div class="py-2.5 flex items-center justify-between gap-3"><div class="min-w-0">'
+          + '<div class="font-semibold text-sm">' + escHtml(x.nickname || '-') + ' <span class="text-slate-400 font-normal">' + escHtml(x.id) + '</span></div>'
+          + '<div class="text-xs text-slate-500">가입 ' + escHtml(x.joinDate || '-') + (x.outDate ? ' · 탈퇴 처리 ' + escHtml(x.outDate) : '') + ' · 최근 접속 ' + escHtml(x.lastLogin || '-') + (x.ingame && x.ingame !== '없음' ? ' · 인게임 ' + escHtml(x.ingame) : '') + '</div>'
+          + '</div><button data-id="' + escHtml(x.id) + '" onclick="restoreMember(this.dataset.id, this)" class="shrink-0 px-2.5 py-1 rounded border border-emerald-500/50 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold whitespace-nowrap">복귀</button></div>').join('')
+        + '</div>';
+    }
+    async function restoreMember(id, btn) {
+      if (!isAdmin() || !id) return;
+      const x = (window._withdrawn || []).find(y => y.id === id) || {};
+      if (!confirm((x.nickname || id) + ' 님을 클랜원으로 복귀시킬까요?\n시트의 \'탈퇴\'가 풀리고, 업데이트 후 홈페이지에 다시 나와요.')) return;
+      if (btn) { btn.disabled = true; btn.textContent = '처리 중…'; }
+      try {
+        const j = await briefPost({ action: 'restoreMember', adminKey: getAdminKey(), id: id });
+        if (!j || j.status !== 'success') throw new Error((j && j.message) || '복귀 실패');
+        window._withdrawn = window._withdrawn.filter(y => y.id !== id);
+        try { withdrawnInClan = null; } catch (e) {}
+        renderRestoreList();
+        alert((x.nickname || id) + ' 님을 복귀시켰어요.\n원클릭 업데이트를 누르거나 다음 정기 업데이트 때 홈페이지에 다시 나와요.');
+      } catch (e) {
+        alert('복귀 실패: ' + e.message);
+        if (btn) { btn.disabled = false; btn.textContent = '복귀'; }
+      }
+    }
     function openStaffMgr() { // 곰 12/24: 관리자 모드 옆 '관리자 관리' 버튼
       if (!isAdmin()) return;
       briefModal().innerHTML = briefShell('🙋 관리자 관리', '<div id="staffAdminBox"><div class="text-sm text-slate-400">불러오는 중…</div></div>');
