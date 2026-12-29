@@ -3137,7 +3137,7 @@
       const prev = names[(idx - 1 + names.length) % names.length], next = names[(idx + 1) % names.length];
       const lbl = n => { const cc = (state.ingameClans || []).find(x => x.name === n) || {}; return cc.label || (n === '4NOK2' ? '2녹' : '1녹'); };
       const navBtn = (n, txt) => '<button type="button" data-n="' + escHtml(n) + '" onclick="openClanRoster(this.dataset.n)" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700">' + txt + '</button>';
-      const nav = names.length > 1 ? '<div class="flex items-center justify-between gap-2 mb-3">' + navBtn(prev, '◀ ' + escHtml(lbl(prev))) + '<div class="flex gap-1.5">' + names.map(n => '<span class="w-2 h-2 rounded-full ' + (n === name ? 'bg-cyan-600' : 'bg-slate-300') + '"></span>').join('') + '</div>' + navBtn(next, escHtml(lbl(next)) + ' ▶') + '</div>' : '';
+      const nav = names.length > 1 ? '<div class="flex items-center justify-between gap-2 mb-3">' + (idx > 0 ? navBtn(prev, '◀ ' + escHtml(lbl(prev))) : '<span class="w-16"></span>') + '<div class="flex gap-1.5">' + names.map(n => '<span class="w-2 h-2 rounded-full ' + (n === name ? 'bg-cyan-600' : 'bg-slate-300') + '"></span>').join('') + '</div>' + (idx < names.length - 1 ? navBtn(next, escHtml(lbl(next)) + ' ▶') : '<span class="w-16"></span>') + '</div>' : '';
       briefModal().innerHTML = briefShell('👥 ' + escHtml(name) + ' (' + label + ') 클랜원 현황', '<div id="clanRosterBody" data-name="' + escHtml(name) + '">' + nav + head + list + '</div>');
     }
     function clanRosterNames() {
