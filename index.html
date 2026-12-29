@@ -170,8 +170,8 @@
           <!-- 클랜 표시 + 가입신청·디코 바로가기 -->
           <div class="flex items-center gap-2">
             <div class="flex flex-col items-start gap-1">
-              <span class="px-2.5 py-1 rounded border border-cyan-600/30 bg-cyan-50 text-cyan-800 text-xs font-bold font-hud tracking-wide whitespace-nowrap">4NOK <span class="hidden sm:inline text-slate-400 font-normal">(4nok_Gom)</span></span>
-              <span class="px-2.5 py-1 rounded border border-sky-500/40 bg-sky-500/10 text-sky-300 text-xs font-bold font-hud tracking-wide whitespace-nowrap">4NOK2 <span class="hidden sm:inline text-slate-400 font-normal">(4NOK4NOK4NOK4NOK)</span></span>
+              <button type="button" onclick="openClanRoster('4NOK')" title="1녹 클랜원 현황 보기" class="px-2.5 py-1 rounded border border-cyan-600/30 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 text-xs font-bold font-hud tracking-wide whitespace-nowrap cursor-pointer transition">4NOK <span class="hidden sm:inline text-slate-400 font-normal">(4nok_Gom)</span> <span class="text-[10px]">👥</span></button><!-- 곰 12/29: 누르면 클랜원 현황 -->
+              <button type="button" onclick="openClanRoster('4NOK2')" title="2녹 클랜원 현황 보기" class="px-2.5 py-1 rounded border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-bold font-hud tracking-wide whitespace-nowrap cursor-pointer transition">4NOK2 <span class="hidden sm:inline text-slate-400 font-normal">(4NOK4NOK4NOK4NOK)</span> <span class="text-[10px]">👥</span></button>
               <select id="clanSelector" class="hidden"></select>
             </div>
             <div class="flex flex-col items-start gap-1">
@@ -1045,7 +1045,7 @@
       const aim = !!raw.aim;
       const briefing = (raw.briefing === null || raw.briefing === undefined || raw.briefing === '') ? null : Number(raw.briefing);
       const briefGrade = String(raw.briefGrade || '').trim();
-      return { playDays14: Number(raw.playDays14) || 0, dcDays14: Number(raw.dcDays14) || 0, dcLast: String(raw.dcLast || ''), nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), discordId: String(raw.discordId || '').trim(), dcIdle: !!raw.dcIdle, id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
+      return { playDays14: Number(raw.playDays14) || 0, dcDays14: Number(raw.dcDays14) || 0, dcLast: String(raw.dcLast || ''), nickHist: Array.isArray(raw.nickHist) ? raw.nickHist : [], prevNick: String(raw.prevNick || ''), altId: String(raw.altId || '').trim(), altRp: Number(raw.altRp) || 0, altGames: Number(raw.altGames) || 0, altLast: String(raw.altLast || ''), mainLast: String(raw.mainLast || ''), ingameMain: String(raw.ingameMain || '').trim(), ingameAlt: String(raw.ingameAlt || '').trim(), discordId: String(raw.discordId || '').trim(), dcIdle: !!raw.dcIdle, id, clan, tier, nickname, avgDamage, games, lastLogin, joinDate, idStatus, companions, lastCompanion, discord, kills, assists, wins, top10s, teamKills, suicides, ingame, aim, briefing, briefGrade, revives, dbnos,
         sanhokRp: (raw.sanhokRp === null || raw.sanhokRp === undefined || raw.sanhokRp === '') ? null : Number(raw.sanhokRp),
         baseRp: (raw.baseRp === null || raw.baseRp === undefined || raw.baseRp === '') ? null : Number(raw.baseRp),
         baseTier: String(raw.baseTier || '').trim(),
@@ -3103,6 +3103,37 @@
 
     // 곰 12/24: 관리자 관리 (관리자 전용) — 코드는 서버에 해시로만 저장
     // ── 탈퇴자 복귀 (곰 12/29): 실수로 탈퇴 처리한 클랜원을 찾아서 되돌림 ──
+    // ── 클랜원 현황 (곰 12/29): 헤더의 4NOK / 4NOK2 버튼 → 그 클랜에 가입된 계정·마지막 접속 ──
+    function clanRosterRows(name) {
+      const rows = [];
+      (state.members || []).forEach(m => {
+        if (/^(손님|탈퇴)/.test(String(m.tier || ''))) return;
+        const main = m.ingameMain !== undefined && m.ingameMain !== '' ? m.ingameMain : (m.altId ? '' : m.ingame);
+        if (main === name) rows.push({ nick: m.nickname, id: m.id, alt: false, last: m.mainLast || m.lastLogin || '', mid: m.id });
+        if (m.altId && m.ingameAlt === name) rows.push({ nick: m.nickname, id: m.altId, alt: true, last: m.altLast || '', mid: m.id });
+      });
+      rows.forEach(r => { r.days = r.last ? getInactiveDays(r.last) : null; });
+      rows.sort((a, b) => (b.days === null ? 99999 : b.days) - (a.days === null ? 99999 : a.days) || String(a.nick).localeCompare(String(b.nick)));
+      return rows;
+    }
+    function openClanRoster(name) {
+      const c = (state.ingameClans || []).find(x => x.name === name) || {};
+      const rows = clanRosterRows(name);
+      const real = Number(c.memberCount) || 0;
+      const label = c.label || (name === '4NOK2' ? '2녹' : '1녹');
+      const dayTxt = d => d === null ? '<span class="text-slate-400">기록 없음</span>' : d === 0 ? '<span class="text-emerald-600 font-semibold">오늘</span>' : '<span class="' + (d >= 14 ? 'text-red-600 font-bold' : d >= 7 ? 'text-amber-600 font-semibold' : 'text-slate-700') + '">' + d + '일 전</span>';
+      const n14 = rows.filter(r => r.days === null || r.days >= 14).length, n7 = rows.filter(r => r.days !== null && r.days >= 7 && r.days < 14).length;
+      const head = '<div class="grid grid-cols-3 gap-2 mb-3 text-center">'
+        + '<div class="rounded-lg bg-slate-50 border border-slate-200 py-2"><div class="text-[11px] text-slate-500">인게임 인원</div><div class="text-lg font-bold text-slate-900">' + (real || '-') + '<span class="text-xs font-normal">명</span></div></div>'
+        + '<div class="rounded-lg bg-amber-50 border border-amber-200 py-2"><div class="text-[11px] text-amber-700">7~13일 미접속</div><div class="text-lg font-bold text-amber-700">' + n7 + '<span class="text-xs font-normal">명</span></div></div>'
+        + '<div class="rounded-lg bg-red-50 border border-red-200 py-2"><div class="text-[11px] text-red-600">2주 이상 미접속</div><div class="text-lg font-bold text-red-600">' + n14 + '<span class="text-xs font-normal">명</span></div></div></div>'
+        + '<div class="text-xs text-slate-500 mb-2">시트에서 확인된 계정 ' + rows.length + '개' + (real && real > rows.length ? ' · <span class="text-red-500 font-semibold">시트에 없는 계정 ' + (real - rows.length) + '개</span>' : '') + (c.checkedAt ? ' · ' + escHtml(c.checkedAt) + ' 확인' : '') + ' · 오래 안 들어온 순</div>';
+      const list = rows.length ? '<div class="divide-y divide-slate-200 max-h-[60vh] overflow-y-auto">' + rows.map(r => '<div class="py-2 flex items-center justify-between gap-3">'
+        + '<a href="#" data-id="' + escHtml(r.mid) + '" onclick="openPlayerModal(this.dataset.id);return false;" class="min-w-0"><div class="font-semibold text-sm text-slate-900 truncate">' + escHtml(r.nick || '-') + (r.alt ? ' <span class="px-1 py-0.5 rounded bg-slate-100 border border-slate-300 text-[10px] text-slate-600 font-normal">부캐</span>' : '') + '</div><div class="text-xs text-slate-400 truncate">' + escHtml(r.id) + '</div></a>'
+        + '<div class="shrink-0 text-right text-sm">' + dayTxt(r.days) + (r.last ? '<div class="text-[11px] text-slate-400">' + escHtml(String(r.last).slice(0, 10)) + '</div>' : '') + '</div></div>').join('') + '</div>'
+        : '<div class="text-sm text-slate-400">시트에서 이 클랜 계정을 찾지 못했어요.</div>';
+      briefModal().innerHTML = briefShell('👥 ' + escHtml(name) + ' (' + label + ') 클랜원 현황', head + list);
+    }
     function openRestoreMgr() {
       if (!isAdmin()) return;
       briefModal().innerHTML = briefShell('↩️ 탈퇴자 복귀', '<input id="restoreSearch" oninput="renderRestoreList()" placeholder="닉네임 · 게임 아이디 · 디코 아이디로 검색" class="w-full mb-3 px-3 py-2 rounded border border-slate-300 text-sm"><div id="restoreBox"><div class="text-sm text-slate-400">불러오는 중…</div></div>');
