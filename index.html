@@ -3117,7 +3117,7 @@
       const sign = (state.signupDc || {})[String(m.id).toLowerCase()] || m.discordId || '';
       return [
         { k: '가입신청', ok: true, tip: '' },
-        { k: '인게임 클랜', ok: inClan, tip: '게임에서 ' + (m.tier === '일반' ? '4NOK2(또는 4NOK)' : '4NOK') + ' 클랜 가입 신청하라고 안내' + (lab === '다른 클랜' ? ' (지금 다른 클랜 소속)' : '') },
+        { k: '인게임 클랜', ok: inClan, tip: '게임에서 ' + (m.tier === '일반' ? '4NOK2(또는 4NOK)' : '4NOK') + ' 클랜 가입 신청하라고 안내' + (lab === '다른 클랜' ? ' (지금 다른 클랜 소속' + (m.tier === '손님' ? ' → 우리 클랜 들어올 때까지 [손님]' : '') + ')' : '') },
         { k: '디코 연결', ok: m.discord === 'O', tip: '디코 서버 입장 · 닉네임 확인' + (sign ? ' (적은 디코아이디: ' + sign + ')' : '') + ' → 안 맞으면 가입신청서 다시 작성' },
         { k: '첫 동반 게임', ok: (Number(m.companions) || 0) > 0, tip: '디코 방에서 클랜원과 같이 게임하도록 안내' },
         { k: '디코 활동', ok: !!m.dcLast, tip: '디코 채팅이나 음성방에 한 번 들어오도록 안내' }
@@ -3127,7 +3127,8 @@
       if (!isAdmin() && !isStaff()) return;
       const list = (state.members || []).filter(m => {
         const d = m.joinDate ? getInactiveDays(m.joinDate) : null;
-        return d !== null && d <= 30 && !/^(탈퇴|손님)/.test(String(m.tier || ''));
+        const tr = String(m.tier || '');
+        return d !== null && d <= 30 && !/^탈퇴/.test(tr) && !(tr === '손님' && ingameLabel(m) !== '다른 클랜'); // 곰 12/30: 타클랜이라 자동 손님이 된 신입도 보여줌
       }).map(m => { const s = newbieSteps(m); return { m, s, done: s.filter(x => x.ok).length, d: getInactiveDays(m.joinDate) }; });
       const shown = list.filter(x => newbieShowAll || x.done < x.s.length).sort((a, b) => a.done - b.done || b.d - a.d);
       const allDone = list.filter(x => x.done === x.s.length).length;
