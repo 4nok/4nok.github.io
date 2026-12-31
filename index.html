@@ -1945,7 +1945,7 @@
           const sheetActive = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기').length;
           const notJoined = state.members.filter(m => m.tier !== '손님' && m.tier !== '대기' && m.ingame && !ig.some(c => c.name === m.ingame) && !isPendingNewbie(m)).map(m => m.id);
           const pending = state.members.filter(isPendingNewbie);
-          const notKicked = state.members.filter(m => m.tier === '대기' && ig.some(c => c.name === m.ingame)).map(m => m.id);
+          const notKicked = state.members.filter(m => m.tier === '대기' && ig.some(c => c.name === m.ingame) && !twoNokHold(m) && !isImmune(m)).map(m => m.id); // 곰 12/31: 2녹은 80명 될 때까지 미추방 목록에서도 빼기 (강퇴 후보와 같은 규칙)
           const inClanOnSheet = state.members.filter(m => m.ingame === mainClan.name).length;
           const missing = inGameTotal - inClanOnSheet;
           ccBox.className = 'hud-box rounded-lg p-4 border-l-4 border-l-cyan-600';
