@@ -1833,6 +1833,21 @@
       }
     }
 
+    // 곰 12/31: 가입신청 거절 → 시트 B열 '탈퇴' + 메모 '가입 거절 날짜' (↩️ 탈퇴자 복귀에서 되돌릴 수 있음)
+    async function rejectSignup(id) {
+      if (!isAdmin() || !id) return;
+      const m = (state.members || []).find(x => x.id === id);
+      const who = id + (m && m.nickname ? ' (' + m.nickname + ')' : '');
+      if (!confirm(who + ' 님의 가입신청을 거절할까요?\n\n클랜원 목록에서 빠지고 시트에는 \'탈퇴\' + 메모 \'가입 거절\'로 남아요.\n실수했으면 ↩️ 탈퇴자 복귀에서 되돌릴 수 있어요.\n(디코·인게임에서 내보내는 건 따로 해야 해요)')) return;
+      try {
+        const j = await briefPost({ action: 'withdraw', adminKey: getAdminKey(), id: id, reason: 'reject' });
+        if (!j || j.status !== 'success') throw new Error((j && j.message) || '거절 처리 실패');
+        state.members = state.members.filter(x => x.id !== id);
+        saveState();
+        renderDashboard();
+        showToast('✅ ' + who + ' 님 가입신청을 거절했어요.');
+      } catch (e) { showToast('⚠️ ' + e.message); }
+    }
     async function withdrawMember(id) {
       if (!isAdmin() || !id) return;
       const wm = (state.members || []).find(x => x.id === id);
@@ -2000,7 +2015,7 @@
           const chip = (ok, yes, no) => '<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ' + (ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600') + '">' + (ok ? yes : no) + '</span>';
           const newbieHtml = recentJoin.length
             ? '<div class="rounded-lg border border-sky-200 bg-sky-50/60 p-3"><div class="text-sm font-bold text-slate-900 mb-1.5">📝 최근 가입신청 ' + recentJoin.length + '명 <span class="text-xs font-normal text-slate-400">(최근 7일 · 인게임·디코 가입 다 끝난 사람은 빠짐)</span> ' + '<button type="button" onclick="openNewbieChecklist()" class="ml-1 px-2 py-0.5 rounded border border-sky-300 bg-white text-sky-700 hover:bg-sky-50 text-[11px] font-semibold">📋 신입 체크리스트</button>' + '</div><div class="space-y-1">'
-              + recentJoin.map(m => { const d = getInactiveDays(m.joinDate); const inClan = ourNames.includes(m.ingame); return '<div class="flex flex-wrap items-center gap-1.5 text-xs"><b class="text-slate-900">' + escHtml(m.nickname || m.id) + '</b><span class="text-slate-400">' + escHtml(m.id) + ' · ' + (d === 0 ? '오늘' : d + '일 전') + '</span>' + chip(inClan, '인게임 ' + escHtml(m.ingame), '인게임 미가입') + chip(m.discord === 'O', '디코 연결', '디코 미연결') + '<span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600">' + (m.tier === '일반' ? '일반즐겜' : '경쟁티어') + '</span></div>'; }).join('')
+              + recentJoin.map(m => { const d = getInactiveDays(m.joinDate); const inClan = ourNames.includes(m.ingame); return '<div class="flex flex-wrap items-center gap-1.5 text-xs"><b class="text-slate-900">' + escHtml(m.nickname || m.id) + '</b><span class="text-slate-400">' + escHtml(m.id) + ' · ' + (d === 0 ? '오늘' : d + '일 전') + '</span>' + chip(inClan, '인게임 ' + escHtml(m.ingame), '인게임 미가입') + chip(m.discord === 'O', '디코 연결', '디코 미연결') + '<span class="px-1.5 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600">' + (m.tier === '일반' ? '일반즐겜' : '경쟁티어') + '</span>' + (isAdmin() ? '<button type="button" onclick="rejectSignup(\'' + escHtml(m.id).replace(/'/g, '&#39;') + '\')" class="ml-auto px-2 py-0.5 rounded border border-red-200 bg-white text-red-600 hover:bg-red-50 text-[11px] font-semibold">✕ 거절</button>' : '') + '</div>'; }).join('')
               + '</div></div>'
             : '';
           // 🔼 1녹 이동 추천 (곰 12/23): 2녹에서 2주간 클랜원 동반 40판↑ · 플레이 8일↑ · 디코 5일↑
