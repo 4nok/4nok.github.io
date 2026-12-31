@@ -3979,6 +3979,7 @@
         const t = String(m.tier || '');
         if (t === '손님' || t === '대기' || t.startsWith('탈퇴') || !m.nickname) return false;
         if (isImmune(m)) return false; // 면책권
+        if (ingameLabel(m) === '4NOK2') return false; // 곰 12/31: 2녹 인원은 동반 독려 DM 안 보냄
         const days = m.lastLogin ? getInactiveDays(m.lastLogin) : null;
         if (m.joinDate && getInactiveDays(m.joinDate) < KICK_DAYS) return false; // 곰 12/24: 가입 2주 이내 신입은 제외
         return days !== null && days <= 7 && (Number(m.companions) || 0) <= 5; // 판수와 상관없이 최근 접속했는데 클랜원과 안 하는 사람
